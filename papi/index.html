@@ -105,6 +105,9 @@
   .save-state.ok .dot{background:#16a34a}.save-state.busy .dot{background:#e5c000}.save-state.err .dot{background:#dc2626}.save-state.dirty .dot{background:#f97316}
   .save-state button{border:0;background:none;color:#0d1112;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
   .files li{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .leaflet-tooltip.lbl{background:rgba(13,17,18,.85);color:#fff;border:0;box-shadow:none;font:600 11px "Segoe UI",Arial,sans-serif;padding:2px 6px}
+  .leaflet-tooltip.lbl::before{display:none}
+  #af-info:empty{display:none}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0d1112;color:#fff;border-left:4px solid var(--y);padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:60}
   .src li{margin-bottom:6px}.src a{color:#0d1112;text-decoration:underline;text-decoration-color:var(--y)}
   footer.site{background:#0d1112;color:#fff;padding:14px 24px;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:24px}
@@ -193,13 +196,15 @@
   <div class="card" id="project-card">
     <h3>Projekt / Anlage</h3>
     <div class="row" style="margin-bottom:12px">
-      <div class="field w2"><label>Flugplatz *</label><input type="text" data-k="project.airport" placeholder="z. B. Flugplatz Worms"></div>
+      <div class="field w2"><label>Flugplatz *</label><input type="text" data-k="project.airport" list="af-list" autocomplete="off" placeholder="Name, Ort oder ICAO-Code …"></div>
       <div class="field w1"><label>ICAO-Code</label><input type="text" class="code" maxlength="4" data-k="project.icao" placeholder="EDFV"></div>
-      <div class="field w1"><label>Landerichtung</label><input type="text" class="code" maxlength="4" data-k="project.rwy" placeholder="06"></div>
+      <div class="field w1"><label>Landerichtung</label><input type="text" class="code" maxlength="4" data-k="project.rwy" list="rwy-list" autocomplete="off" placeholder="06"></div>
       <div class="field w1"><label>Anflugwinkel θ (°)</label><input type="number" step="0.05" min="2" max="8" data-k="project.theta"></div>
       <div class="field w1"><label>Seite (in Landerichtung)</label><select data-k="project.side"><option value="L">links</option><option value="R">rechts</option><option value="B">beidseitig (Militär)</option></select></div>
       <div class="field w1"><label>Schwellenhöhe THR (m ü. NN)</label><input type="number" step="0.01" data-k="site.thrElev"></div>
     </div>
+    <datalist id="af-list"></datalist><datalist id="rwy-list"></datalist>
+    <div class="info" id="af-info" style="margin:-4px 0 12px"></div>
     <div class="np-btns" id="type-btns">
       <button class="np-btn" data-type="PAPI"><b>PAPI</b><span>4 Einheiten · A B C D · Abstand 15 m / 9 m</span></button>
       <button class="np-btn" data-type="APAPI"><b>A-PAPI</b><span>2 Einheiten · A B · verkürzte Anlage</span></button>
@@ -273,6 +278,11 @@
     <div class="card">
       <h3>Lageplan (unmaßstäblich)</h3>
       <div class="viz" id="viz-plan"></div>
+    </div>
+    <div class="card" id="map-card" style="display:none">
+      <h3>Lage am Flugplatz · Luftbild mit PAPI-Standorten</h3>
+      <div id="map" style="height:480px;border-radius:12px;overflow:hidden;background:#ececea"></div>
+      <table id="geo-tbl" style="margin-top:10px"></table>
     </div>
     <div class="card">
       <h3>Querschnitt an der Anlage (rechtwinklig zur SLB)</h3>
@@ -712,6 +722,7 @@ function render(){
   $('#viz-profile').innerHTML=svgProfile(R);
   $('#viz-plan').innerHTML=svgPlan(R);
   $('#viz-section').innerHTML=svgSection(R,1000,300,legRows(R));
+  clearTimeout(render._m); render._m=setTimeout(()=>renderMap(calc()).catch(()=>{}),250);
   const eye=R.th+(+$('#eye-range').value||0); $('#viz-sectors').innerHTML=svgSectors(R,1000,400,eye); $('#pilot-view').innerHTML=pilotLights(R,eye).html;
   $('#formula').innerHTML=[
     `MEHT<sub>gef</sub> = WTH + EWH = ${f(+s.wth,2)} + ${f(+s.ewh,2)} = <b>${f(R.meht,3)} m</b>`,
@@ -1416,6 +1427,83 @@ function svgUnitSide(r,P,M,W=380,H=330){
   return o+'</svg>';
 }
 
+/* ================= Flugplatzdaten (OurAirports, gemeinfrei) & Lagekarte ================= */
+let AF=null, AFready=null;
+const ft=v=>v==null?null:v*0.3048;
+const normS=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,' ').trim();
+function afDisplay(a){ const n=a.n||''; if(/ Airfield$/.test(n)) return 'Flugplatz '+n.replace(/ Airfield$/,''); if(/ Air Base$/.test(n)) return 'Militärflugplatz '+n.replace(/ Air Base$/,'');
+  if(/ Airport$/.test(n)) return 'Flughafen '+(a.k&&a.c==='DE'&&a.k.split(',')[0].length<25?a.k.split(',')[0].trim():n.replace(/ Airport$/,'')); return n; }
+async function loadAirfields(){ if(AFready) return AFready; AFready=fetch(new URL('./data/airfields.json',location.href).href).then(r=>r.ok?r.json():null).then(d=>{ AF=d; if(d) fillAfList(); return d; }).catch(()=>null); return AFready; }
+function fillAfList(){ const dl=document.getElementById('af-list'); if(!dl||!AF) return;
+  dl.innerHTML=AF.filter(a=>a.c==='DE'||a.t!=='s').map(a=>`<option value="${esc(a.i+' · '+afDisplay(a))}">${esc((a.m||'')+' · '+a.c)}</option>`).join(''); }
+function findAirfield(q){ if(!AF||!q) return null; const s=String(q).trim(); let m=s.match(/^([A-Z]{4})(?:\s*[·\-–]|$)/i); if(m){ const c=m[1].toUpperCase(); const a=AF.find(x=>x.i===c); if(a) return a; }
+  const n=normS(s.replace(/^(flugplatz|flughafen|verkehrslandeplatz|sonderlandeplatz|militarflugplatz|fliegerhorst|airport|airfield)\s+/i,''));
+  if(n.length<3) return null;
+  const hits=AF.filter(a=>[a.m,a.n,a.k].some(v=>v&&(normS(v)===n||normS(v).split(' ').includes(n)||normS(v).startsWith(n+' '))));
+  const de=hits.filter(a=>a.c==='DE'); const pool=de.length?de:hits;
+  return pool.length===1?pool[0]:(pool.find(a=>normS(a.m)===n)||null); }
+function afRunway(a,rwy){ if(!a||!rwy) return null; const r0=String(rwy).toUpperCase();
+  for(const r of a.r){ if(r.a===r0||r.b===r0){ const lo=r.a===r0; return {rw:r,thr:lo?r.al:r.bl,opp:lo?r.bl:r.al,id:r0,oppId:lo?r.b:r.a}; } } return null; }
+function applyAirfield(a,fromName){ const p=state.project,s=state.site; p.icao=a.i; if(fromName||!p.airport||p.airport.length<4) p.airport=afDisplay(a);
+  const ids=a.r.flatMap(r=>[r.a,r.b]).filter(x=>/^\d{2}[LRC]?$/.test(x));
+  const dl=document.getElementById('rwy-list'); if(dl) dl.innerHTML=ids.map(x=>`<option value="${x}">`).join('');
+  if(!p.rwy||!ids.includes(p.rwy)) p.rwy=ids[0]||p.rwy;
+  applyRunwayData(a,true); bindInputs(); render(); toast(`${a.i} · ${afDisplay(a)} übernommen (Bahnen: ${ids.join(', ')||'–'})`); }
+function applyRunwayData(a,force){ const s=state.site,p=state.project; const R0=afRunway(a,p.rwy); if(!R0) return;
+  if(R0.thr&&R0.thr[2]!=null&&(force||s.thrAuto||s.thrElev==null||s.thrElev==='')){ s.thrElev=Math.round(ft(R0.thr[2])*100)/100; s.thrAuto=true; }
+  if(R0.rw.W&&(force||s.widthAuto)){ s.rwyWidth=Math.round(ft(R0.rw.W)*2)/2; s.widthAuto=true; } }
+function afInfoHtml(){ const p=state.project; const a=AF&&p.icao?AF.find(x=>x.i===p.icao):null; if(!a) return AF?'':'';
+  const R0=afRunway(a,p.rwy); const rw=R0?R0.rw:null;
+  return `<b>${esc(a.i)}</b> · ${esc(a.n)}${a.m?' ('+esc(a.m)+')':''} · Bezugspunkt ${f(a.la,4)}° N ${f(a.lo,4)}° E · ${a.e!=null?f(ft(a.e),0)+' m ü. NN':''}`+
+    (rw?` · Bahn ${esc(rw.a)}/${esc(rw.b)} ${rw.L?f(ft(rw.L),0):'?'} × ${rw.W?f(ft(rw.W),0):'?'} m ${esc(rw.s||'')}${R0.thr&&R0.thr[3]?` · <b>Schwelle ${esc(R0.id)} versetzt ${f(ft(R0.thr[3]),0)} m</b>`:''}`:(p.rwy?` · <span class="wrn">Landerichtung ${esc(p.rwy)} nicht in den Daten</span>`:''))+
+    ` · <span class="note">Quelle: OurAirports (gemeinfrei) – Näherungswerte, mit AIP abgleichen</span>`; }
+/* --- Geodäsie (Kugel, für Strecken < 5 km ausreichend) --- */
+const RE=6371008.8;
+function brg(a,b){ const φ1=a[0]*RAD,φ2=b[0]*RAD,Δλ=(b[1]-a[1])*RAD; const y=Math.sin(Δλ)*Math.cos(φ2), x=Math.cos(φ1)*Math.sin(φ2)-Math.sin(φ1)*Math.cos(φ2)*Math.cos(Δλ); return (Math.atan2(y,x)/RAD+360)%360; }
+function dest(p,b,d){ const φ1=p[0]*RAD,λ1=p[1]*RAD,θ=b*RAD,δ=d/RE; const φ2=Math.asin(Math.sin(φ1)*Math.cos(δ)+Math.cos(φ1)*Math.sin(δ)*Math.cos(θ)); const λ2=λ1+Math.atan2(Math.sin(θ)*Math.sin(δ)*Math.cos(φ1),Math.cos(δ)-Math.sin(φ1)*Math.sin(φ2)); return [φ2/RAD,((λ2/RAD+540)%360)-180]; }
+function utm(lat,lon){ const zone=Math.floor((lon+180)/6)+1, a=6378137, f_=1/298.257222101, k0=0.9996, e2=f_*(2-f_), ep2=e2/(1-e2);
+  const φ=lat*RAD, λ=lon*RAD, λ0=((zone-1)*6-180+3)*RAD; const N=a/Math.sqrt(1-e2*Math.sin(φ)**2), T=Math.tan(φ)**2, C=ep2*Math.cos(φ)**2, A=Math.cos(φ)*(λ-λ0);
+  const M=a*((1-e2/4-3*e2**2/64-5*e2**3/256)*φ-(3*e2/8+3*e2**2/32+45*e2**3/1024)*Math.sin(2*φ)+(15*e2**2/256+45*e2**3/1024)*Math.sin(4*φ)-(35*e2**3/3072)*Math.sin(6*φ));
+  const E=k0*N*(A+(1-T+C)*A**3/6+(5-18*T+T**2+72*C-58*ep2)*A**5/120)+500000;
+  const No=k0*(M+N*Math.tan(φ)*(A**2/2+(5-T+9*C+4*C**2)*A**4/24+(61-58*T+T**2+600*C-330*ep2)*A**6/720));
+  return {zone,E,N:No}; }
+const dmsLL=(v,pos,neg)=>{ const s=v<0?neg:pos; v=Math.abs(v); const d=Math.floor(v), m=Math.floor((v-d)*60), sec=((v-d)*60-m)*60; return `${d}°${String(m).padStart(2,'0')}′${sec.toFixed(2).padStart(5,'0')}″ ${s}`; };
+function papiGeo(R){ const p=state.project; const a=AF&&p.icao?AF.find(x=>x.i===p.icao):null; const R0=a?afRunway(a,p.rwy):null; if(!R0||!R0.thr||!R0.opp||R0.thr[0]==null) return null;
+  const end=[R0.thr[0],R0.thr[1]], oend=[R0.opp[0],R0.opp[1]], hdg=brg(end,oend); const disp=ft(R0.thr[3]||0)||0; const thr=disp?dest(end,hdg,disp):end;
+  const st=dest(thr,hdg,R.D);
+  const units=R.lat.map(u=>{ const pt=dest(st,(hdg+(u.s>0?-90:90)+360)%360,u.axis); const g=utm(pt[0],pt[1]); return Object.assign({},u,{lat:pt[0],lon:pt[1],utm:g}); });
+  return {a,R0,end,oend,thr,hdg,st,units,disp,len:ft(R0.rw.L),width:R0.rw.W?ft(R0.rw.W):2*R.half}; }
+/* --- Karte (Leaflet) --- */
+let LMAP=null, LLAY=null;
+async function ensureLeaflet(){ if(window.L&&L.map) return true;
+  try{ const css=document.createElement('link'); css.rel='stylesheet'; css.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(css); await loadScript('https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'); return !!window.L; }catch(e){ return false; } }
+async function renderMap(R){
+  const box=$('#map-card'); if(!box) return; const G=papiGeo(R);
+  $('#af-info').innerHTML=afInfoHtml();
+  if(!G){ box.style.display=AF?'':'none'; $('#map').style.display='none'; $('#geo-tbl').innerHTML=`<tr><td class="note">${state.project.icao?'Für diese Landerichtung sind keine Schwellenkoordinaten hinterlegt.':'Flugplatz bzw. ICAO-Code eingeben – dann werden Bahn und PAPI-Standorte auf dem Luftbild verortet.'}</td></tr>`; return; }
+  box.style.display=''; $('#map').style.display='';
+  $('#geo-tbl').innerHTML=`<thead><tr><th>Punkt</th><th class="num">Breite (WGS84)</th><th class="num">Länge (WGS84)</th><th class="num">E (UTM ${G.units[0].utm.zone}N)</th><th class="num">N</th></tr></thead><tbody>`+
+    [{n:'THR '+state.project.rwy+(G.disp?' (versetzt)':''),lat:G.thr[0],lon:G.thr[1],utm:utm(G.thr[0],G.thr[1])},...G.units.map(u=>({n:'LHA '+u.n,lat:u.lat,lon:u.lon,utm:u.utm}))].map(p=>`<tr><td><b>${esc(p.n)}</b></td><td class="num">${dmsLL(p.lat,'N','S')}<div class="note">${p.lat.toFixed(7)}°</div></td><td class="num">${dmsLL(p.lon,'E','W')}<div class="note">${p.lon.toFixed(7)}°</div></td><td class="num">${f(p.utm.E,2)}</td><td class="num">${f(p.utm.N,2)}</td></tr>`).join('')+'</tbody>'+
+    `<tfoot><tr><td colspan="5" class="note" style="font-weight:400">Bahnrichtung ${f(G.hdg,2)}° rwN · Schwellenkoordinaten aus OurAirports (Näherung, typ. ± 5–20 m) – <b>nicht zur Absteckung</b>; Absteckung auf Basis Vermessung / AIP-Koordinaten.</td></tr></tfoot>`;
+  if(!(await ensureLeaflet())){ $('#map').innerHTML='<div class="note" style="padding:20px">Kartenbibliothek nicht erreichbar.</div>'; return; }
+  if(!LMAP){ LMAP=L.map('map',{zoomControl:true,attributionControl:true});
+    const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:20,maxNativeZoom:19,attribution:'Luftbild © Esri, Maxar, Earthstar Geographics'});
+    const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,maxNativeZoom:19,attribution:'© OpenStreetMap-Mitwirkende'});
+    sat.addTo(LMAP); L.control.layers({'Luftbild':sat,'Karte (OSM)':osm},{},{position:'topright'}).addTo(LMAP); L.control.scale({imperial:false}).addTo(LMAP); }
+  if(LLAY) LLAY.remove(); LLAY=L.layerGroup().addTo(LMAP);
+  const hw=G.width/2, h=G.hdg, rw=[dest(G.end,(h-90+360)%360,hw),dest(G.oend,(h-90+360)%360,hw),dest(G.oend,(h+90)%360,hw),dest(G.end,(h+90)%360,hw)];
+  L.polygon(rw,{color:'#fdd913',weight:2,fill:false,dashArray:'6 4'}).addTo(LLAY);
+  L.polyline([G.end,G.oend],{color:'#ffffff',weight:1,dashArray:'8 8',opacity:.8}).addTo(LLAY);
+  const tl=[dest(G.thr,(h-90+360)%360,hw),dest(G.thr,(h+90)%360,hw)]; L.polyline(tl,{color:'#22c55e',weight:4}).addTo(LLAY).bindTooltip('THR '+esc(state.project.rwy),{permanent:true,direction:'left',className:'lbl'});
+  // OPS-Ausschnitt (erste 1000 m)
+  const [Lin,dist,div]=R.ops; const o1=dest(G.thr,(h+180)%360,dist), o2=dest(G.thr,(h+180)%360,dist+1000), w2=Lin/2+1000*div/100;
+  L.polygon([dest(o1,(h-90+360)%360,Lin/2),dest(o2,(h-90+360)%360,w2),dest(o2,(h+90)%360,w2),dest(o1,(h+90)%360,Lin/2)],{color:'#a78bfa',weight:1.5,fillOpacity:.08,dashArray:'4 4'}).addTo(LLAY).bindTooltip(`OPS ${OPS_NAMES[state.site.ops]} · Neigung ${dms(R.opsSlope)} (Ausschnitt 1000 m)`);
+  L.polyline([G.thr,G.st],{color:'#fdd913',weight:1.5}).addTo(LLAY).bindTooltip(`D = ${f(R.D,2)} m`,{permanent:true,direction:'center',className:'lbl'});
+  G.units.forEach(u=>{ L.circleMarker([u.lat,u.lon],{radius:6,color:'#0d1112',weight:2,fillColor:'#fdd913',fillOpacity:1}).addTo(LLAY)
+    .bindTooltip(`<b>${esc(u.n)}</b> · ${dms(u.deg)}`,{permanent:true,direction:u.s>0?'left':'right',className:'lbl'}); });
+  const b=L.latLngBounds([G.thr,G.st,...G.units.map(u=>[u.lat,u.lon])]).pad(0.6); LMAP.fitBounds(b,{maxZoom:18}); setTimeout(()=>LMAP.invalidateSize(),50);
+}
+
 /* ================= Events ================= */
 function showView(v){ $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v)); $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v)); if(v==='layout') renderSheetPreview();
   if(v==='maint'){ state.maint=upgradeMaint(state.maint); if(!state.maint.customer) state.maint.customer=state.project.ref||state.project.airport||''; renderMaint(); if(state.maint.customer&&!maintHist.length&&msalAccount) loadMaintHist(false); }
@@ -1434,6 +1522,10 @@ document.addEventListener('input',e=>{ const el=e.target;
   else if(el.dataset.okf){ (state.legs.units[el.dataset.okf]=state.legs.units[el.dataset.okf]||{}).okf=el.value===''?null:+el.value; renderAfterLegs(); }
 });
 document.addEventListener('change',e=>{ if(e.target.tagName==='SELECT'&&e.target.dataset.k){ set(e.target.dataset.k,e.target.value); render(); } });
+document.addEventListener('change',async e=>{ const k=e.target.dataset&&e.target.dataset.k; if(!k) return;
+  if(k==='project.airport'||k==='project.icao'){ await loadAirfields(); const a=findAirfield(e.target.value); if(a) applyAirfield(a,k==='project.airport'&&/^[A-Z]{4}\s*·/.test(e.target.value)); else render(); }
+  if(k==='project.rwy'){ await loadAirfields(); const a=AF&&state.project.icao?AF.find(x=>x.i===state.project.icao):null; if(a){ applyRunwayData(a,false); bindInputs(); render(); } }
+  if(k==='site.thrElev') state.site.thrAuto=false; if(k==='site.rwyWidth') state.site.widthAuto=false; });
 $('#btn-import').addEventListener('click',()=>$('#imp-in').click());
 const impQueue=[];
 $('#imp-in').addEventListener('change',e=>{ impQueue.push(...e.target.files); e.target.value=''; if(!$('#imp-modal').classList.contains('open')) nextImport(); });
@@ -1519,6 +1611,7 @@ async function loadBrand(){
 
 /* Start: Projekt per ?open=<Dateiname> aus der Bibliothek */
 restore(); loadingState=true; bindInputs(); render(); loadingState=false; loadBrand();
+loadAirfields().then(()=>{ const a=AF&&state.project.icao?AF.find(x=>x.i===state.project.icao):null; if(a){ const dl=document.getElementById('rwy-list'); if(dl) dl.innerHTML=a.r.flatMap(r=>[r.a,r.b]).filter(x=>/^\d{2}[LRC]?$/.test(x)).map(x=>`<option value="${x}">`).join(''); } render(); });
 msalInit().then(()=>{ if(msalAccount) setSaveState('','Angemeldet · automatisches Speichern aktiv'); else setSaveState('','Automatisches Speichern','Anmelden'); scheduleAutoSave(); }).catch(()=>setSaveState('err','SharePoint nicht erreichbar – lokal gesichert'));
 const OPEN=new URLSearchParams(location.search).get('open');
 if(OPEN){ (async()=>{ try{ const tok=await graphToken(true), dId=await libDrive(tok); const it=await gfetch(tok,`/drives/${dId}/root:/${encodeURIComponent(OPEN.split('/').pop())}`); await openFromSP(it.id,it.name);}catch(e){ toast('Öffnen: '+e.message,6000);} })(); }
