@@ -1373,7 +1373,7 @@ function svgSection(R,W=1000,H=300,rows){
     o+=`<text x="${xi+(sd===1?6:-6)}" y="${(Y(zc)+Y(lp))/2+4}" text-anchor="${sd===1?'start':'end'}" font-weight="700">ΔQG ${dq>=0?'+':'−'}${f(Math.abs(dq),3)} m</text>`;
     const dh=sd===1?dhL:dhR; o+=`<text x="${sd===1?X(xMin)+6:X(xMax)-6}" y="${H-18}" text-anchor="${sd===1?'start':'end'}" fill="#444">Gelände ΔH ${f(dh,2)} m · ${sd===1?'links':'rechts'}</text>`;
     const Bw=Math.max(16,Math.min(30,(X(us[0].x+(us.length>1?Math.sign(us[1].x-us[0].x)*9:9))-X(us[0].x))*0.5||22));
-    us.forEach(o2=>{ const x=X(o2.x); o+=`<rect x="${x-Bw*0.9}" y="${Y(o2.zf)}" width="${Bw*1.8}" height="${Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))}" fill="${o2.real?'#a8a39a':'#c9c6bb'}" stroke="#777"/>`;
+    us.forEach(o2=>{ const x=X(o2.x); o+=`<rect x="${x-Bw*1.15}" y="${Y(o2.zf)}" width="${Bw*2.3}" height="${Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))}" fill="${o2.real?'#a8a39a':'#c9c6bb'}" stroke="#777"/>`;
       const yL=Math.min(Y(o2.lp),Y(o2.zf)-Bw*1.5); o+=symFront(x,yL,Y(o2.zf),Bw,o2.u.n);
       o+=`<text x="${x}" y="${Y(o2.zf)+Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))+12}" text-anchor="middle" fill="#555" font-size="9.5">${o2.real?'OKF':'Gel.+5 cm'} ${(o2.zf>=0?'+':'')+f(o2.zf,2)}</text>`; }); });
   o+=`<text x="${W-10}" y="16" text-anchor="end" fill="#6c6f73" font-size="10">Querschnitt bei D = ${f(D,1)} m · Blick in Landerichtung ${esc(p.rwy||'')} · Höhen rel. THR, ${f(sz/sx,0)}-fach überhöht</text>`;
@@ -1440,13 +1440,19 @@ function svgUnitSide(r,P,M,W=380,H=330){
   o+=`<path d="M${fx0-pw+6} ${FOK-12} l7 10 l7 -10 z" fill="#111"/><text x="${fx0-pw+22}" y="${FOK-4}" font-weight="700" font-size="9.5">FOK ±0,00</text>`;
   // Gerät (Seitenansicht, Anflug rechts), gekippt um Einstellwinkel
   const Lpx=mm(760), lyL=FOK-mm(lpH), lx=X0-mm(80);
-  const g=symSide(lx,lyL,Lpx,r.deg,FOK-0.5,FOK-0.5,{hl:bad?'#fecaca':null,axis:false});
+  let g=symSide(lx,lyL,Lpx,r.deg,FOK-0.5,FOK-0.5,{hl:bad?'#fecaca':null,axis:false});
+  { const mid=(g.front[0]+g.rear[0])/2; if(Math.abs(mid-X0)>0.5){ const dx=X0-mid; g=symSide(lx+dx,lyL,Lpx,r.deg,FOK-0.5,FOK-0.5,{hl:bad?'#fecaca':null,axis:false}); } } // Gerät mittig auf dem Fundament
   o+=`<g transform="translate(${2*X0},0) scale(-1,1)">${g}</g>`;
   // Steigrohr DN 110 am hinteren Gerätefuß, Kabel zur Geräterückseite
   { const xr=2*X0-g.rear[0], cx=xr+mm(260), cw=mm(110), bk=[2*X0-g.back[0],g.back[1]], top=FOK-mm(40);
     o+=`<path d="M${cx-cw/2} ${FOK+depth} V${top} H${cx+cw/2} V${FOK+depth}" fill="#fff" fill-opacity=".6" stroke="#c0262d" stroke-width="2"/>`;
     o+=`<path d="M${cx} ${top} C${cx} ${top-mm(120)} ${bk[0]+mm(40)} ${bk[1]+mm(150)} ${bk[0]} ${bk[1]}" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>`;
-    o+=`<text x="${cx+cw/2+4}" y="${FOK+mm(160)}" font-size="8.5" fill="#c0262d">Steigrohr DN 110</text>`; }
+    o+=`<text x="${cx+cw/2+4}" y="${FOK+mm(160)}" font-size="8.5" fill="#c0262d">Steigrohr DN 110</text>`;
+    // KSR 80 im Erdreich von hinten, Bogen in das Steigrohr
+    const ky=FOK+depth-mm(160), kw=mm(80), kx0=fx0-pw;
+    o+=`<path d="M${kx0} ${ky-kw/2} H${cx-cw/2-mm(60)} Q${cx-cw/2+mm(10)} ${ky-kw/2} ${cx-cw/2+mm(12)} ${ky+mm(90)}" fill="none" stroke="#ea580c" stroke-width="1.6"/>`;
+    o+=`<path d="M${kx0} ${ky+kw/2} H${cx-cw/2-mm(60)} Q${cx-mm(10)} ${ky+kw/2} ${cx-mm(5)} ${ky+mm(120)}" fill="none" stroke="#ea580c" stroke-width="1.6"/>`;
+    o+=`<text x="${kx0+4}" y="${ky-kw/2-4}" font-size="8.5" font-weight="700" fill="#ea580c">KSR 80</text>`; }
   // Linsenmitte (Strichpunkt) + Angabe
   o+=`<line x1="${fx0-pw}" y1="${lyL}" x2="${W-8}" y2="${lyL}" stroke="#1e3a8a" stroke-width="1.1" stroke-dasharray="12 3 2 3"/>`;
   o+=`<text x="${W-10}" y="${lyL+13}" text-anchor="end" fill="#1e3a8a" font-weight="700">Linsenmitte +${f(lpH,0)} mm${has?'':' (Annahme)'}</text>`;
@@ -1459,7 +1465,7 @@ function svgUnitSide(r,P,M,W=380,H=330){
   const lab=(x,v,l,anc,dx)=>`<text x="${x+dx}" y="${FOK-mm(140)}" text-anchor="${anc}" font-weight="700" fill="${bad?'#b91c1c':'#111'}">${v!=null?f(v*1000,0)+' mm':'–'}</text><text x="${x+dx}" y="${FOK-mm(140)+11}" text-anchor="${anc}" fill="#666" font-size="9">${l}</text>`;
   if(M.tiltRod&&has){ const dx=(front-tube)*1000; o+=lab(xR,tube,'Rohr · Mutter −'+f(dx,0),'end',-9)+lab(xF,tube,'Rohr · Mutter +'+f(dx,0),'start',9); }
   else o+=lab(xR,rear,'Bein hinten','end',-9)+lab(xF,front,'Bein vorne','start',9);
-  o+=`<text x="${W-10}" y="${H-8}" text-anchor="end" fill="#6b7280" font-size="8.5">Fundament C30/37 · Pflaster 8 cm · Splitt 3 cm · FSS 0/32 20 cm · Steigrohr DN 110</text>`;
+  o+=`<text x="${W-10}" y="${H-8}" text-anchor="end" fill="#6b7280" font-size="8.5">Fundament C30/37 · Pflaster 8 cm · Splitt 3 cm · FSS 0/32 20 cm · Steigrohr DN 110 · KSR 80</text>`;
   o+=`<text x="${W/2}" y="16" text-anchor="middle" font-weight="700" font-size="12">${r.n} · ${dms(r.deg)}</text><text x="${W/2}" y="30" text-anchor="middle" fill="${bad?'#b91c1c':'#555'}">${esc(M.out)}: ${tube!=null?f(tube*1000,0)+' mm':'Nivellement fehlt'}${bad?(tube<P.tubeMin?' · Fundament zu hoch':' · Fundament zu tief'):''}</text>`;
   return o+'</svg>';
 }
