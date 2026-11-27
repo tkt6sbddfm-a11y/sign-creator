@@ -530,10 +530,10 @@ const MAKERS={
     note:'Airsafe Airport Equipment Co., Ltd. (China, Vertrieb Europa: AES Europe). PAPI-300: Gerät 860 × 570 × 290 mm, 14,8 kg, Höhenjustage grob/fein über drei Beine, Bruchkupplung nach FAA. PAPI-LED: Alu-Gehäuse IP65, Libellen längs/quer, Flansch und Stützbeine mit M16-Gewinde. Lichtpunkthöhe, Bein- und Kupplungsmaße sind in den Datenblättern nicht angegeben – beim Hersteller (aes@aes-europe.com) anfragen und unten eintragen.',
     docs:[{t:'Airsafe PAPI-LED Datenblatt (AES Europe)',u:'https://www.aes-europe.com/wp-content/uploads/sites/707/2025/05/1.5.2-PAPI-LED.pdf'},{t:'Airsafe PAPI-300 Katalog',u:'https://pdf.aeroexpo.online/pdf/airsafe-airport-equipment-co-ltd/papi-300/168486-5479.html'},{t:'Airsafe Produktseite PAPI',u:'https://airsafe.com.cn/index.php?a=lists&c=index&catid=125&m=content'}],
     p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.57, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:null}},
-  s4ga:{name:'S4GA',sub:'Solutions for GA · LED-PAPI, Edelstahlrahmen',verified:false,out:'Rohrlänge',
-    note:'S4GA LED-PAPI Einzelprojektor, 6,6 A (Datenblatt): Edelstahlgehäuse, Grundrahmen mit Bruchkupplung, 1055 × 980 mm, Höhe 980–1120 mm (Verstellweg 140 mm), 47 kg. Fundament nach Regeldetail EDDN-PAPI10-003: C30/37 bodengleich (FOK ±0,00) mit Pflasterumrandung, runde Fußplatten mit Dübeln, Steigrohr DN 110. Zum Vergleich Doppelprojektor ES_258: Linsenmitte +552,5 bis +702,5 mm über FOK, Höhenanpassung 150 mm. Linsenmitte des Einzelprojektors bitte aus dem S4GA-Installationshandbuch übernehmen.',
-    docs:[{t:'S4GA LED-PAPI Datenblatt (24 V DC)',u:'https://solutions4ga.com/wp-content/uploads/2022/04/10131-S4GA-LED-PAPI-Precision-Approach-Path-Indicator-24-VDC-Power-Supply.pdf'},{t:'S4GA LED-PAPI Datenblatt (230 V)',u:'https://approachnavigation.com/wp-content/uploads/2024/07/S4GA-LED-PAPI-230V-Datasheet.pdf'}],
-    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.70, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:0.070}}};
+  s4ga:{name:'S4GA',sub:'LED-PAPI Permanent 24 V DC · 3 Beine Ø 36 mm',verified:true,out:'Schnittmaß Alu-Rohr',tiltRod:true,
+    note:'Nach S4GA Installation Manual „LED PAPI Permanent 24 VDC“ v4.102.2026 (Handbücher-Ordner), Maßblatt „PAPI (measurements in mm)“ und Kap. 17.2 „Conversion of PAPI LED legs to the short version“. Aufbau je Bein von unten: Fußplatte + gelbe Bruchkupplung (155 mm) → Alu-Rohr Ø 36 mm (sichtbarer Abschnitt = „Height adjustment section“, ab Werk 150 mm) → Klemmstück (87 mm) → M12-Gewindestange mit Muttern (138 mm Nennlage) → Rahmen (70 mm) → Gehäuseunterkante; Linsenmitte (Optical axis) 103 mm über Gehäuseunterkante. Linsenmitte über Fundament ab Werk ca. 703 mm (Gehäuseoberkante 824 mm), voll gekürzt ca. 553 mm. Gekürzt wird das Alu-Rohr am oberen Ende (Option 1, oberer Teil min. 60 mm) bzw. unten mit neu aufgeschraubter Bruchkupplung (Option 2); alle drei Rohre auf dasselbe Maß. Die Neigung (Einstellwinkel) wird über die Muttern der Gewindestangen eingestellt: vordere Beine höher, hinteres Bein tiefer, Beinabstand vorne–hinten 680 mm. Maße aus der Zeichnung abgegriffen (± 5 mm) – vor dem Sägen am Gerät nachmessen.',
+    docs:[{t:'S4GA Installation Manual LED PAPI Permanent 24 VDC v4.102.2026 (im Projektordner: Handbücher)',u:''},{t:'S4GA LED-PAPI Datenblatt (24 V DC)',u:'https://solutions4ga.com/wp-content/uploads/2022/04/10131-S4GA-LED-PAPI-Precision-Approach-Path-Indicator-24-VDC-Power-Supply.pdf'}],
+    p:{lpTop:0.398, foot:0.155, insert:0.00, plate:0.00, len:0.68, tubeMin:0.000, tubeMax:0.150, lpMin:0.553, lpMax:0.703, adj:null}}};
 const MAKER_FIELDS=[['lpMin','Lichtpunkt über Fundament min. (m)'],['lpMax','Lichtpunkt über Fundament max. (m)'],['adj','Justage Gewindestange ± (m)'],['lpTop','Lichtpunkt über Rohroberkante (m)'],['foot','Fuß + Bruchkupplung + Gewinde (m)'],['insert','Einstecktiefe Rohr (m)'],['plate','Ausgleichs-/PAPI-Platte (m)'],['len','Gerätelänge vorne–hinten L (m)'],['tubeMin','Rohrlänge min. (m)'],['tubeMax','Rohrlänge max. (m)']];
 
 /* ================= Zustand ================= */
@@ -771,9 +771,9 @@ function renderLegs(R){
   const lpRel=legLP(R), ref=legRef();
   $('#lp-info').innerHTML=`Soll-Lichtpunkt aus Standortberechnung: <b>${(R.zL>=0?'+':'')+f(R.zL,3)} m</b> rel. Schwelle · <b>${(lpRel>=0?'+':'')+f(lpRel,3)} m</b> rel. Referenzpunkt${ref!=null?` · absolut <b>${f(ref+lpRel,3)} m ü. NN</b>`:''}. Alle Lichtpunkte in einer horizontalen Ebene.`;
   const rows=legRows(R);
-  $('#tbl-legs').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellw.</th><th class="num">OK Fundament rel. Ref. (m)</th>${ref!=null?'<th class="num">OKF m ü. NN</th>':''}<th class="num">LP − OKF</th><th class="num">${esc(M.out)}</th><th class="num">vorne / hinten</th><th>Status</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num">${dms(r.deg)}</td><td class="num"><input type="number" step="0.001" data-okf="${r.n}" value="${r.has?r.okf:''}"></td>${ref!=null?`<td class="num">${r.has?f(ref+r.okf,3):'–'}</td>`:''}<td class="num">${r.has?f(r.diff*1000,0)+' mm':'–'}</td><td class="num"><b>${r.has?f(r.tube*1000,0)+' mm':'–'}</b></td><td class="num">${r.has&&P.len?f(r.front*1000,0)+' / '+f(r.rear*1000,0)+' mm':'–'}</td><td>${!r.has?'<span class="note">Nivellement eintragen</span>':r.ok?'<span class="ok">✓ im Bereich</span>':(r.tube<P.tubeMin||(P.lpMin!=null&&r.diff<P.lpMin))?'<span class="bad">Fundament zu hoch</span>':'<span class="bad">Fundament zu tief</span>'}${r.has&&P.adj?`<div class="note">Justage ±${f(P.adj*1000,0)} mm</div>`:''}</td></tr>`).join('')+'</tbody>';
-  $('#viz-legs').innerHTML=svgSection(R,1000,280,rows)+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin-top:10px">${rows.map(r=>svgUnitSide(r,P,M)).join('')}</div>`;
+  $('#tbl-legs').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellw.</th><th class="num">OK Fundament rel. Ref. (m)</th>${ref!=null?'<th class="num">OKF m ü. NN</th>':''}<th class="num">LP − OKF</th><th class="num">${esc(M.out)}</th><th class="num">${M.tiltRod?'Neigung über Muttern vorne / hinten':'vorne / hinten'}</th><th>Status</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num">${dms(r.deg)}</td><td class="num"><input type="number" step="0.001" data-okf="${r.n}" value="${r.has?r.okf:''}"></td>${ref!=null?`<td class="num">${r.has?f(ref+r.okf,3):'–'}</td>`:''}<td class="num">${r.has?f(r.diff*1000,0)+' mm':'–'}</td><td class="num"><b>${r.has?f(r.tube*1000,0)+' mm':'–'}</b></td><td class="num">${r.has&&P.len?(M.tiltRod?`Gewinde +${f((r.front-r.tube)*1000,0)} / −${f((r.tube-r.rear)*1000,0)} mm`:f(r.front*1000,0)+' / '+f(r.rear*1000,0)+' mm'):'–'}</td><td>${!r.has?'<span class="note">Nivellement eintragen</span>':r.ok?'<span class="ok">✓ im Bereich</span>':(r.tube<P.tubeMin||(P.lpMin!=null&&r.diff<P.lpMin))?'<span class="bad">Fundament zu hoch</span>':'<span class="bad">Fundament zu tief</span>'}${r.has&&P.adj?`<div class="note">Justage ±${f(P.adj*1000,0)} mm</div>`:''}</td></tr>`).join('')+'</tbody>';
+  $('#viz-legs').innerHTML=svgSection(R,1000,280,rows)+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px;margin-top:10px">${rows.map(r=>svgUnitSide(r,P,M)).join('')}</div>`+(M.tiltRod?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px">${rows.map(r=>svgS4Leg(r,P)).join('')}</div>`:'');
 }
 function renderNorms(R){
   const th=R.th;
@@ -1451,11 +1451,28 @@ function svgUnitSide(r,P,M,W=380,H=330){
   // Beinmaße
   const xF=2*X0-g.front[0], xR=2*X0-g.rear[0];
   const lab=(x,v,l,anc,dx)=>`<text x="${x+dx}" y="${FOK-mm(140)}" text-anchor="${anc}" font-weight="700" fill="${bad?'#b91c1c':'#111'}">${v!=null?f(v*1000,0)+' mm':'–'}</text><text x="${x+dx}" y="${FOK-mm(140)+11}" text-anchor="${anc}" fill="#666" font-size="9">${l}</text>`;
-  o+=lab(xR,rear,'Bein hinten','end',-9)+lab(xF,front,'Bein vorne','start',9);
+  if(M.tiltRod&&has){ const dx=(front-tube)*1000; o+=lab(xR,tube,'Rohr · Mutter −'+f(dx,0),'end',-9)+lab(xF,tube,'Rohr · Mutter +'+f(dx,0),'start',9); }
+  else o+=lab(xR,rear,'Bein hinten','end',-9)+lab(xF,front,'Bein vorne','start',9);
   o+=`<text x="${W-10}" y="${H-8}" text-anchor="end" fill="#6b7280" font-size="8.5">Fundament C30/37 · Pflaster 8 cm · Splitt 3 cm · FSS 0/32 20 cm · Steigrohr DN 110</text>`;
   o+=`<text x="${W/2}" y="16" text-anchor="middle" font-weight="700" font-size="12">${r.n} · ${dms(r.deg)}</text><text x="${W/2}" y="30" text-anchor="middle" fill="${bad?'#b91c1c':'#555'}">${esc(M.out)}: ${tube!=null?f(tube*1000,0)+' mm':'Nivellement fehlt'}${bad?(tube<P.tubeMin?' · Fundament zu hoch':' · Fundament zu tief'):''}</text>`;
   return o+'</svg>';
 }
+
+// Bein-Detail S4GA: Aufbau von FOK bis Linsenmitte, Sägeabschnitt hervorgehoben
+function svgS4Leg(r,P){ const W=270,H=360, cut=r.has?Math.max(0,r.tube*1000):150, bad=r.has&&!r.ok;
+  const parts=[['Fußplatte + Bruchkupplung',P.foot*1000,'#f5c400','#a16207'],['Alu-Rohr Ø 36 – Sägeabschnitt',cut,'#fde68a','#c0262d'],['Klemmstück',87,'#d1d5db','#6b7280'],['Gewindestange M12',138,'#9ca3af','#4b5563'],['Rahmen',70,'#1f2937','#111'],['Gehäuse bis Linsenmitte',103,'#374151','#111']];
+  const tot=parts.reduce((a,p)=>a+p[1],0), sc=(H-70)/Math.max(tot,760), X=62, base=H-24;
+  let y=base, o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="9.5"><rect width="${W}" height="${H}" fill="#fafaf8" rx="8"/>`;
+  o+=`<text x="${W/2}" y="15" text-anchor="middle" font-weight="700" font-size="11.5">${r.n} · Bein (alle 3 gleich)</text>`;
+  o+=`<rect x="10" y="${base}" width="${W-20}" height="12" fill="url(#conc)" stroke="#111"/><text x="14" y="${base-3}" font-size="8.5" font-weight="700">FOK ±0</text>`;
+  parts.forEach(([l,h,fill,st],i)=>{ const ph=h*sc, w=i===0?26:i===4?60:i===5?60:i===3?6:i===2?20:14; const x=X-w/2+(i>=4?14:0);
+    y-=ph; if(i===0){ o+=`<rect x="${X-30}" y="${base-5}" width="60" height="5" fill="${fill}" stroke="${st}"/>`; }
+    o+=`<rect x="${x}" y="${y}" width="${w}" height="${Math.max(ph,0.5)}" fill="${fill}" stroke="${st}" stroke-width="${i===1?1.6:.8}"${i===1?' stroke-dasharray="4 2"':''}/>`;
+    const my=y+ph/2, hl=i===1;
+    o+=`<line x1="${X+34}" y1="${y}" x2="${X+44}" y2="${y}" stroke="#9ca3af"/><text x="${X+48}" y="${my+3}" ${hl?`font-weight="700" fill="${bad?'#b91c1c':'#c0262d'}" font-size="11"`:'fill="#444"'}>${hl?(r.has?f(h,0)+' mm':'max. 150 mm'):f(h,0)+' mm'}</text><text x="${X+48}" y="${my+(hl?15:13)}" fill="#777" font-size="8">${l}</text>`; });
+  o+=`<line x1="${X-40}" y1="${y}" x2="${W-6}" y2="${y}" stroke="#1e3a8a" stroke-dasharray="10 3 2 3"/><text x="${W-8}" y="${y-4}" text-anchor="end" fill="#1e3a8a" font-weight="700">Linsenmitte ${f(tot,0)} mm</text>`;
+  o+=`<path d="M${X-20} ${base} V${y}" stroke="#1e3a8a" stroke-width=".8" marker-end="none"/>`;
+  return o+`<text x="${W/2}" y="${H-5}" text-anchor="middle" fill="#6b7280" font-size="8">Rohr oben kürzen · oberer Teil min. 60 mm im Klemmstück</text></svg>`; }
 
 /* ================= Flugplatzdaten (OurAirports, gemeinfrei) & Lagekarte ================= */
 let AF=null, AFready=null;
