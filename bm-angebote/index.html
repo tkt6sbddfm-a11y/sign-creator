@@ -419,7 +419,7 @@ function render(keep){
   $$(".years .pill").forEach(b=>b.onclick=()=>{YEAR=b.dataset.y;render(true)});
   $$("tr.r[data-id]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("button"))return;openA(+tr.dataset.id)});
   $$("tr.r[data-bid]").forEach(tr=>tr.onclick=()=>openB(+tr.dataset.bid));
-  $$(".act button").forEach(b=>b.onclick=e=>{e.stopPropagation();const st=b.dataset.st;if(st=="Verloren"){const c=prompt("Grund / Wettbewerber (optional):","");if(c===null)return;setStatus(+b.dataset.id,st,c||undefined)}else setStatus(+b.dataset.id,st)});
+  $$(".act button").forEach(b=>b.onclick=e=>{e.stopPropagation();setStatus(+b.dataset.id,b.dataset.st)});
   if(!keep)window.scrollTo(0,0);
 }
 $$("#nav .pill").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;render()});
