@@ -179,10 +179,12 @@ async function token(scope,interactive=true){
   const r=await m.acquireTokenPopup({...req,loginHint:a?a.username:undefined});ME=r.account;return r.accessToken;
 }
 let TOK=null,CANWRITE=false;
-async function ensureToken(){
-  // Erst Schreibrecht versuchen (enthält Lesen), sonst Lesen
-  try{TOK=await token("AllSites.Write");CANWRITE=true;return}catch(e){console.warn("write-scope",e.errorCode||e)}
-  TOK=await token("AllSites.Read");CANWRITE=false;
+async function ensureToken(interactive=true){
+  // Schreibrecht nur still prüfen (Freigabe läuft über den Button), sonst Lesen
+  const w=await token("AllSites.Write",false).catch(()=>null);
+  if(w){TOK=w;CANWRITE=true;return}
+  TOK=await token("AllSites.Read",interactive);CANWRITE=false;
+  if(!TOK)throw Object.assign(new Error("Nicht angemeldet"),{errorCode:"login_required"});
 }
 async function sp(path,opt={}){
   const r=await fetch(SP.host+SP.site+"/_api/"+path,{...opt,headers:{Authorization:"Bearer "+TOK,Accept:"application/json;odata=nometadata","Content-Type":"application/json;odata=nometadata",...(opt.headers||{})}});
@@ -210,7 +212,13 @@ async function load(){
     SYNC=s.value[0]||null;
     if(!YEAR){YEAR=String(new Date().getFullYear())}
     render();
-  }catch(e){$("#err").innerHTML=`<div class="err"><b>Daten konnten nicht geladen werden.</b> ${esc(e.message)}</div>`;console.error(e)}
+  }catch(e){
+    const code=e.errorCode||"";
+    if(/popup|login_required|interaction_required|user_cancelled|empty_window/i.test(code+" "+e.message)){
+      $("#err").innerHTML=`<div class="err"><b>Bitte mit dem Microsoft-Konto anmelden.</b> Das Anmeldefenster wurde blockiert oder geschlossen. <button class="pill sm y" id="bLogin">Anmelden</button></div>`;
+      $("#bLogin").onclick=()=>{TOK=null;$("#err").innerHTML="";load()};
+    }else $("#err").innerHTML=`<div class="err"><b>Daten konnten nicht geladen werden.</b> ${esc(e.message)}</div>`;
+    console.error(e)}
   $("#intro").classList.add("gone");
 }
 function updHeader(){
