@@ -218,8 +218,9 @@
     <div class="grid3">
       <div class="card sgroup">
         <div class="sg-title"><span class="sg-n">1</span>Flugzeug &amp; Überflughöhe <span class="sg-tag">Annex 14 Tab. 5-3</span></div>
+        <div class="field" style="margin-bottom:8px"><label>Flugzeugmuster aus Vorlage (setzt EWH und WTH)</label><select id="ac-pick"></select></div>
         <div class="sg-g2">
-          <div class="field"><label>Bemessungsflugzeug</label><input type="text" data-k="site.aircraft" placeholder="z. B. PC-12"></div>
+          <div class="field"><label>Bemessungsflugzeug</label><input type="text" data-k="site.aircraft" placeholder="z. B. PC-12" style="text-transform:none"></div>
           <div class="field"><label>Augen-Rad-Abstand EWH b (m)</label><input type="number" step="0.1" min="0" data-k="site.ewh"></div>
           <div class="field"><label>Rad-Schwellen-Abstand WTH a (m)</label><input type="number" step="0.1" min="0" data-k="site.wth"></div>
           <div class="field"><label>Rechenansatz</label><select data-k="site.method"><option value="icao">ICAO (MEHT = B−2′ / A−2′)</option><option value="innov">Innovence-Protokoll (θ − 0,17°)</option></select></div>
@@ -447,6 +448,16 @@ const OPS_TABLE={
   nonins:{1:[60,30,10,7500],2:[80,60,10,7500],3:[150,60,10,15000],4:[150,60,10,15000]},
   npa:   {1:[150,60,15,7500],2:[150,60,15,7500],3:[300,60,15,15000],4:[300,60,15,15000]},
   prec:  {1:[150,60,15,7500],2:[150,60,15,7500],3:[300,60,15,15000],4:[300,60,15,15000]}};
+// Flugzeugmuster: Augen-Rad-Abstand (eye path to wheel path) in Anflugkonfiguration
+const AIRCRAFT=[
+ {g:'Allgemeine Luftfahrt (Richtwerte – Herstellerangabe prüfen)',items:[
+  ['Leichtflugzeug einmotorig (C172, PA-28, DR400)',1.5,'Richtwert'],
+  ['Turboprop / Business (PC-12, King Air, Do 228, Citation)',2.0,'Richtwert – wie Standortberechnung Meinerzhagen']]},
+ {g:'ICAO Doc 9157 Teil 4, Anhang 6 (nominal)',items:[
+  ['Fokker 50, BAe 146',3.7,'12 ft'],['Fokker 100, B737-200',5.8,'19 ft'],['B737-400, B707, DC-9',6.4,'21 ft'],['B727',7.0,'23 ft'],
+  ['A320, MD-87',7.3,'24 ft'],['MD-80',7.9,'26 ft'],['A310-300, B767',9.1,'30 ft'],['A300-600',10.1,'33 ft'],['DC-10',11.6,'38 ft'],['B747',13.7,'45 ft']]},
+ {g:'FAA Height Groups (Obergrenze)',items:[
+  ['Height Group 1 – GA, Commuter, Business Jets',3.0,'≤ 10 ft'],['Height Group 2 – B737, DC-9',4.5,'15 ft'],['Height Group 3 – B727/757',6.0,'20 ft'],['Height Group 4 – B747/767, A300',7.5,'> 25 ft']]}];
 const OPS_NAMES={nonins:'Sichtanflug',npa:'Nicht-Präzisionsanflug',prec:'Präzisionsanflug'};
 // Einstellwinkel relativ zu θ in Bogenminuten; Reihenfolge von der SLB nach außen
 const UNITS={PAPI:[['D',30],['C',10],['B',-10],['A',-30]], APAPI:[['B',15],['A',-15]]};
@@ -1208,6 +1219,9 @@ function renderAfterLegs(){ // Eingabefokus in der Tabelle erhalten
 $('#type-btns').addEventListener('click',e=>{ const b=e.target.closest('.np-btn'); if(!b) return; state.project.type=b.dataset.type; const L=latNorm(); state.site.edgeDist=L.edge; state.site.spacing=L.spacing; bindInputs(); render(); });
 $('#maker-btns').addEventListener('click',e=>{ const b=e.target.closest('.np-btn'); if(!b) return; state.legs.maker=b.dataset.maker; state.legs.params=JSON.parse(JSON.stringify(MAKERS[b.dataset.maker].p)); render(); });
 $('#maker-reset').addEventListener('click',()=>{ state.legs.params=JSON.parse(JSON.stringify(MAKERS[state.legs.maker].p)); render(); });
+$('#ac-pick').innerHTML='<option value="">– Muster wählen (optional) –</option>'+AIRCRAFT.map((g,gi)=>`<optgroup label="${esc(g.g)}">${g.items.map((a,ai)=>`<option value="${gi}:${ai}">${esc(a[0])} · EWH ${f(a[1],1)} m (${esc(a[2])})</option>`).join('')}</optgroup>`).join('');
+$('#ac-pick').addEventListener('change',e=>{ const v=e.target.value; if(!v) return; const [gi,ai]=v.split(':').map(Number), a=AIRCRAFT[gi].items[ai];
+  state.site.aircraft=a[0]; state.site.ewh=a[1]; state.site.wth=wthRow(a[1]).desired; e.target.value=''; bindInputs(); render(); toast(`${a[0]}: EWH ${f(a[1],1)} m, WTH ${wthRow(a[1]).desired} m (Annex 14 Tab. 5-3) übernommen`); });
 $('#wth-desired').addEventListener('click',()=>{ state.site.wth=wthRow(+state.site.ewh).desired; bindInputs(); render(); });
 $('#wth-min').addEventListener('click',()=>{ state.site.wth=wthRow(+state.site.ewh).min; bindInputs(); render(); });
 $('#wth-light').addEventListener('click',()=>{ state.site.wth=1.5; bindInputs(); render(); });
