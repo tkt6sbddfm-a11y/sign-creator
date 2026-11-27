@@ -235,7 +235,7 @@
       <div class="field w2"><label>Referenz / Kunde</label><input type="text" data-k="project.ref"></div>
       <div class="field"><label>Bauvorhaben</label><input type="text" data-k="project.title"></div>
       <div class="field w1"><label>Plan-Nr.</label><input type="text" data-k="project.planNo"></div>
-      <div class="field w1"><label>Bearbeiter</label><input type="text" data-k="project.by"></div>
+      <div class="field w1"><label>Bearbeiter</label><select data-k="project.by"><option value="">– bitte wählen –</option><option>Benjamin Dembski</option><option>Markus Müller</option><option>Bastian Müller</option></select></div>
       <div class="field w1"><label>Datum</label><input type="date" data-k="project.date"></div>
       <div class="field w1"><label>Planstatus</label><select data-k="project.status"><option>Entwurf</option><option>Vorabzug</option><option>Genehmigungsplanung</option><option>Ausführung</option><option>Bestand</option></select></div>
     </div>
@@ -720,6 +720,8 @@ function legRows(R){
 
 /* ================= Rendern ================= */
 function bindInputs(){
+  if(!state.project.by){ try{ const b=localStorage.getItem('innovence-bearbeiter'); if(b) state.project.by=b; }catch(_){} }
+  { const sb=document.querySelector('select[data-k="project.by"]'), v=state.project.by; if(sb&&v&&![...sb.options].some(x=>x.value===v)) sb.add(new Option(v,v)); }
   $$('[data-k]').forEach(el=>{ const k=el.dataset.k, v=get(k); el.value=(v==null?'':v); });
   $$('#type-btns .np-btn').forEach(b=>b.classList.toggle('on',b.dataset.type===state.project.type));
 }
@@ -1580,7 +1582,7 @@ document.addEventListener('input',e=>{ const el=e.target;
   else if(el.dataset.mc){ state.maint.systems[maintSys].checks[+el.dataset.mc][el.dataset.f]=el.value; renderAfterLegs(); }
   else if(el.dataset.okf){ (state.legs.units[el.dataset.okf]=state.legs.units[el.dataset.okf]||{}).okf=el.value===''?null:+el.value; renderAfterLegs(); }
 });
-document.addEventListener('change',e=>{ if(e.target.tagName==='SELECT'&&e.target.dataset.k){ set(e.target.dataset.k,e.target.value); render(); } });
+document.addEventListener('change',e=>{ if(e.target.tagName==='SELECT'&&e.target.dataset.k){ set(e.target.dataset.k,e.target.value); if(e.target.dataset.k==='project.by'){ try{ localStorage.setItem('innovence-bearbeiter',e.target.value); }catch(_){} } render(); } });
 document.addEventListener('change',async e=>{ const k=e.target.dataset&&e.target.dataset.k; if(!k) return;
   if(k==='project.airport'||k==='project.icao'){ await loadAirfields(); const a=findAirfield(e.target.value); if(a) applyAirfield(a,k==='project.airport'&&/^[A-Z]{4}\s*·/.test(e.target.value)); else render(); }
   if(k==='project.rwy'){ await loadAirfields(); const a=AF&&state.project.icao?AF.find(x=>x.i===state.project.icao):null; if(a){ applyRunwayData(a,false); bindInputs(); render(); } }
