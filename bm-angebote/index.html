@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BauManager Vertrieb – Angebote & Aufträge</title>
+<link rel="icon" href="logo.png">
+<style>
+@font-face{font-family:"NeoSansBM";src:url(NeoSansStd-Bold.otf?v=1) format("opentype");font-weight:700;font-display:swap}
+:root{--y:#FDD913;--yd:#E5C000;--k:#0D1112;--k2:#1E242D;--yl:#FFF8DC;--bg:#F6F6F3;--card:#fff;--g:#6b7075;--g2:#9aa0a6;--line:#e6e6e1;
+ --ok:#e3f4e6;--okt:#1b6b2b;--bad:#fde3e3;--badt:#a12020;--info:#e8f0fe;--infot:#1e40af;--warn:#fff1d6;--warnt:#8a5a00;--vio:#ede9fe;--viot:#5b21b6}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--k);font:14px/1.45 "Lato","Segoe UI",system-ui,-apple-system,sans-serif}
+h1,h2,h3,.ttl,.big{font-family:"NeoSansBM","Lato","Segoe UI",sans-serif}
+header{background:var(--k);border-bottom:4px solid var(--y);padding:12px 26px 0;color:#fff}
+.hrow{display:flex;align-items:center;gap:16px;padding-bottom:10px}
+.logo{height:40px;width:auto}
+.ttl{font-weight:700;font-size:20px;line-height:1.1}
+.sub{color:#cfd2d4;font-size:11px;margin-top:3px}
+.sp{flex:1}
+.inno{height:15px;width:auto;margin-left:14px;padding-left:14px;border-left:1px solid #444;opacity:.9}
+.upd{font-size:11px;color:#cfd2d4;text-align:right;line-height:1.35}
+.upd b{color:#fff;font-weight:600}
+nav{display:flex;gap:8px;padding:6px 0 12px;flex-wrap:wrap}
+nav .pill{background:transparent;color:#fff;border:1px solid #555;border-radius:999px;padding:8px 18px;font:inherit;font-size:14px;cursor:pointer}
+nav .pill:hover{border-color:#aaa}
+nav .pill.on{background:var(--y);color:var(--k);border-color:var(--y);font-weight:700}
+.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--k)}
+.pill:hover{border-color:var(--k)}
+.pill.y{background:var(--y);border-color:var(--y);font-weight:700}.pill.y:hover{background:var(--yd)}
+.pill.sm{padding:4px 10px;font-size:12px}
+.pill:disabled{opacity:.5;cursor:default}
+main{max-width:1280px;margin:0 auto;padding:20px 26px 70px}
+.card{background:var(--card);border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.05);padding:18px 22px;margin-bottom:16px;border-top:4px solid var(--y)}
+.card.plain{border-top:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border-radius:16px;padding:14px 18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.kpi.dark{background:var(--k2);color:#fff}
+.kpi small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#8a6d00}
+.kpi.dark small{color:var(--y)}
+.kpi .big{font-size:22px;font-weight:700;margin:4px 0 2px}
+.kpi.dark .big{color:var(--y)}
+.kpi .n{font-size:11px;color:var(--g)}.kpi.dark .n{color:#cfd2d4}
+.filter{background:var(--yl);border-left:6px solid var(--y);border-radius:14px;padding:12px 16px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:14px}
+label.f{display:flex;flex-direction:column;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;gap:4px;color:#5a4a00}
+input,select,textarea{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;color:var(--k);min-width:130px}
+textarea{width:100%;resize:vertical;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--y);border-color:var(--yd)}
+.years{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}
+.years .pill.on{background:var(--k);color:var(--y);border-color:var(--k);font-weight:700}
+h2{font-size:18px;margin:4px 0 10px}
+h3{font-size:14px;margin:18px 0 8px;display:flex;align-items:center;gap:10px}
+h3 small{font-weight:400;color:var(--g);font-size:12px}
+h3 .sum{margin-left:auto;font-size:12px;color:var(--g);font-weight:400}
+.sec.lost h3{color:var(--badt)}
+.sec.won h3{color:var(--okt)}
+table{width:100%;border-collapse:separate;border-spacing:0 6px}
+th{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#8a6d00;text-align:left;padding:0 10px}
+td{background:#fff;padding:9px 10px;font-size:12.5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);vertical-align:middle}
+td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+tr.r:hover td{background:#fffdf2;cursor:pointer}
+tr.lost td{opacity:.75}
+td.num,th.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+td.t{font-weight:700}
+td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip{display:inline-block;border-radius:999px;padding:3px 10px;font-size:11px;font-weight:700;white-space:nowrap}
+.chip.A{background:var(--info);color:var(--infot)}.chip.B{background:var(--ok);color:var(--okt)}.chip.N{background:var(--bad);color:var(--badt)}.chip.W{background:var(--warn);color:var(--warnt)}.chip.T{background:var(--vio);color:var(--viot)}
+.chip.L{background:var(--ok);color:var(--okt)}.chip.C{background:#eef0f2;color:#3b4046}.chip.S{background:var(--bad);color:var(--badt)}
+.age{font-size:11px;color:var(--g)}.age.old{color:var(--badt);font-weight:700}
+.act{display:flex;gap:4px;justify-content:flex-end}
+.act button{border:1px solid var(--line);background:#fff;border-radius:8px;width:28px;height:26px;cursor:pointer;font-size:13px;line-height:1}
+.act button:hover{background:var(--yl);border-color:var(--yd)}
+.act button.b:hover{background:var(--ok)}.act button.n:hover{background:var(--bad)}
+.meta{font-size:12px;color:var(--g)}
+.err{background:var(--bad);color:var(--badt);border-radius:12px;padding:10px 14px;margin-bottom:12px}
+.note{background:var(--yl);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:12.5px}
+.ycols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:10px;overflow-x:auto;padding-bottom:6px}
+.ycol{background:#fff;border-radius:14px;border:1px solid var(--line);padding:12px 14px}
+.ycol h4{margin:0 0 8px;font-size:16px;font-family:"NeoSansBM",sans-serif;display:flex;justify-content:space-between;align-items:baseline}
+.ycol h4 span{font-size:11px;color:var(--g);font-weight:400}
+.ycol .l{display:flex;justify-content:space-between;font-size:12px;padding:5px 0;border-top:1px dashed var(--line)}
+.ycol .l:first-of-type{border-top:0}
+.ycol .l b{font-variant-numeric:tabular-nums}
+.ycol .l.hi{color:var(--okt)}.ycol .l.lo{color:var(--badt)}
+.ycol .bar{height:6px;background:#eee;border-radius:3px;margin:6px 0 2px;overflow:hidden}.ycol .bar i{display:block;height:100%;background:var(--y)}
+.chart{width:100%;height:auto;display:block}
+.legend{display:flex;gap:14px;font-size:11px;color:var(--g);margin:6px 0 0;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+/* Drawer */
+#ov{position:fixed;inset:0;background:rgba(13,17,18,.45);display:none;z-index:50}
+#dr{position:fixed;top:0;right:0;height:100%;width:min(560px,100%);background:#fff;box-shadow:-10px 0 30px rgba(0,0,0,.2);transform:translateX(100%);transition:transform .25s;z-index:51;overflow:auto;padding:20px 24px 40px}
+#dr.open{transform:none}
+.dh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dh h2{margin:0;flex:1;font-size:18px}
+.x{border:0;background:#f1f1ee;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;font-size:13px;margin:12px 0}
+.kv b{color:var(--g);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.stbtns{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.stbtns .pill.on{background:var(--k);color:var(--y);border-color:var(--k)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.toast.bad{background:var(--badt)}
+.who{font-size:11px;color:#cfd2d4}
+#intro{position:fixed;inset:0;background:var(--k);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:99;transition:opacity .4s}
+#intro.gone{opacity:0;pointer-events:none}
+#intro img{height:64px}#intro div{color:#fff;font-family:"NeoSansBM",sans-serif;font-size:18px}
+#intro .sub{color:#cfd2d4;font-family:inherit}
+.spin{width:28px;height:28px;border:3px solid #333;border-top-color:var(--y);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="intro"><img src="logo.png" alt=""><div>BauManager Vertrieb</div><div class="sub" id="introSub">Lade Angebote und Aufträge …</div><div class="spin"></div></div>
+<header>
+  <div class="hrow">
+    <img class="logo" src="logo.png" alt="Innovence">
+    <div><div class="ttl">BauManager Vertrieb</div><div class="sub">Angebote · Aufträge · Backlog · Innovence Airport Systems GmbH</div></div>
+    <div class="sp"></div>
+    <div class="upd" id="upd"></div>
+    <button class="pill sm" id="bRefresh" title="Daten neu laden / Import anstoßen">↻ Aktualisieren</button>
+    <a href="https://www.innovence.de" target="_blank" rel="noopener" style="display:flex;align-items:center"><img class="inno" src="innovence.png" alt="INNOVENCE"></a>
+  </div>
+  <nav id="nav">
+    <button class="pill on" data-v="ueb">Übersicht</button>
+    <button class="pill" data-v="ang">Angebote</button>
+    <button class="pill" data-v="akt">Aktive Aufträge</button>
+    <button class="pill" data-v="ver">Verloren</button>
+    <button class="pill" data-v="aus">Auswertung</button>
+  </nav>
+</header>
+<main>
+  <div id="err"></div>
+  <section id="v-ueb"></section>
+  <section id="v-ang" hidden></section>
+  <section id="v-akt" hidden></section>
+  <section id="v-ver" hidden></section>
+  <section id="v-aus" hidden></section>
+</main>
+<div id="ov"></div>
+<aside id="dr"></aside>
+
+<script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@2.39.0/lib/msal-browser.min.js"></script>
+<script>
+// ===== Konfiguration =====
+const SP={host:"https://innovencede.sharepoint.com",site:"/sites/IVTeamSharing",angebote:"BauManager Angebote",auftraege:"BauManager Aufträge",sync:"BauManager Sync"};
+const AUTH={cid:"aa2de91e-3ed9-411b-bbb5-0d3b1aad730d",tid:"8a82f600-5e7a-4c00-8761-4a13d8e858e3",redirect:"https://tkt6sbddfm-a11y.github.io/sign-creator/tracker/index.html"};
+const _h=new URLSearchParams(location.hash.slice(1));
+if(_h.get("imp")){try{localStorage.setItem("bm-import-flow",_h.get("imp"))}catch(e){}history.replaceState(null,"",location.pathname)}
+const IMPORT_FLOW=()=>{try{return localStorage.getItem("bm-import-flow")||""}catch(e){return""}};
+const PEOPLE={"B.MUELL":"Bastian Müller","M.MUELL":"Markus Müller","B.DEMBSK":"Benjamin Dembski","THF":"THF (Altbestand)","N.FISCH":"Nicole Fischer","U.KRUMP":"U. Krumpak"};
+const ST={Angebot:{c:"A",t:"Angebot"},"In Bearbeitung":{c:"W",t:"In Bearbeitung"},Beauftragt:{c:"B",t:"Beauftragt"},Verloren:{c:"N",t:"Verloren"},Teilgenommen:{c:"T",t:"Teilgenommen"}};
+const REMIND_DAYS=28;
+
+// ===== Hilfen =====
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const eur=(v,d=0)=>v==null||isNaN(v)?"–":new Intl.NumberFormat("de-DE",{style:"currency",currency:"EUR",maximumFractionDigits:d,minimumFractionDigits:d}).format(v);
+const kEur=v=>v==null?"–":(Math.abs(v)>=1e6?(v/1e6).toLocaleString("de-DE",{maximumFractionDigits:2})+" Mio €":(v/1e3).toLocaleString("de-DE",{maximumFractionDigits:0})+" T€");
+const fmt=d=>{if(!d)return"–";const x=new Date(d);return isNaN(x)?"–":x.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})};
+const fmtDT=d=>{if(!d)return"–";const x=new Date(d);return x.toLocaleDateString("de-DE",{day:"2-digit",month:"2-digit",year:"numeric"})+" "+x.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"})};
+const days=d=>d?Math.floor((Date.now()-new Date(d))/864e5):null;
+const who=k=>{k=(k||"").toUpperCase();for(const p in PEOPLE)if(k.startsWith(p))return PEOPLE[p];return k||"–"};
+const ini=k=>{const n=who(k);return n.split(/\s+/).map(w=>w[0]).join("").slice(0,2).toUpperCase()};
+const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+const chip=s=>{const m=ST[s]||{c:"W",t:s};return`<span class="chip ${m.c}">${esc(m.t)}</span>`};
+const chipA=s=>`<span class="chip ${s=="Laufend"?"L":s=="Storniert"?"S":"C"}">${esc(s)}</span>`;
+function toast(m,bad){const t=document.createElement("div");t.className="toast"+(bad?" bad":"");t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+
+// ===== Auth (MSAL, Lesen + Schreiben über SharePoint REST) =====
+let _msal=null,ME=null;
+function msal(){if(_msal)return _msal;_msal=new window.msal.PublicClientApplication({auth:{clientId:AUTH.cid,authority:"https://login.microsoftonline.com/"+AUTH.tid,redirectUri:AUTH.redirect},cache:{cacheLocation:"localStorage"}});return _msal}
+async function token(scope,interactive=true){
+  const m=msal();await m.initialize();await m.handleRedirectPromise().catch(()=>{});
+  const req={scopes:[SP.host+"/"+scope]};let a=m.getAllAccounts()[0];
+  if(a){try{const r=await m.acquireTokenSilent({...req,account:a});ME=r.account;return r.accessToken}catch(e){if(!interactive)return null}}
+  else if(!interactive)return null;
+  const r=await m.acquireTokenPopup({...req,loginHint:a?a.username:undefined});ME=r.account;return r.accessToken;
+}
+let TOK=null,CANWRITE=false;
+async function ensureToken(){
+  // Erst Schreibrecht versuchen (enthält Lesen), sonst Lesen
+  try{TOK=await token("AllSites.Write");CANWRITE=true;return}catch(e){console.warn("write-scope",e.errorCode||e)}
+  TOK=await token("AllSites.Read");CANWRITE=false;
+}
+async function sp(path,opt={}){
+  const r=await fetch(SP.host+SP.site+"/_api/"+path,{...opt,headers:{Authorization:"Bearer "+TOK,Accept:"application/json;odata=nometadata","Content-Type":"application/json;odata=nometadata",...(opt.headers||{})}});
+  if(r.status===401||r.status===403){throw new Error("Kein Zugriff ("+r.status+") – Liste ist nur für Bastian, Markus und Benjamin freigegeben.")}
+  if(!r.ok)throw new Error("HTTP "+r.status+" "+(await r.text()).slice(0,200));
+  return r.status===204?null:r.json();
+}
+async function allItems(list,select){
+  let url=`web/lists/getbytitle('${encodeURIComponent(list)}')/items?$select=${select}&$top=2000`,out=[];
+  while(url){const j=await sp(url.startsWith("http")?url.slice((SP.host+SP.site+"/_api/").length):url);out=out.concat(j.value);url=j["odata.nextLink"]||null}
+  return out;
+}
+
+// ===== Daten =====
+let A=[],B=[],SYNC=null,YEAR="",VIEW="ueb";
+const selA="Id,Title,Angebotsdatum,Jahr,Kunde,KDNR,Projekt,Baustelle,Angebotswert,Chance,Auftragsart,Ersteller,ErstellerEmail,StatusBM,Status,Auftragsnummer,Auftragsdatum,Auftragswert,Termin,Wettbewerber,Planer,Verloren_x0020_am,LetzteErinnerung,StatusGeaendertAm,Kommentar,Manuell,Importiert,Modified";
+const selB="Id,Title,Kunde,Projekt,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert";
+async function load(){
+  $("#err").innerHTML="";
+  try{
+    if(!TOK)await ensureToken();
+    const [a,b,s]=await Promise.all([allItems(SP.angebote,selA),allItems(SP.auftraege,selB),sp(`web/lists/getbytitle('${encodeURIComponent(SP.sync)}')/items?$select=Zeitpunkt,Quelle,Exportzeit,Angebote,Auftraege&$orderby=Zeitpunkt desc&$top=1`)]);
+    A=a.map(x=>({...x,_age:days(x.Angebotsdatum),_y:x.Jahr||(x.Angebotsdatum||"").slice(0,4)*1}));
+    B=b.map(x=>({...x,_y:x.Jahr||(x.Auftragsdatum||"").slice(0,4)*1}));
+    SYNC=s.value[0]||null;
+    if(!YEAR){YEAR=String(new Date().getFullYear())}
+    render();
+  }catch(e){$("#err").innerHTML=`<div class="err"><b>Daten konnten nicht geladen werden.</b> ${esc(e.message)}</div>`;console.error(e)}
+  $("#intro").classList.add("gone");
+}
+function updHeader(){
+  const me=ME?`<div class="who">Angemeldet: ${esc(ME.name||ME.username)}${CANWRITE?"":" · nur Lesen"}</div>`:"";
+  $("#upd").innerHTML=SYNC?`<b>Datenstand:</b> BauManager-Export ${fmtDT(SYNC.Exportzeit)}<br>importiert ${fmtDT(SYNC.Zeitpunkt)} · ${SYNC.Angebote} Angebote · ${SYNC.Auftraege} Aufträge${me}`:me;
+}
+const years=()=>[...new Set([...A.map(x=>x._y),...B.map(x=>x._y)].filter(y=>y>=2020))].sort((a,b)=>b-a);
+function yearBar(withAll=true){
+  const ys=years();
+  return`<div class="years">${withAll?`<button class="pill ${YEAR==""?"on":""}" data-y="">Alle Jahre</button>`:""}${ys.map(y=>`<button class="pill ${YEAR==y?"on":""}" data-y="${y}">${y}</button>`).join("")}</div>`;
+}
+const inYear=x=>!YEAR||String(x._y)==String(YEAR);
+
+// ===== Übersicht =====
+function vUeb(){
+  const yNow=new Date().getFullYear(),ytdA=A.filter(x=>x._y==yNow),open=A.filter(x=>x.Status=="Angebot");
+  const open12=open.filter(x=>x._age!=null&&x._age<=365);
+  const w=x=>(+x.Angebotswert||0)*((x.Chance==null?50:+x.Chance)/100);
+  const won=ytdA.filter(x=>x.Status=="Beauftragt"),lost=ytdA.filter(x=>x.Status=="Verloren");
+  const aktive=B.filter(x=>x.Status=="Laufend"),backlog=sum(aktive,x=>x.Backlog);
+  const aeYtd=sum(B.filter(x=>x._y==yNow&&x.Status!="Storniert"),x=>x.Auftragswert);
+  const hit=(won.length+lost.length)?Math.round(100*won.length/(won.length+lost.length)):null;
+  const overdue=open.filter(x=>x._age>=REMIND_DAYS);
+  let h=`<div class="kpis">
+    <div class="kpi dark"><small>Offene Angebote</small><div class="big">${kEur(sum(open,x=>x.Angebotswert))}</div><div class="n">${open.length} Angebote · gewichtet ${kEur(sum(open,w))}</div></div>
+    <div class="kpi"><small>Davon ≤ 12 Monate</small><div class="big">${kEur(sum(open12,x=>x.Angebotswert))}</div><div class="n">${open12.length} Angebote · gewichtet ${kEur(sum(open12,w))}</div></div>
+    <div class="kpi dark"><small>Auftragseingang ${yNow}</small><div class="big">${kEur(aeYtd)}</div><div class="n">${B.filter(x=>x._y==yNow&&x.Status!="Storniert").length} Aufträge · ${won.length} aus Angeboten ${yNow}</div></div>
+    <div class="kpi"><small>Backlog laufende Aufträge</small><div class="big">${kEur(backlog)}</div><div class="n">${aktive.length} laufende Aufträge</div></div>
+    <div class="kpi"><small>Trefferquote ${yNow}</small><div class="big">${hit==null?"–":hit+" %"}</div><div class="n">${won.length} beauftragt · ${lost.length} verloren</div></div>
+    <div class="kpi ${overdue.length?"dark":""}"><small>Älter als ${REMIND_DAYS} Tage</small><div class="big">${overdue.length}</div><div class="n">offene Angebote ohne Entscheidung · ${kEur(sum(overdue,x=>x.Angebotswert))}</div></div>
+  </div>`;
+  // Jahresspalten
+  const ys=years();
+  h+=`<div class="card"><h2>Jahresübersicht <small style="font-weight:400;color:var(--g);font-size:12px">– je Spalte ein Jahr, Angebote nach Angebotsdatum, Aufträge nach Auftragsdatum</small></h2><div class="ycols">`;
+  const maxAE=Math.max(1,...ys.map(y=>sum(B.filter(x=>x._y==y&&x.Status!="Storniert"),x=>x.Auftragswert)));
+  for(const y of ys){
+    const a=A.filter(x=>x._y==y),o=a.filter(x=>x.Status=="Angebot"),b=a.filter(x=>x.Status=="Beauftragt"),n=a.filter(x=>x.Status=="Verloren"),ip=a.filter(x=>x.Status=="In Bearbeitung");
+    const au=B.filter(x=>x._y==y&&x.Status!="Storniert"),ae=sum(au,x=>x.Auftragswert),lf=au.filter(x=>x.Status=="Laufend");
+    const q=(b.length+n.length)?Math.round(100*b.length/(b.length+n.length)):null;
+    h+=`<div class="ycol"><h4>${y}<span>${a.length} Angebote</span></h4>
+      <div class="l"><span>Auftragseingang</span><b>${kEur(ae)}</b></div><div class="bar"><i style="width:${Math.round(100*ae/maxAE)}%"></i></div>
+      <div class="l"><span>Aufträge</span><b>${au.length}</b></div>
+      <div class="l"><span>Offen (Angebot)</span><b>${o.length} · ${kEur(sum(o,x=>x.Angebotswert))}</b></div>
+      <div class="l hi"><span>Beauftragt</span><b>${b.length} · ${kEur(sum(b,x=>x.Angebotswert))}</b></div>
+      <div class="l lo"><span>Verloren</span><b>${n.length} · ${kEur(sum(n,x=>x.Angebotswert))}</b></div>
+      <div class="l"><span>In Bearbeitung</span><b>${ip.length}</b></div>
+      <div class="l"><span>Trefferquote</span><b>${q==null?"–":q+" %"}</b></div>
+      <div class="l"><span>Noch laufend</span><b>${lf.length} · ${kEur(sum(lf,x=>x.Backlog))}</b></div>
+    </div>`;
+  }
+  h+=`</div></div>`;
+  h+=`<div class="grid2"><div class="card"><h2>Auftragseingang vs. Angebotsvolumen</h2>${barChart(ys.slice().reverse().map(y=>({l:String(y),v:[sum(B.filter(x=>x._y==y&&x.Status!="Storniert"),x=>x.Auftragswert),sum(A.filter(x=>x._y==y),x=>x.Angebotswert)]})),["Auftragseingang","Angebotsvolumen"],["#FDD913","#1E242D"])}</div>
+  <div class="card"><h2>Fällige Entscheidungen <small style="font-weight:400;color:var(--g);font-size:12px">– offene Angebote älter als ${REMIND_DAYS} Tage</small></h2>${table(overdue.sort((a,b)=>b._age-a._age).slice(0,12),"short")}${overdue.length>12?`<div class="meta">… und ${overdue.length-12} weitere (Tab „Angebote")</div>`:""}</div></div>`;
+  return h;
+}
+function barChart(rows,names,cols,fy=kEur,fv=v=>eur(v)){
+  if(!rows.length)return"";
+  const W=640,H=230,p={l:60,r:10,t:10,b:28},n=rows.length,k=names.length,max=Math.max(1,...rows.flatMap(r=>r.v));
+  const gw=(W-p.l-p.r)/n,bw=Math.min(28,(gw-14)/k);
+  let s=`<svg class="chart" viewBox="0 0 ${W} ${H}" role="img">`;
+  for(let i=0;i<=4;i++){const y=p.t+(H-p.t-p.b)*(1-i/4);s+=`<line x1="${p.l}" x2="${W-p.r}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${p.l-6}" y="${y+4}" font-size="10" text-anchor="end" fill="#888">${fy(max*i/4)}</text>`}
+  rows.forEach((r,i)=>{const x0=p.l+i*gw+(gw-k*bw-(k-1)*4)/2;r.v.forEach((v,j)=>{const h=(H-p.t-p.b)*v/max;s+=`<rect x="${x0+j*(bw+4)}" y="${H-p.b-h}" width="${bw}" height="${h}" rx="3" fill="${cols[j]}"><title>${esc(r.l)} – ${names[j]}: ${fv(v)}</title></rect>`});s+=`<text x="${p.l+i*gw+gw/2}" y="${H-8}" font-size="11" text-anchor="middle" fill="#555">${esc(r.l)}</text>`});
+  s+=`</svg><div class="legend">${names.map((nm,j)=>`<span><i style="background:${cols[j]}"></i>${nm}</span>`).join("")}</div>`;
+  return s;
+}
+function hbars(rows,col="#FDD913"){
+  const max=Math.max(1,...rows.map(r=>r.v));
+  return`<div>${rows.map(r=>`<div style="display:grid;grid-template-columns:150px 1fr 110px;gap:10px;align-items:center;font-size:12px;padding:4px 0"><span>${esc(r.l)}</span><div style="height:12px;background:#eee;border-radius:6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(100*r.v/max)}%;background:${col}"></i></div><b style="text-align:right;font-variant-numeric:tabular-nums">${r.t||kEur(r.v)}</b></div>`).join("")}</div>`;
+}
+
+// ===== Tabellen =====
+function table(rows,mode){
+  if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
+  const short=mode=="short";
+  return`<table><thead><tr><th>Angebot</th><th>Datum</th><th>Kunde / Projekt</th>${short?"":"<th>Art</th>"}<th class="num">Wert</th>${short?"":'<th class="num">Chance</th>'}<th>Ersteller</th><th>Alter</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr class="r ${x.Status=="Verloren"?"lost":""}" data-id="${x.Id}">
+   <td class="t">${esc(x.Title)}</td><td>${fmt(x.Angebotsdatum)}</td><td class="d" title="${esc(x.Kunde)} – ${esc(x.Projekt)}"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td>${short?"":`<td>${esc(x.Auftragsart||"")}</td>`}
+   <td class="num">${eur(x.Angebotswert)}</td>${short?"":`<td class="num">${x.Chance==null?"–":x.Chance+" %"}</td>`}<td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td>
+   <td><span class="age ${x.Status=="Angebot"&&x._age>=REMIND_DAYS?"old":""}">${x._age==null?"–":x._age+" T"}</span></td><td>${chip(x.Status)}</td>
+   <td><div class="act">${x.Status!="Beauftragt"?`<button class="b" title="Beauftragt" data-st="Beauftragt" data-id="${x.Id}">✓</button>`:""}${x.Status!="Verloren"?`<button class="n" title="Verloren" data-st="Verloren" data-id="${x.Id}">✗</button>`:""}${x.Status!="Angebot"?`<button title="Zurück auf Angebot" data-st="Angebot" data-id="${x.Id}">↺</button>`:""}</div></td></tr>`).join("")}</tbody></table>`;
+}
+function tableB(rows){
+  if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
+  return`<table><thead><tr><th>Auftrag</th><th>Datum</th><th>Kunde / Projekt</th><th>Art</th><th class="num">Auftragswert</th><th class="num">Abgerechnet</th><th class="num">Backlog</th><th>Rechn.</th><th>Ersteller</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr class="r" data-bid="${x.Id}">
+   <td class="t">${esc(x.Title)}</td><td>${fmt(x.Auftragsdatum)}</td><td class="d"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td><td>${esc(x.Auftragsart||"")}</td>
+   <td class="num">${eur(x.Auftragswert)}</td><td class="num">${eur(x.Abgerechnet)}</td><td class="num"><b>${eur(x.Backlog)}</b></td><td>${x.AnzahlRechnungen||0}${x.LetzteRechnung?`<br><span class="age">${fmt(x.LetzteRechnung)}</span>`:""}</td><td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td><td>${chipA(x.Status)}</td></tr>`).join("")}</tbody></table>`;
+}
+function filterBar(id){
+  const ers=[...new Set(A.map(x=>x.Ersteller).filter(Boolean))].sort();
+  return`<div class="filter"><label class="f"><span>Suche</span><input id="${id}Q" placeholder="Nr., Kunde, Projekt …" style="min-width:240px"></label>
+   <label class="f"><span>Ersteller</span><select id="${id}E"><option value="">– alle –</option>${ers.map(e=>`<option value="${esc(e)}">${esc(who(e))}</option>`).join("")}</select></label>
+   <label class="f"><span>Auftragsart</span><select id="${id}T"><option value="">– alle –</option>${["Projekt","Lieferung","Wartung","Service","Kleinauftrag"].map(t=>`<option>${t}</option>`).join("")}</select></label>
+   <label class="f"><span>Mindestwert €</span><input id="${id}M" type="number" min="0" step="1000" style="min-width:110px"></label>
+   <button class="pill sm" id="${id}R">Zurücksetzen</button></div>`;
+}
+const F={};
+function applyF(rows,id){const q=(F[id+"Q"]||"").toLowerCase(),e=F[id+"E"]||"",t=F[id+"T"]||"",m=+F[id+"M"]||0;
+  return rows.filter(x=>(!q||[x.Title,x.Kunde,x.Projekt,x.Baustelle,x.Auftragsnummer,x.Wettbewerber,x.Kommentar].join(" ").toLowerCase().includes(q))&&(!e||x.Ersteller==e)&&(!t||x.Auftragsart==t)&&(!m||(+x.Angebotswert||+x.Auftragswert||0)>=m))}
+function sec(title,rows,cls,fn,open=true){const v=rows.length?sum(rows,x=>x.Angebotswert??x.Auftragswert):0;return`<details class="sec ${cls}" ${open?"open":""}><summary style="list-style:none;cursor:pointer"><h3>${title} <small>(${rows.length})</small><span class="sum">${kEur(v)}</span></h3></summary>${fn(rows)}</details>`}
+
+// ===== Angebote =====
+function vAng(){
+  const rows=applyF(A.filter(inYear),"fa");
+  const by=s=>rows.filter(x=>x.Status==s).sort((a,b)=>(b.Angebotsdatum||"").localeCompare(a.Angebotsdatum||""));
+  return filterBar("fa")+yearBar()+`<div class="card plain">
+   ${sec("Offene Angebote",by("Angebot"),"open",table)}
+   ${sec("In Bearbeitung",by("In Bearbeitung"),"",table,false)}
+   ${sec("Teilgenommen",by("Teilgenommen"),"",table,false)}
+   ${sec("Beauftragt",by("Beauftragt"),"won",table,false)}
+   ${sec("Verloren",by("Verloren"),"lost",table,false)}
+  </div>`;
+}
+// ===== Aktive Aufträge =====
+function vAkt(){
+  const act=B.filter(x=>x.Status=="Laufend").sort((a,b)=>(b.Backlog||0)-(a.Backlog||0));
+  const rows=applyF(act,"fb");
+  const done=applyF(B.filter(x=>x.Status!="Laufend"&&inYear(x)),"fb").sort((a,b)=>(b.Auftragsdatum||"").localeCompare(a.Auftragsdatum||""));
+  const ys=years();
+  return filterBar("fb")+`<div class="kpis">
+   <div class="kpi dark"><small>Laufende Aufträge</small><div class="big">${act.length}</div><div class="n">Auftragswert ${kEur(sum(act,x=>x.Auftragswert))}</div></div>
+   <div class="kpi"><small>Backlog gesamt</small><div class="big">${kEur(sum(act,x=>x.Backlog))}</div><div class="n">abgerechnet ${kEur(sum(act,x=>x.Abgerechnet))}</div></div>
+   ${ys.slice(0,3).map(y=>{const a=act.filter(x=>x._y==y);return`<div class="kpi"><small>Laufend aus ${y}</small><div class="big">${a.length}</div><div class="n">Backlog ${kEur(sum(a,x=>x.Backlog))}</div></div>`}).join("")}
+  </div><div class="card plain">${sec("Laufende / beauftragte Aufträge",rows,"won",tableB)}</div>
+  <div class="card plain"><h2>Abgeschlossene Aufträge</h2>${yearBar()}${sec("Abgeschlossen",done,"",tableB,false)}</div>`;
+}
+// ===== Verloren =====
+function vVer(){
+  const rows=applyF(A.filter(x=>x.Status=="Verloren"&&inYear(x)),"fv").sort((a,b)=>(b.Angebotsdatum||"").localeCompare(a.Angebotsdatum||""));
+  const comp={};rows.forEach(x=>{const k=x.Wettbewerber||"(unbekannt)";comp[k]=(comp[k]||0)+(+x.Angebotswert||0)});
+  const cr=Object.entries(comp).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([l,v])=>({l,v}));
+  return filterBar("fv")+yearBar()+`<div class="grid2"><div class="card"><h2>Verlorene Angebote <small style="font-weight:400;color:var(--g);font-size:12px">${rows.length} · ${kEur(sum(rows,x=>x.Angebotswert))}</small></h2>${hbars(years().map(y=>({l:String(y),v:sum(A.filter(x=>x.Status=="Verloren"&&x._y==y),x=>x.Angebotswert)})),"#E24B4A")}</div>
+  <div class="card"><h2>An wen verloren</h2>${cr.length?hbars(cr,"#9CA3AF"):'<div class="meta">Keine Wettbewerber erfasst.</div>'}</div></div>
+  <div class="card plain">${table(rows)}</div>`;
+}
+// ===== Auswertung =====
+function vAus(){
+  const ys=years().slice().reverse();
+  const ers=[...new Set(A.map(x=>x.Ersteller).filter(Boolean))].map(e=>{const a=A.filter(x=>x.Ersteller==e),b=a.filter(x=>x.Status=="Beauftragt"),n=a.filter(x=>x.Status=="Verloren"),o=a.filter(x=>x.Status=="Angebot");return{e,a,b,n,o,q:(b.length+n.length)?Math.round(100*b.length/(b.length+n.length)):null}}).sort((x,y)=>y.a.length-x.a.length);
+  const arts=["Projekt","Lieferung","Wartung","Service","Kleinauftrag"];
+  return`<div class="grid2">
+   <div class="card"><h2>Trefferquote je Jahr</h2>${hbars(ys.map(y=>{const a=A.filter(x=>x._y==y),b=a.filter(x=>x.Status=="Beauftragt").length,n=a.filter(x=>x.Status=="Verloren").length,q=(b+n)?Math.round(100*b/(b+n)):0;return{l:String(y),v:q,t:q+" % ("+b+"/"+(b+n)+")"}}),"#1D9E75")}</div>
+   <div class="card"><h2>Angebote je Jahr nach Status</h2>${barChart(ys.map(y=>{const a=A.filter(x=>x._y==y);return{l:String(y),v:[a.filter(x=>x.Status=="Angebot").length,a.filter(x=>x.Status=="Beauftragt").length,a.filter(x=>x.Status=="Verloren").length]}}),["Offen","Beauftragt","Verloren"],["#378ADD","#1D9E75","#E24B4A"],v=>Math.round(v),v=>v)}</div>
+   <div class="card"><h2>Ersteller</h2><table><thead><tr><th>Ersteller</th><th class="num">Angebote</th><th class="num">Offen</th><th class="num">Beauftragt</th><th class="num">Verloren</th><th class="num">Quote</th><th class="num">Beauftragt €</th></tr></thead><tbody>${ers.map(r=>`<tr><td class="t">${esc(who(r.e))}</td><td class="num">${r.a.length}</td><td class="num">${r.o.length}</td><td class="num">${r.b.length}</td><td class="num">${r.n.length}</td><td class="num">${r.q==null?"–":r.q+" %"}</td><td class="num">${eur(sum(r.b,x=>x.Angebotswert))}</td></tr>`).join("")}</tbody></table></div>
+   <div class="card"><h2>Auftragseingang nach Auftragsart (laufendes Jahr)</h2>${hbars(arts.map(t=>({l:t,v:sum(B.filter(x=>x._y==new Date().getFullYear()&&x.Auftragsart==t&&x.Status!="Storniert"),x=>x.Auftragswert)})))}
+   <h2 style="margin-top:18px">Backlog nach Auftragsart</h2>${hbars(arts.map(t=>({l:t,v:sum(B.filter(x=>x.Status=="Laufend"&&x.Auftragsart==t),x=>x.Backlog)})))}</div>
+  </div>
+  <div class="card"><h2>Definitionen</h2><div class="meta" style="line-height:1.6">
+   <b>Status</b> kommt beim Import aus dem BauManager (A = Angebot, B = Beauftragt, N = Verloren/nicht erteilt, 0 = In Bearbeitung, T = Teilgenommen) und kann hier manuell gesetzt werden; manuell gesetzte Status werden beim nächsten Import nicht überschrieben.<br>
+   <b>Jahr</b> = Jahr des Angebotsdatums bzw. des Auftragsdatums. <b>Auftragseingang</b> = Summe der Auftragswerte (Haupt- und Nachträge) je Auftragsjahr. <b>Backlog</b> = Auftragswert − gebuchte Rechnungen (laufende Aufträge). <b>Trefferquote</b> = Beauftragt ÷ (Beauftragt + Verloren).<br>
+   Erinnerung: Angebote, die länger als ${REMIND_DAYS} Tage im Status „Angebot" stehen, erhält der Ersteller per E-Mail eine Nachfrage mit Antwort-Buttons.</div></div>`;
+}
+
+// ===== Drawer / Status setzen =====
+let CUR=null;
+function openA(id){
+  CUR=A.find(x=>x.Id==id);if(!CUR)return;const x=CUR;
+  $("#dr").innerHTML=`<div class="dh"><h2>${esc(x.Title)}</h2>${chip(x.Status)}<button class="x" onclick="closeDr()">✕</button></div>
+  <div class="meta">${esc(x.Kunde||"–")} · ${esc(x.Projekt||"")}</div>
+  <div class="kv"><b>Angebotsdatum</b><span>${fmt(x.Angebotsdatum)} <span class="age">(${x._age} Tage)</span></span><b>Angebotswert</b><span>${eur(x.Angebotswert,2)}</span><b>Chance</b><span>${x.Chance==null?"–":x.Chance+" %"}</span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Ersteller</b><span>${esc(who(x.Ersteller))} <span class="meta">(${esc(x.Ersteller||"")})</span></span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Termin</b><span>${fmt(x.Termin)}</span><b>Planer</b><span>${esc(x.Planer||"–")}</span><b>Wettbewerber</b><span>${esc(x.Wettbewerber||"–")}</span><b>Auftrag</b><span>${x.Auftragsnummer?esc(x.Auftragsnummer)+" · "+fmt(x.Auftragsdatum)+" · "+eur(x.Auftragswert,2):"–"}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span><b>Letzte Erinnerung</b><span>${fmt(x.LetzteErinnerung)}</span><b>Status geändert</b><span>${x.StatusGeaendertAm?fmtDT(x.StatusGeaendertAm)+(x.Manuell?" (manuell)":""):"–"}</span></div>
+  <h3 style="margin-top:6px">Status setzen</h3>
+  <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div>
+  <label class="f" style="margin-top:6px"><span>Kommentar</span><textarea id="dCmt" rows="3" placeholder="z. B. Grund für Verlust, Ansprechpartner, nächste Schritte">${esc(x.Kommentar||"")}</textarea></label>
+  <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill y" id="dSave">Kommentar speichern</button><span class="meta">${CANWRITE?"":"Nur Lesen – zum Ändern bitte mit Schreibrecht anmelden."}</span></div>
+  <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
+  $("#dr").classList.add("open");$("#ov").style.display="block";
+  $$("#dr [data-set]").forEach(b=>b.onclick=()=>setStatus(x.Id,b.dataset.set,$("#dCmt").value));
+  $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert");
+}
+function openB(id){
+  const x=B.find(b=>b.Id==id);if(!x)return;const ang=A.find(a=>a.Title==x.Angebotsnummer);
+  $("#dr").innerHTML=`<div class="dh"><h2>${esc(x.Title)}</h2>${chipA(x.Status)}<button class="x" onclick="closeDr()">✕</button></div>
+  <div class="meta">${esc(x.Kunde||"–")} · ${esc(x.Projekt||"")}</div>
+  <div class="kv"><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span></div>
+  <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="3">${esc(x.Kommentar||"")}</textarea></label>
+  <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
+  <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Auftr%C3%A4ge/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
+  $("#dr").classList.add("open");$("#ov").style.display="block";
+  $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert",SP.auftraege);
+}
+function closeDr(){$("#dr").classList.remove("open");$("#ov").style.display="none"}
+async function saveFields(id,fields,msg,list=SP.angebote){
+  if(!CANWRITE){toast("Kein Schreibrecht – Anmeldung mit Schreibrecht nötig.",true);return}
+  try{await sp(`web/lists/getbytitle('${encodeURIComponent(list)}')/items(${id})`,{method:"POST",headers:{"IF-MATCH":"*","X-HTTP-Method":"MERGE"},body:JSON.stringify(fields)});
+    const arr=list==SP.angebote?A:B,x=arr.find(i=>i.Id==id);Object.assign(x,fields);toast(msg);render(true);if($("#dr").classList.contains("open"))(list==SP.angebote?openA:openB)(id)}
+  catch(e){toast("Fehler: "+e.message,true)}
+}
+async function setStatus(id,st,cmt){
+  const x=A.find(i=>i.Id==id);if(!x||x.Status==st)return;
+  const f={Status:st,Manuell:true,StatusGeaendertAm:new Date().toISOString()};
+  if(cmt!=null)f.Kommentar=cmt;
+  if(st=="Verloren")f.Verloren_x0020_am=new Date().toISOString().slice(0,10)+"T12:00:00Z";
+  if(ME&&ME.localAccountId){try{const u=await sp(`web/siteusers?$filter=Email eq '${encodeURIComponent(ME.username)}'&$select=Id`);if(u.value[0])f.StatusGeaendertVonId=u.value[0].Id}catch(e){}}
+  await saveFields(id,f,`${x.Title}: ${ST[st].t}`);
+}
+
+// ===== Render / Events =====
+function render(keep){
+  updHeader();
+  $$("#nav .pill").forEach(b=>b.classList.toggle("on",b.dataset.v==VIEW));
+  ["ueb","ang","akt","ver","aus"].forEach(v=>$("#v-"+v).hidden=v!=VIEW);
+  const el=$("#v-"+VIEW);
+  el.innerHTML={ueb:vUeb,ang:vAng,akt:vAkt,ver:vVer,aus:vAus}[VIEW]();
+  // Filter-Werte wiederherstellen
+  $$("input[id^=f],select[id^=f]").forEach(i=>{if(F[i.id]!=null)i.value=F[i.id];i.oninput=()=>{F[i.id]=i.value;render(true)}});
+  $$("[id$=R].pill").forEach(b=>b.onclick=()=>{Object.keys(F).forEach(k=>{if(k.startsWith(b.id.slice(0,2)))delete F[k]});render(true)});
+  $$(".years .pill").forEach(b=>b.onclick=()=>{YEAR=b.dataset.y;render(true)});
+  $$("tr.r[data-id]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("button"))return;openA(+tr.dataset.id)});
+  $$("tr.r[data-bid]").forEach(tr=>tr.onclick=()=>openB(+tr.dataset.bid));
+  $$(".act button").forEach(b=>b.onclick=e=>{e.stopPropagation();const st=b.dataset.st;if(st=="Verloren"){const c=prompt("Grund / Wettbewerber (optional):","");if(c===null)return;setStatus(+b.dataset.id,st,c||undefined)}else setStatus(+b.dataset.id,st)});
+  if(!keep)window.scrollTo(0,0);
+}
+$$("#nav .pill").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;render()});
+$("#ov").onclick=closeDr;
+$("#bRefresh").onclick=async()=>{const b=$("#bRefresh");b.disabled=true;b.textContent="… läuft";
+  try{const url=IMPORT_FLOW();if(url){toast("Import aus BauManager angestoßen …");const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw new Error("Import-Flow HTTP "+r.status);toast("Import abgeschlossen")}}
+  catch(e){toast(e.message,true)}
+  await load();b.disabled=false;b.textContent="↻ Aktualisieren"};
+load();
+</script>
+</body>
+</html>
