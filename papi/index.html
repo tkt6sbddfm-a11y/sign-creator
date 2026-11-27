@@ -1328,7 +1328,7 @@ function symSide(lx,ly,Lpx,tilt,yFootRear,yFootFront,opt={}){
   o+=symLeg(pF[0],pF[1],yFootFront,w,opt.hl)+symLeg(pR[0],pR[1],yFootRear,w,opt.hl);
   // Linsenmitte
   if(opt.axis!==false){ const a=rot(x0-hood-Lpx*0.6,ly), b=rot(x1+Lpx*0.08,ly); o+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e11d1d" stroke-width="1.3" stroke-dasharray="10 3 2 3"/>`; }
-  return Object.assign(new String(o+'</g>'),{front:pF,rear:pR});
+  return Object.assign(new String(o+'</g>'),{front:pF,rear:pR,back:rot(x1-Lpx*0.03,bot)});
 }
 // Draufsicht für Lageplan
 function symTop(cx,cy,w,hl){ const l=w*1.9, h=w; return `<g><rect x="${cx-l*0.4}" y="${cy-h/2}" width="${l}" height="${h}" rx="1.5" fill="${SYM.fill}" stroke="${SYM.ink}" stroke-width="1"/><rect x="${cx-l*0.4-l*0.18}" y="${cy-h/2}" width="${l*0.18}" height="${h}" fill="${SYM.metal}" stroke="${SYM.ink}" stroke-width=".8"/><rect x="${cx-l*0.4}" y="${cy-h/2}" width="${l}" height="${h*0.22}" fill="${SYM.ink}"/>${hl?`<rect x="${cx-l*0.6-2}" y="${cy-h/2-2}" width="${l*1.2+4}" height="${h+4}" fill="none" stroke="${hl}" stroke-width="1.5" rx="2"/>`:''}</g>`; }
@@ -1434,7 +1434,6 @@ function svgUnitSide(r,P,M,W=380,H=330){
   // Fundament C30/37 mit Bewehrungslinie und Steigrohr DN 110
   o+=`<rect x="${fx0}" y="${FOK}" width="${fw}" height="${depth}" fill="url(#conc)" stroke="#111" stroke-width="1.4"/>`;
   o+=`<rect x="${fx0+mm(60)}" y="${FOK+mm(60)}" width="${fw-mm(120)}" height="${depth}" fill="none" stroke="#374151" stroke-width="1"/>`;
-  o+=`<path d="M${X0+mm(60)} ${FOK+depth} V${FOK-mm(25)} H${X0+mm(170)} V${FOK+depth}" fill="none" stroke="#c0262d" stroke-width="2.2"/>`;
   o+=`<line x1="${fx0+mm(150)}" y1="${FOK-mm(40)}" x2="${fx0+mm(150)}" y2="${FOK+depth}" stroke="#16a34a" stroke-width="1.2" stroke-dasharray="6 3"/>`;
   o+=`<path d="M${fx0-pw} ${FOK+depth} l8 -4 l8 8 l8 -4 H${fx1+pw}" fill="none" stroke="#9ca3af"/>`;
   // FOK-Marke
@@ -1443,6 +1442,11 @@ function svgUnitSide(r,P,M,W=380,H=330){
   const Lpx=mm(760), lyL=FOK-mm(lpH), lx=X0-mm(80);
   const g=symSide(lx,lyL,Lpx,r.deg,FOK-0.5,FOK-0.5,{hl:bad?'#fecaca':null,axis:false});
   o+=`<g transform="translate(${2*X0},0) scale(-1,1)">${g}</g>`;
+  // Steigrohr DN 110 am hinteren Gerätefuß, Kabel zur Geräterückseite
+  { const xr=2*X0-g.rear[0], cx=xr+mm(260), cw=mm(110), bk=[2*X0-g.back[0],g.back[1]], top=FOK-mm(40);
+    o+=`<path d="M${cx-cw/2} ${FOK+depth} V${top} H${cx+cw/2} V${FOK+depth}" fill="#fff" fill-opacity=".6" stroke="#c0262d" stroke-width="2"/>`;
+    o+=`<path d="M${cx} ${top} C${cx} ${top-mm(120)} ${bk[0]+mm(40)} ${bk[1]+mm(150)} ${bk[0]} ${bk[1]}" fill="none" stroke="#111" stroke-width="2.2" stroke-linecap="round"/>`;
+    o+=`<text x="${cx+cw/2+4}" y="${FOK+mm(160)}" font-size="8.5" fill="#c0262d">Steigrohr DN 110</text>`; }
   // Linsenmitte (Strichpunkt) + Angabe
   o+=`<line x1="${fx0-pw}" y1="${lyL}" x2="${W-8}" y2="${lyL}" stroke="#1e3a8a" stroke-width="1.1" stroke-dasharray="12 3 2 3"/>`;
   o+=`<text x="${W-10}" y="${lyL+13}" text-anchor="end" fill="#1e3a8a" font-weight="700">Linsenmitte +${f(lpH,0)} mm${has?'':' (Annahme)'}</text>`;
