@@ -121,6 +121,15 @@ footer.site .f-icon{height:22px;width:auto;display:block}
 .trafo-in th,.trafo-in td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:center}
 .trafo-in th:first-child,.trafo-in td:first-child{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
 .trafo-in input{width:72px;padding:4px 6px;text-align:right;background:#fff8dc;border-color:#e8d48f}
+.sq-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:820px){.sq-grid{grid-template-columns:1fr}}
+.sq-in{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}.sq-in .field{min-width:0}.sq-in input,.sq-in select{width:100%}
+.sq-res{background:#fff;border-radius:14px;border:2px solid var(--line);padding:14px 16px}
+.sq-res.ok{border-color:#86efac}.sq-res.bad{border-color:#fca5a5}.sq-res.warn{border-color:#fcd34d}
+.sq-head{font-size:20px;font-weight:700;margin-bottom:2px}.sq-head.ok{color:var(--ok)}.sq-head.bad{color:var(--bad)}.sq-head.warn{color:var(--warn)}
+.sq-big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin:6px 0 2px}
+.sq-line{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:3px 0;border-bottom:1px solid #f1f1ef}.sq-line span{color:var(--muted)}.sq-line b{font-variant-numeric:tabular-nums;text-align:right}
+.fold-card{padding:12px 18px}.fold-card summary{cursor:pointer;list-style:none;font-size:15px}.fold-card summary::-webkit-details-marker{display:none}.fold-card summary::before{content:"▸ ";color:var(--muted)}.fold-card[open] summary::before{content:"▾ "}
 .tab.sek td,.tab.sek th{padding:4px 6px;text-align:right}
 .tab.sek th{text-align:center}
 .tab.sek td.x{color:#c4c4c0;background:#fafaf8}
@@ -200,30 +209,44 @@ footer.site .f-icon{height:22px;width:auto;display:block}
 </section>
 
 <section class="view" id="v-sek">
-  <div class="card sek-card" style="margin-bottom:14px;background:#fff8dc;border:1px solid #f3dc8a;border-left:6px solid var(--y)">
-    <h3 style="font-size:18px;margin:0 0 6px">Sekundärkabel-Berechnung</h3>
-    <p class="note" style="margin:0">Last am Lampentrafo = Lampenleistung + Verlust Sekundärkabel (2-Kanal: zwei Kabel) + Eigenverbrauch Modul je Kabellänge und Querschnitt. Rot umrandet = Ausgangsspannung über der SELV-Grenze. Grau = zulässige Last des Trafos überschritten (max. ohmsche Last gem. EN 61823 / FAA AC 150/5345-47B). Eingaben im gelben Bereich.</p>
-    <div class="sek-in">
-      <div class="field"><label>Einzellampenmodul</label><select id="s-mod"></select></div>
-      <div class="field"><label>Kanäle / Sek.-Kabel</label><select id="s-asd"><option value="oh. ASD">ohne Modul (1 Kabel)</option><option value="ASD, 1 Kanal">1-Kanal (1 Kabel)</option><option value="ASD, 2 Kanal">2-Kanal (2 Kabel)</option></select></div>
-      <div class="field"><label>Zuschlag Modul [VA]</label><input type="number" step="any" id="s-asdp"></div>
-      <div class="field"><label>SELV-Grenze markieren</label><select id="s-selv"><option value="0">aus</option><option value="50">trocken 50 V</option><option value="25">nass 25 V</option></select></div>
-      <div class="field"><label>γ Cu hart [m/(Ω·mm²)]</label><input type="number" step="any" id="s-gamma"></div>
-      <div class="field"><label>Strom I [A]</label><input type="number" step="any" id="s-i"></div>
+  <div class="card sek-card" style="background:#fff8dc;border:1px solid #f3dc8a;border-left:6px solid var(--y)">
+    <h3 style="font-size:18px;margin:0 0 2px">Sekundärkabel prüfen</h3>
+    <p class="note" style="margin:0 0 10px">Wie lang darf das Kabel zwischen Lampentrafo und Feuer sein? Werte eingeben – das Ergebnis erscheint rechts.</p>
+    <div class="sq-grid">
+      <div class="sq-in">
+        <div class="field"><label>1 · Lampentrafo</label><select id="q-t"></select></div>
+        <div class="field"><label>2 · Leistung Feuer [VA]</label><input type="number" step="any" id="q-p"></div>
+        <div class="field"><label>3 · Kabelquerschnitt</label><select id="q-q"></select></div>
+        <div class="field"><label>4 · Kabellänge (einfach) [m]</label><input type="number" step="any" id="q-l" placeholder="optional"></div>
+        <div class="field"><label>5 · Einzellampenmodul</label><select id="s-asd"><option value="oh. ASD">kein Modul (1 Kabel)</option><option value="ASD, 1 Kanal">1-Kanal-Modul (1 Kabel)</option><option value="ASD, 2 Kanal">2-Kanal-Modul (2 Kabel)</option></select></div>
+        <div class="field"><label>Modul-Typ</label><select id="s-mod"></select></div>
+        <div class="field"><label>6 · SELV prüfen</label><select id="s-selv"><option value="0">nein</option><option value="50">ja – trocken (max. 50 V)</option><option value="25">ja – nass (max. 25 V)</option></select></div>
+      </div>
+      <div class="sq-res" id="q-res"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="toolbar" style="margin-bottom:6px"><b style="font-size:15px">Übersicht: maximale Kabellänge</b><span class="note" id="s-lmaxnote"></span><span style="flex:1"></span><button class="btn small no-print" id="s-fromproj">Leistungen aus meinen Kreisen übernehmen</button></div>
+    <p class="note" style="margin:0 0 8px">Je Trafo die übliche Feuerleistung eintragen (gelbe Felder). Die Tabelle zeigt, wie lang das Kabel je Querschnitt höchstens sein darf.</p>
+    <div class="scroll" style="max-height:none"><table class="trafo-in" id="s-trafo"></table><table class="tab sek" id="s-lmax" style="margin-top:6px"></table></div>
+  </div>
+  <details class="card fold-card">
+    <summary><b>Detailtabelle wie Excel</b> <span class="note">– Kabelverlust und Last am Trafo für jede Länge (5 m-Schritte)</span></summary>
+    <div class="toolbar" style="margin:10px 0 8px"><span class="legend"><span><i style="background:#fff3c4"></i>über 90 % der zulässigen Trafolast</span><span><i style="background:#fafaf8"></i>„–“ = Trafo überlastet</span><span><i style="box-shadow:inset 0 0 0 2px #fca5a5"></i>über SELV-Grenze</span></span><span style="flex:1"></span><button class="btn small no-print" id="s-csv">Als CSV herunterladen</button></div>
+    <div class="scroll"><table class="tab sek" id="s-tab"></table></div>
+  </details>
+  <details class="card fold-card no-print">
+    <summary><b>Erweiterte Einstellungen</b> <span class="note">– Querschnitte, Längenbereich, Materialwerte</span></summary>
+    <div class="sek-in" style="margin-top:10px">
+      <div class="field"><label>Eigenverbrauch Modul [VA]</label><input type="number" step="any" id="s-asdp"></div>
+      <div class="field"><label>Leitfähigkeit Cu γ [m/(Ω·mm²)]</label><input type="number" step="any" id="s-gamma"></div>
+      <div class="field"><label>Serienkreisstrom [A]</label><input type="number" step="any" id="s-i"></div>
       <div class="field"><label>Querschnitte [mm²]</label><input type="text" id="s-q" style="text-transform:none"></div>
       <div class="field"><label>Länge von / bis / Schritt [m]</label><input type="text" id="s-l" style="text-transform:none"></div>
     </div>
-    <table class="trafo-in" id="s-trafo"></table>
-    <div class="toolbar no-print" style="margin-top:10px"><button class="btn small" id="s-fromproj">Lampenleistungen aus den Kreisen übernehmen</button><button class="btn small" id="s-def">Werte wie Excel 27R</button><button class="btn small" id="s-csv">CSV</button></div>
-  </div>
-  <div class="card">
-    <div class="toolbar" style="margin-bottom:8px"><b style="font-size:15px">Max. Sekundärkabellänge je Trafo und Querschnitt</b><span class="note" id="s-lmaxnote"></span></div>
-    <div class="scroll" style="max-height:none"><table class="tab sek" id="s-lmax"></table></div>
-  </div>
-  <div class="card">
-    <div class="toolbar" style="margin-bottom:8px"><b style="font-size:15px">Tabelle Pv / P<sub>T</sub> [VA] je Kabellänge</b><span style="flex:1"></span><span class="legend"><span><i style="background:#fff3c4"></i>&gt; 90 % von P<sub>max</sub></span><span><i style="background:#fafaf8"></i>unzulässig</span><span><i style="box-shadow:inset 0 0 0 2px #fca5a5"></i>über SELV-Grenze</span></span></div>
-    <div class="scroll"><table class="tab sek" id="s-tab"></table></div>
-  </div>
+    <p class="note">Rechenweg: Kabelverlust = 2 × Länge / (γ × q) × I² (bei 2-Kanal-Modul zwei Kabel, also 4 × Länge). Last am Trafo = Feuer + Kabelverlust + Modul. Zulässig ist höchstens R<sub>max</sub> × I² (EN 61823 / FAA AC 150/5345-47B).</p>
+    <div class="toolbar"><button class="btn small" id="s-def">Zurücksetzen (Werte wie Excel 27R)</button></div>
+  </details>
 </section>
 
 <section class="view" id="v-params" data-noprint>
@@ -1022,27 +1045,56 @@ function sekCalc(S,R){
   const lmax=STR.map(t=>S.q.map(q=>{ let pmax=(R[t]||0)*I2; if(S.selvMark>0) pmax=Math.min(pmax,S.selvMark*S.I); const rest=pmax-KB.num(S.lamp[t])-add; return rest<=0?0:Math.floor(rest*S.gamma*q/(k*I2)); }));
   return {rows,lmax,add,k};
 }
+function renderQuick(){
+  const S=state.sek, R=state.params.trafoR, I=S.I, I2=I*I;
+  const qt=$('#q-t'); if(!qt.options.length){ qt.innerHTML=STR.map(t=>`<option value="${t}">${t} W</option>`).join(''); }
+  qt.value=String(S.qt||65);
+  $('#s-mod').disabled = S.asd==='oh. ASD';
+  const qq=$('#q-q'); qq.innerHTML=S.q.map(q=>`<option value="${q}">${fmt(q,1)} mm²</option>`).join(''); if(!S.q.includes(+S.qq)) S.qq=S.q[0]; qq.value=String(S.qq);
+  const t=+S.qt||65, P=S.qp!=null&&S.qp!==''?KB.num(S.qp):KB.num(S.lamp[t]); $('#q-p').value=P||''; $('#q-l').value=S.ql??'';
+  const k=S.asd==='ASD, 2 Kanal'?4:2, add=S.asd==='oh. ASD'?0:KB.num(S.asdp), q=+S.qq, pmaxT=(R[t]||0)*I2;
+  const lim=S.selvMark>0?Math.min(pmaxT,S.selvMark*I):pmaxT;
+  const lmaxF=q2=>{ const rest=lim-P-add; return rest<=0?0:Math.floor(rest*S.gamma*q2/(k*I2)); };
+  const lmax=lmaxF(q), L=KB.num(S.ql);
+  const box=$('#q-res');
+  if(!P){ box.className='sq-res'; box.innerHTML='<span class="note">Leistung des Feuers eintragen.</span>'; return; }
+  const others=S.q.filter(x=>x!==q).map(x=>`${fmt(x,1)} mm²: bis ${fmt(lmaxF(x))} m`).join(' · ');
+  if(!lmax){ box.className='sq-res bad'; box.innerHTML=`<div class="sq-head bad">✗ Trafo zu klein</div><div class="note">Das Feuer${add?' mit Modul':''} (${fmt(P+add,0)} VA) braucht schon ohne Kabel mehr als der ${t}-W-Trafo darf (${fmt(lim,0)} VA${S.selvMark?', SELV':''}). Größeren Trafo wählen.</div>`; return; }
+  let html=`<div class="note">Maximale Kabellänge (${fmt(q,1)} mm²${k===4?', 2 Kabel':''})</div><div class="sq-big">bis ${fmt(lmax)} m</div><div class="note" style="margin-bottom:8px">${others}</div>`;
+  let cls='ok', head='';
+  if(L>0){ const pv=k*L/S.gamma/q*I2, load=P+pv+add, u=load/I, pct=load/pmaxT*100, selvOk=!S.selvMark||u<=S.selvMark;
+    const ok=load<=pmaxT&&selvOk; cls=!ok?'bad':pct>90?'warn':'ok';
+    head=`<div class="sq-head ${cls}">${ok?(cls==='warn'?'⚠ Passt knapp':'✓ Passt'):'✗ Zu lang'} – ${fmt(L)} m</div>`;
+    html=head+html+`<div class="sq-line"><span>Feuer${add?' + Modul':''}</span><b>${fmt(P+add,1)} VA</b></div><div class="sq-line"><span>Kabelverlust (${fmt(L)} m${k===4?', 2 Kabel':''})</span><b>${fmt(pv,1)} VA</b></div>
+      <div class="sq-line"><span>Last am Trafo</span><b>${fmt(load,1)} von ${fmt(pmaxT,0)} VA (${fmt(pct,0)} %)</b></div><div class="bar"><i class="${pct>100?'ov':pct>90?'hi':''}" style="width:${Math.min(pct,100)}%"></i></div>
+      <div class="sq-line"><span>Spannung am Trafo-Ausgang</span><b>${fmt(u,1)} V${S.selvMark?` ${selvOk?'≤':'>'} ${S.selvMark} V (SELV ${selvOk?'✓':'✗'})`:''}</b></div>`;
+  } else html+=`<div class="note">Kabellänge eintragen, um eine konkrete Strecke zu prüfen.</div>`;
+  box.className='sq-res '+cls; box.innerHTML=html;
+}
 function bindSek(){
   const S=state.sek;
   $('#s-mod').innerHTML=Object.entries(state.params.modules).map(([k,m])=>`<option value="${k}">${esc(m.name)} (${fmt(m.p1,1)} / ${fmt(m.p2,1)} VA)</option>`).join('');
   $('#s-mod').value=S.mod||'asd'; $('#s-selv').value=String(S.selvMark||0);
   $('#s-asd').value=S.asd; $('#s-asdp').value=S.asdp; $('#s-gamma').value=S.gamma; $('#s-i').value=S.I;
   $('#s-q').value=S.q.join('; '); $('#s-l').value=S.l0+' / '+S.l1+' / '+S.dl;
-  renderSek();
+  renderSek(); renderQuick();
 }
 function renderSek(){
   const S=state.sek, R=state.params.trafoR, I2=S.I*S.I, c=sekCalc(S,R), nq=S.q.length;
-  $('#s-trafo').innerHTML='<tr><th>Trafo</th>'+STR.map(t=>`<th>${t} W</th>`).join('')+'</tr>'+
+  $('#s-trafo').innerHTML='<tr><th>Lampentrafo</th>'+STR.map(t=>`<th>${t} W</th>`).join('')+'</tr>'+
+    '<tr><td>Feuer [VA]</td>'+STR.map(t=>`<td><input type="number" step="any" data-sl="${t}" value="${S.lamp[t]??''}"></td>`).join('')+'</tr>'+
+    '<tr><td>zulässige Last [VA]</td>'+STR.map(t=>`<td>${fmt((R[t]||0)*I2,0)}</td>`).join('')+'</tr>';
+  if(false) $('#s-trafo').innerHTML='<tr><th>Trafo</th>'+STR.map(t=>`<th>${t} W</th>`).join('')+'</tr>'+
     '<tr><td>P Lampe [VA]</td>'+STR.map(t=>`<td><input type="number" step="any" data-sl="${t}" value="${S.lamp[t]??''}"></td>`).join('')+'</tr>'+
     '<tr><td>R<sub>max</sub> [Ω]</td>'+STR.map(t=>`<td>${fmt(R[t],2)}</td>`).join('')+'</tr>'+
     '<tr><td>P<sub>max</sub> [VA]</td>'+STR.map(t=>`<td>${fmt((R[t]||0)*I2,1)}</td>`).join('')+'</tr>'+
     '<tr><td>Zuschlag Modul [VA]</td>'+STR.map(()=>`<td>${fmt(c.add)}</td>`).join('')+'</tr>'+
     (S.selvMark?'<tr><td>SELV max. P<sub>T</sub> [VA]</td>'+STR.map(()=>`<td>${fmt(S.selvMark*S.I,0)}</td>`).join('')+'</tr>':'');
-  $('#s-lmaxnote').textContent=S.selvMark?` – begrenzt durch Trafo und SELV ${S.selvMark} V`:' – begrenzt durch zulässige Trafolast';
-  $('#s-lmax').innerHTML='<thead><tr><th style="text-align:left">Querschnitt</th>'+STR.map(t=>`<th class="grp">${t} W · ${fmt(S.lamp[t],0)} VA</th>`).join('')+'</tr></thead><tbody>'+
-    S.q.map((q,j)=>`<tr><td class="ln">${fmt(q,1)} mm²</td>`+STR.map((t,i)=>{const m=c.lmax[i][j];return `<td class="${m?'':'x'}">${m?fmt(m)+' m':'unzulässig'}</td>`}).join('')+'</tr>').join('')+
+  $('#s-lmaxnote').textContent=(S.asd==='ASD, 2 Kanal'?' · 2-Kanal (2 Kabel)':S.asd==='ASD, 1 Kanal'?' · mit 1-Kanal-Modul':'')+(S.selvMark?` · inkl. SELV ${S.selvMark} V`:'');
+  $('#s-lmax').innerHTML='<thead><tr><th style="text-align:left">Kabel</th>'+STR.map(t=>`<th class="grp">${t}-W-Trafo</th>`).join('')+'</tr></thead><tbody>'+
+    S.q.map((q,j)=>`<tr><td class="ln">${fmt(q,1)} mm²</td>`+STR.map((t,i)=>{const m=c.lmax[i][j];return `<td class="${m?'':'x'}" ${m?'':'title="Feuer (plus Modul) ist schon ohne Kabel zu groß für diesen Trafo"'}>${m?'bis '+fmt(m)+' m':'Trafo zu klein'}</td>`}).join('')+'</tr>').join('')+
     `</tbody>`;
-  const head1='<tr><th rowspan="2">L [m]</th><th class="grp" colspan="'+nq+'">Pv Kabel</th>'+STR.map(t=>`<th class="grp" colspan="${nq}">P<sub>T</sub> ${t} W</th>`).join('')+'</tr>';
+  const head1='<tr><th rowspan="2">Länge [m]</th><th class="grp" colspan="'+nq+'">Kabelverlust [VA]</th>'+STR.map(t=>`<th class="grp" colspan="${nq}">Last am ${t}-W-Trafo [VA]</th>`).join('')+'</tr>';
   const head2='<tr>'+S.q.map((q,j)=>`<th class="${j?'':'bl'}">${fmt(q,1)}</th>`).join('')+STR.map(()=>S.q.map((q,j)=>`<th class="${j?'':'bl'}">${fmt(q,1)}</th>`).join('')).join('')+'</tr>';
   $('#s-tab').innerHTML='<thead>'+head1+head2+'</thead><tbody>'+c.rows.map(r=>`<tr><td class="ln">${fmt(r.L)}</td>`+r.pv.map((v,j)=>`<td class="${j?'':'bl'}">${fmt(v,1)}</td>`).join('')+r.pt.map(g=>g.map((x,j)=>`<td class="${j?'':'bl'} ${x.ok?(x.hi?'hi':''):'x'} ${x.ok&&x.selvx?'selvx':''}" ${x.ok&&x.selvx?`title="${fmt(x.v/S.I,1)} V > ${S.selvMark} V SELV"`:''}>${x.ok?fmt(x.v,1):'–'}</td>`).join('')).join('')+'</tr>').join('')+'</tbody>';
 }
@@ -1052,13 +1104,17 @@ function sekInput(e){
   else switch(el.id){
     case 's-asd': S.asd=el.value; { const m=state.params.modules[S.mod||'asd']; if(m) S.asdp=S.asd==='ASD, 2 Kanal'?m.p2:m.p1; } $('#s-asdp').value=S.asdp; break;
     case 's-mod': S.mod=el.value; { const m=state.params.modules[S.mod]; S.asdp=S.asd==='ASD, 2 Kanal'?m.p2:m.p1; } $('#s-asdp').value=S.asdp; break;
-    case 's-selv': S.selvMark=KB.num(el.value); break; case 's-asdp': S.asdp=KB.num(el.value); break;
+    case 's-selv': S.selvMark=KB.num(el.value); break;
+    case 'q-t': S.qt=+el.value; S.qp=null; break;
+    case 'q-p': S.qp=el.value; break;
+    case 'q-q': S.qq=+el.value; break;
+    case 'q-l': S.ql=el.value; break; case 's-asdp': S.asdp=KB.num(el.value); break;
     case 's-gamma': S.gamma=KB.num(el.value)||56; break; case 's-i': S.I=KB.num(el.value)||6.6; break;
     case 's-q': { const q=el.value.split(/[;\s]+/).map(KB.num).filter(v=>v>0); if(q.length) S.q=q; break; }
     case 's-l': { const [a,b,d]=el.value.split(/[\/;\s]+/).map(KB.num); if(a>0&&b>=a&&d>0&&(b-a)/d<=400){S.l0=a;S.l1=b;S.dl=d;} break; }
     default: return;
   }
-  save(); renderSek();
+  save(); renderSek(); renderQuick();
 }
 function sekFromProject(){
   const S=state.sek, found={};
@@ -1079,6 +1135,7 @@ function sekCSV(){
 }
 $('#v-sek').addEventListener('change',sekInput);
 $('#s-trafo').addEventListener('input',e=>{ if(e.target.dataset.sl) sekInput(e); });
+['q-p','q-l'].forEach(id=>$('#'+id).addEventListener('input',sekInput));
 $('#s-fromproj').onclick=sekFromProject;
 $('#s-def').onclick=()=>{ state.sek=sekDef(); save(); bindSek(); toast('Werte wie Excel 27R gesetzt'); };
 $('#s-csv').onclick=sekCSV;
