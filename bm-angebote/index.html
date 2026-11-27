@@ -407,6 +407,69 @@ async function setStatus(id,st,cmt){
   await saveFields(id,f,`${x.Title}: ${ST[st].t}`);
 }
 
+
+// ===== Import aus dem BauManager-Export (SharePoint-Bibliothek) =====
+const EXP={site:"/sites/InnovenceAirportSystemsGmbH",folder:"/sites/InnovenceAirportSystemsGmbH/Freigegebene Dokumente/02_Vertrieb/1.0_Sales/BauManager-Export"};
+const MAIL={"M.MUELL":"markus.mueller@innovence.de","B.MUELL":"bastian.mueller@innovence.de","B.DEMBSK":"benjamin.dembski@innovence.de"};
+const PID={"markus.mueller@innovence.de":13,"bastian.mueller@innovence.de":9,"benjamin.dembski@innovence.de":28};
+const ART={"1":"Projekt","2":"Lieferung","3":"Wartung","4":"Service","5":"Kleinauftrag"};
+const STAT_ANB={A:"Angebot",B:"Beauftragt",N:"Verloren","0":"In Bearbeitung",T:"Teilgenommen"},STAT_LV={B:"Laufend",C:"Abgeschlossen",S:"Storniert"};
+async function expFetch(path,opt={}){const r=await fetch(SP.host+EXP.site+"/_api/"+path,{...opt,headers:{Authorization:"Bearer "+TOK,Accept:"application/json;odata=nometadata",...(opt.headers||{})}});if(!r.ok)throw new Error("Export-Ordner: HTTP "+r.status+" "+(await r.text()).slice(0,160));return r}
+async function expText(name){const r=await expFetch(`web/GetFileByServerRelativePath(decodedurl='${encodeURIComponent(EXP.folder+"/"+name)}')/$value`);const buf=await r.arrayBuffer();let t=new TextDecoder("utf-8",{fatal:false}).decode(buf);if(/�/.test(t))t=new TextDecoder("windows-1252").decode(buf);return t}
+function csv(text){const rows=[],lines=text.replace(/\r/g,"").split("\n").filter(l=>l.length);const head=lines[0].split(";");for(let i=1;i<lines.length;i++){const l=lines[i],out=[];let cur="",q=false;for(let j=0;j<l.length;j++){const c=l[j];if(q){if(c=='"'){if(l[j+1]=='"'){cur+='"';j++}else q=false}else cur+=c}else{if(c=='"')q=true;else if(c==';'){out.push(cur);cur=""}else cur+=c}}out.push(cur);const o={};head.forEach((h,k)=>o[h]=(out[k]??"").trim());rows.push(o)}return rows}
+const mailOf=k=>{k=(k||"").toUpperCase();for(const p in MAIL)if(k.startsWith(p))return MAIL[p];return""};
+const num=v=>{const n=parseFloat(v);return isNaN(n)?null:Math.round(n*100)/100};
+const dOnly=v=>v&&v.length>=10?v.slice(0,10)+"T12:00:00Z":null;
+function buildRows(anb,lv,na,re,lkd){
+  const kd={};lkd.forEach(r=>kd[r.NUMMER]=r.NAME);
+  const aeSum={},aeHaupt={};na.forEach(r=>{aeSum[r.ANR]=(aeSum[r.ANR]||0)+(num(r.AEWERT)||0);if(r.NANR=="0")aeHaupt[r.ANR]=r});
+  const reSum={},reCnt={},reLast={};re.filter(r=>r.STATUS=="A").forEach(r=>{reSum[r.ANR]=(reSum[r.ANR]||0)+(num(r.RENETTO)||0);reCnt[r.ANR]=(reCnt[r.ANR]||0)+1;if(!reLast[r.ANR]||r.REDATUM>reLast[r.ANR])reLast[r.ANR]=r.REDATUM});
+  const A=anb.map(r=>{const anr=(r.ANR||"").trim(),em=mailOf(r.BEARBEITUNG);return{Title:r.NUMMER,Angebotsdatum:dOnly(r.ANDATUM),Jahr:r.ANDATUM?+r.ANDATUM.slice(0,4):null,Kunde:r.KUNDE||kd[r.KDNR]||"",KDNR:r.KDNR,Projekt:r.PROJEKT1,Baustelle:r.BAUSTELLE,Angebotswert:num(r.BETRAG),Chance:r.CHANCE?parseInt(r.CHANCE):null,Auftragsart:ART[r.AUFTRAGSART]||null,Ersteller:r.BEARBEITUNG,ErstellerEmail:em,ErstellerPersonId:PID[em]||null,StatusBM:r.STATUS,_status:STAT_ANB[r.STATUS]||"In Bearbeitung",Auftragsnummer:anr||null,Auftragsdatum:dOnly(r.AEDATUM),Auftragswert:anr&&aeSum[anr]!=null?Math.round(aeSum[anr]*100)/100:null,Termin:dOnly(r.TERMIN),Wettbewerber:r.WETTBEWERBER,Planer:r.PLANER}});
+  const B=lv.map(r=>{const anr=r.ANR,h=aeHaupt[anr],aw=aeSum[anr]!=null?Math.round(aeSum[anr]*100)/100:null,ab=reSum[anr]!=null?Math.round(reSum[anr]*100)/100:null,dt=(h&&h.AEDATUM)||r.DATUM1||"";return{Title:anr,Kunde:kd[r.KDNR]||r.ANSCHRIFT1||"",KDNR:r.KDNR,Projekt:r.PROJEKT1,Baustelle:r.BAUSTELLE1,Auftragsart:ART[r.AUFTRAGSART]||null,Auftragsdatum:dOnly(dt),Jahr:dt?+dt.slice(0,4):null,Auftragswert:aw,Abgerechnet:ab,Backlog:r.STATUS=="B"?Math.round(Math.max(0,(aw||0)-(ab||0))*100)/100:0,StatusBM:r.STATUS,Status:STAT_LV[r.STATUS]||"Laufend",Angebotsnummer:h?h.ANGEBOTSNR:"",Ersteller:r.BEARBEITUNG,Bearbeiter:r.BENUTZER1,LetzteRechnung:dOnly(reLast[anr]||""),AnzahlRechnungen:reCnt[anr]||0}});
+  return{A,B};
+}
+const same=(a,b)=>{const n=v=>v==null||v===""?null:(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v)?v.slice(0,10):(typeof v==="number"?Math.round(v*100)/100:v));return n(a)===n(b)};
+async function runPool(items,fn,conc=6){let i=0;const errs=[];await Promise.all(Array.from({length:conc},async()=>{while(i<items.length){const it=items[i++];try{await fn(it)}catch(e){errs.push(e.message)}}}));return errs}
+async function spWrite(list,id,body){const path=`web/lists/getbytitle('${encodeURIComponent(list)}')/items`+(id?`(${id})`:"");return sp(path,{method:"POST",headers:id?{"IF-MATCH":"*","X-HTTP-Method":"MERGE"}:{},body:JSON.stringify(body)})}
+let IMPORTING=false;
+async function importFromExport(progress,trigger=true){
+  if(IMPORTING)return;IMPORTING=true;const say=m=>{progress&&progress(m)};
+  try{
+    if(!CANWRITE){try{TOK=await token("AllSites.Write",true);CANWRITE=true}catch(e){throw new Error("Zum Aktualisieren wird das Schreibrecht benötigt (Knopf Schreibrecht freigeben).")}}
+    const readInfo=async()=>csv(await expText("out/export_info.csv"))[0];
+    let info=await readInfo();const before=info.EXPORT_ZEIT;
+    if(trigger){
+      say("BauManager-Export wird angestoßen …");
+      try{await expFetch(`web/GetFolderByServerRelativePath(decodedurl='${encodeURIComponent(EXP.folder)}')/Files/add(url='run-export.txt',overwrite=true)`,{method:"POST",body:new Date().toISOString()});}catch(e){console.warn("trigger",e)}
+      const t0=Date.now();
+      while(Date.now()-t0<270000){await new Promise(r=>setTimeout(r,15000));say(`Warte auf neuen Export vom BauManager-PC … (${Math.round((Date.now()-t0)/1000)} s)`);try{info=await readInfo()}catch(e){}if(info.EXPORT_ZEIT!=before)break}
+      if(info.EXPORT_ZEIT==before)say("Kein neuer Export vom PC erhalten – übernehme den letzten vorhandenen Stand ("+info.EXPORT_ZEIT+").");
+    }
+    say("Lese Exportdateien …");
+    const [anb,lv,na,re,lkd]=await Promise.all(["anb.csv","lvkopf.csv","nakopf.csv","rekopf.csv","lkd.csv"].map(f=>expText("out/"+f).then(csv)));
+    const {A:NA,B:NB}=buildRows(anb,lv,na,re,lkd);
+    const now=new Date().toISOString();
+    // Angebote
+    const byT={};A.forEach(x=>byT[x.Title]=x);let cA=0,uA=0;
+    say(`Gleiche ${NA.length} Angebote ab …`);
+    const errA=await runPool(NA,async r=>{const ex=byT[r.Title];const body={};const st=r._status;const fields={...r};delete fields._status;
+      if(ex){for(const[k,v]of Object.entries(fields)){if(k=="Title")continue;if(!same(ex[k],v))body[k]=v}
+        if(!ex.Manuell&&ex.Status!=st)body.Status=st;
+        if(Object.keys(body).length){body.Importiert=now;await spWrite(SP.angebote,ex.Id,body);uA++}}
+      else{const b={...fields,Status:st,Importiert:now};for(const k in b)if(b[k]==null||b[k]==="")delete b[k];await spWrite(SP.angebote,null,b);cA++}});
+    // Aufträge
+    const byB={};B.forEach(x=>byB[x.Title]=x);let cB=0,uB=0;
+    say(`Gleiche ${NB.length} Aufträge ab …`);
+    const errB=await runPool(NB,async r=>{const ex=byB[r.Title];const body={};
+      if(ex){for(const[k,v]of Object.entries(r)){if(k=="Title")continue;if(!same(ex[k],v))body[k]=v}if(Object.keys(body).length){body.Importiert=now;await spWrite(SP.auftraege,ex.Id,body);uB++}}
+      else{const b={...r,Importiert:now};for(const k in b)if(b[k]==null||b[k]==="")delete b[k];await spWrite(SP.auftraege,null,b);cB++}});
+    const expUtc=new Date(info.EXPORT_ZEIT.replace(" ","T")).toISOString();
+    await spWrite(SP.sync,null,{Title:"Import",Zeitpunkt:now,Quelle:(ME&&ME.name?ME.name+" · ":"")+"App",Exportzeit:expUtc,Angebote:NA.length,Auftraege:NB.length,Details:`Angebote neu ${cA}, geändert ${uA} · Aufträge neu ${cB}, geändert ${uB}${errA.length+errB.length?` · Fehler ${errA.length+errB.length}: ${(errA.concat(errB)).slice(0,3).join(" | ")}`:""}`});
+    say(`Fertig: Angebote ${cA} neu / ${uA} aktualisiert · Aufträge ${cB} neu / ${uB} aktualisiert`);
+    return {cA,uA,cB,uB,errs:errA.concat(errB)};
+  }finally{IMPORTING=false}
+}
+
 // ===== Render / Events =====
 function render(keep){
   updHeader();
@@ -426,11 +489,15 @@ function render(keep){
 $$("#nav .pill").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;render()});
 $("#ov").onclick=closeDr;
 $("#bWrite").onclick=async()=>{try{TOK=await token("AllSites.Write",true);CANWRITE=true;toast("Schreibrecht aktiv");render(true)}catch(e){toast("Freigabe nicht erteilt: "+(e.errorCode||e.message),true)}};
-$("#bRefresh").onclick=async()=>{const b=$("#bRefresh");b.disabled=true;b.textContent="… läuft";
-  try{const url=IMPORT_FLOW();if(url){toast("Import aus BauManager angestoßen …");const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw new Error("Import-Flow HTTP "+r.status);toast("Import abgeschlossen")}}
+$("#bRefresh").onclick=async()=>{const b=$("#bRefresh");b.disabled=true;
+  const say=m=>{b.textContent="⏳ "+m;};
+  try{const r=await importFromExport(say,true);toast(`Aktualisiert: ${r.cA+r.uA} Angebote, ${r.cB+r.uB} Aufträge geändert`+(r.errs.length?` · ${r.errs.length} Fehler`:""),r.errs.length>0)}
   catch(e){toast(e.message,true)}
   await load();b.disabled=false;b.textContent="↻ Aktualisieren"};
-load();
+// Automatisch importieren, wenn ein neuerer Export vorliegt als der letzte Import
+async function autoImport(){try{if(!CANWRITE)return;const info=csv(await expText("out/export_info.csv"))[0];const expUtc=new Date(info.EXPORT_ZEIT.replace(" ","T")).getTime();const last=SYNC?new Date(SYNC.Exportzeit).getTime():0;
+  if(expUtc>last+60000){const b=$("#bRefresh");b.disabled=true;await importFromExport(m=>b.textContent="⏳ "+m,false);await load();b.disabled=false;b.textContent="↻ Aktualisieren";toast("Neuer BauManager-Stand übernommen")}}catch(e){console.warn("autoImport",e)}}
+load().then(autoImport);
 </script>
 </body>
 </html>
