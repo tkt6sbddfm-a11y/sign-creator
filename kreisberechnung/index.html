@@ -138,6 +138,7 @@ footer.site .f-icon{height:22px;width:auto;display:block}
       <button class="btn" id="b-demo">Beispiel laden ▾</button>
       <button class="btn" id="b-sp">Für SharePoint-Liste kopieren</button>
       <button class="btn" id="b-csv">CSV exportieren</button>
+      <a class="btn" id="b-list" target="_blank" rel="noopener" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/Kreisleistungsberechnung/AllItems.aspx" style="text-decoration:none">SharePoint-Liste öffnen ↗</a>
       <button class="btn" id="b-print">Drucken / PDF</button>
       <button class="btn" id="b-fold">Alle einklappen</button>
       <span style="flex:1"></span>
@@ -445,11 +446,12 @@ document.addEventListener('change',e=>{
 });
 
 /* ---------- Export / Import ---------- */
-const SP_COLS=['Kreis-Nr.','System','Projekt','Station','Anzahl 1','Leistung 1','Trafo 1','Anzahl 2','Leistung 2','Trafo 2','Anzahl 3','Leistung 3','Trafo 3','Anzahl 4','Leistung 4','Trafo 4','ASD 1K','ASD 2K','Prim q','Prim L','Sek q','Sek L','Master','Reserve','Gleichzeitigkeit','CCR gewaehlt','Bemerkung'];
+const SP_COLS=['Kreis-Nr.','System','Projekt','Station','Anzahl Feuer 1','Leistung 1 (VA)','Trafo 1 (W)','Anzahl Feuer 2','Leistung 2 (VA)','Trafo 2 (W)','Anzahl Feuer 3','Leistung 3 (VA)','Trafo 3 (W)','Anzahl Feuer 4','Leistung 4 (VA)','Trafo 4 (W)','ASD 1-Kanal','ASD 2-Kanal','Prim. q (mm²)','Prim. Länge (m)','Sek. q (mm²)','Sek. Länge je Feuer (m)','Mastermodul (VA)','Reserve (0,1 = 10 %)','Gleichzeitigkeit','CCR gewählt (kVA)','Bemerkung'];
+const SP_LIST='https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/Kreisleistungsberechnung/AllItems.aspx';
 function spRows(){ return state.kreise.map(k=>[k.kreis,k.sys,state.p.projekt,state.p.station,...k.types.flatMap(t=>[t[0]||'',t[1]||'',t[2]||'']),k.asd1||'',k.asd2||'',k.qp||'',k.lp||'',k.qs||'',k.ls||'',k.master||'',k.res,k.gf||1,k.ccr||KB.calcA(k,state.params).sugg||'',k.bem||'']); }
 function copySP(){
   const txt=spRows().map(r=>r.map(v=>String(v).replace(/\./g,',').replace(/\t|\n/g,' ')).join('\t')).join('\n');
-  const done=()=>toast(state.kreise.length+' Kreise kopiert – in der SharePoint-Liste „Kreisleistungsberechnung“ › Bearbeiten in Rasteransicht › erste freie Zeile, Spalte „Kreis-Nr.“ einfügen.');
+  const done=()=>toast(state.kreise.length+' Kreise kopiert – in der SharePoint-Liste „Kreisleistungsberechnung“ › „Bearbeiten in Rasteransicht“ › erste freie Zeile in Spalte „Kreis-Nr.“ anklicken › Strg/⌘+V.');
   if(navigator.clipboard&&window.isSecureContext) navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done)); else fallbackCopy(txt,done);
 }
 function fallbackCopy(t,done){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); done();}catch(e){toast('Kopieren nicht möglich – bitte CSV verwenden.');} ta.remove(); }
