@@ -236,8 +236,8 @@ function vUeb(){
   const hit=(won.length+lost.length)?Math.round(100*won.length/(won.length+lost.length)):null;
   const overdue=open.filter(x=>x._age>=REMIND_DAYS);
   let h=`<div class="kpis">
-    <div class="kpi dark"><small>Offene Angebote</small><div class="big">${kEur(sum(open,x=>x.Angebotswert))}</div><div class="n">${open.length} Angebote · gewichtet ${kEur(sum(open,w))}</div></div>
-    <div class="kpi"><small>Davon ≤ 12 Monate</small><div class="big">${kEur(sum(open12,x=>x.Angebotswert))}</div><div class="n">${open12.length} Angebote · gewichtet ${kEur(sum(open12,w))}</div></div>
+    <div class="kpi dark"><small>Offene Angebote</small><div class="big">${kEur(sum(open,x=>x.Angebotswert))}</div><div class="n">${open.length} Angebote</div></div>
+    <div class="kpi"><small>Davon ≤ 12 Monate</small><div class="big">${kEur(sum(open12,x=>x.Angebotswert))}</div><div class="n">${open12.length} Angebote</div></div>
     <div class="kpi dark"><small>Auftragseingang ${yNow}</small><div class="big">${kEur(aeYtd)}</div><div class="n">${B.filter(x=>x._y==yNow&&x.Status!="Storniert").length} Aufträge · ${won.length} aus Angeboten ${yNow}</div></div>
     <div class="kpi"><small>Backlog laufende Aufträge</small><div class="big">${kEur(backlog)}</div><div class="n">${aktive.length} laufende Aufträge</div></div>
     <div class="kpi"><small>Trefferquote ${yNow}</small><div class="big">${hit==null?"–":hit+" %"}</div><div class="n">${won.length} beauftragt · ${lost.length} verloren</div></div>
@@ -286,9 +286,9 @@ function hbars(rows,col="#FDD913"){
 function table(rows,mode){
   if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
   const short=mode=="short";
-  return`<table><thead><tr><th>Angebot</th><th>Datum</th><th>Kunde / Projekt</th>${short?"":"<th>Art</th>"}<th class="num">Wert</th>${short?"":'<th class="num">Chance</th>'}<th>Ersteller</th><th>Alter</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr class="r ${x.Status=="Verloren"?"lost":""}" data-id="${x.Id}">
+  return`<table><thead><tr><th>Angebot</th><th>Datum</th><th>Kunde / Projekt</th>${short?"":"<th>Art</th>"}<th class="num">Wert</th><th>Ersteller</th><th>Alter</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr class="r ${x.Status=="Verloren"?"lost":""}" data-id="${x.Id}">
    <td class="t">${esc(x.Title)}</td><td>${fmt(x.Angebotsdatum)}</td><td class="d" title="${esc(x.Kunde)} – ${esc(x.Projekt)}"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td>${short?"":`<td>${esc(x.Auftragsart||"")}</td>`}
-   <td class="num">${eur(x.Angebotswert)}</td>${short?"":`<td class="num">${x.Chance==null?"–":x.Chance+" %"}</td>`}<td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td>
+   <td class="num">${eur(x.Angebotswert)}</td><td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td>
    <td><span class="age ${x.Status=="Angebot"&&x._age>=REMIND_DAYS?"old":""}">${x._age==null?"–":x._age+" T"}</span></td><td>${chip(x.Status)}</td>
    <td><div class="act">${x.Status!="Beauftragt"?`<button class="b" title="Beauftragt" data-st="Beauftragt" data-id="${x.Id}">✓</button>`:""}${x.Status!="Verloren"?`<button class="n" title="Verloren" data-st="Verloren" data-id="${x.Id}">✗</button>`:""}${x.Status!="Angebot"?`<button title="Zurück auf Angebot" data-st="Angebot" data-id="${x.Id}">↺</button>`:""}</div></td></tr>`).join("")}</tbody></table>`;
 }
@@ -369,7 +369,7 @@ function openA(id){
   CUR=A.find(x=>x.Id==id);if(!CUR)return;const x=CUR;
   $("#dr").innerHTML=`<div class="dh"><h2>${esc(x.Title)}</h2>${chip(x.Status)}<button class="x" onclick="closeDr()">✕</button></div>
   <div class="meta">${esc(x.Kunde||"–")} · ${esc(x.Projekt||"")}</div>
-  <div class="kv"><b>Angebotsdatum</b><span>${fmt(x.Angebotsdatum)} <span class="age">(${x._age} Tage)</span></span><b>Angebotswert</b><span>${eur(x.Angebotswert,2)}</span><b>Chance</b><span>${x.Chance==null?"–":x.Chance+" %"}</span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Ersteller</b><span>${esc(who(x.Ersteller))} <span class="meta">(${esc(x.Ersteller||"")})</span></span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Termin</b><span>${fmt(x.Termin)}</span><b>Planer</b><span>${esc(x.Planer||"–")}</span><b>Wettbewerber</b><span>${esc(x.Wettbewerber||"–")}</span><b>Auftrag</b><span>${x.Auftragsnummer?esc(x.Auftragsnummer)+" · "+fmt(x.Auftragsdatum)+" · "+eur(x.Auftragswert,2):"–"}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span><b>Letzte Erinnerung</b><span>${fmt(x.LetzteErinnerung)}</span><b>Status geändert</b><span>${x.StatusGeaendertAm?fmtDT(x.StatusGeaendertAm)+(x.Manuell?" (manuell)":""):"–"}</span></div>
+  <div class="kv"><b>Angebotsdatum</b><span>${fmt(x.Angebotsdatum)} <span class="age">(${x._age} Tage)</span></span><b>Angebotswert</b><span>${eur(x.Angebotswert,2)}</span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Ersteller</b><span>${esc(who(x.Ersteller))} <span class="meta">(${esc(x.Ersteller||"")})</span></span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Termin</b><span>${fmt(x.Termin)}</span><b>Planer</b><span>${esc(x.Planer||"–")}</span><b>Wettbewerber</b><span>${esc(x.Wettbewerber||"–")}</span><b>Auftrag</b><span>${x.Auftragsnummer?esc(x.Auftragsnummer)+" · "+fmt(x.Auftragsdatum)+" · "+eur(x.Auftragswert,2):"–"}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span><b>Letzte Erinnerung</b><span>${fmt(x.LetzteErinnerung)}</span><b>Status geändert</b><span>${x.StatusGeaendertAm?fmtDT(x.StatusGeaendertAm)+(x.Manuell?" (manuell)":""):"–"}</span></div>
   <h3 style="margin-top:6px">Status setzen</h3>
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div>
   <label class="f" style="margin-top:6px"><span>Kommentar</span><textarea id="dCmt" rows="3" placeholder="z. B. Grund für Verlust, Ansprechpartner, nächste Schritte">${esc(x.Kommentar||"")}</textarea></label>
