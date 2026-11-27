@@ -216,7 +216,8 @@ async function load(){
 function updHeader(){
   $("#bWrite").hidden=CANWRITE||!TOK;
   const me=ME?`<div class="who">Angemeldet: ${esc(ME.name||ME.username)}${CANWRITE?"":" · nur Lesen"}</div>`:"";
-  $("#upd").innerHTML=SYNC?`<b>Datenstand:</b> BauManager-Export ${fmtDT(SYNC.Exportzeit)}<br>importiert ${fmtDT(SYNC.Zeitpunkt)} · ${SYNC.Angebote} Angebote · ${SYNC.Auftraege} Aufträge${me}`:me;
+  const wd=d=>d?new Date(d).toLocaleDateString("de-DE",{weekday:"short"}):"";
+  $("#upd").innerHTML=SYNC?`<b>Datenstand BauManager:</b> ${wd(SYNC.Exportzeit)} ${fmtDT(SYNC.Exportzeit)} Uhr<br>in SharePoint übernommen ${wd(SYNC.Zeitpunkt)} ${fmtDT(SYNC.Zeitpunkt)} Uhr · ${SYNC.Angebote} Angebote · ${SYNC.Auftraege} Aufträge${me}`:me;
 }
 const years=()=>[...new Set([...A.map(x=>x._y),...B.map(x=>x._y)].filter(y=>y>=2020))].sort((a,b)=>b-a);
 function yearBar(withAll=true){
