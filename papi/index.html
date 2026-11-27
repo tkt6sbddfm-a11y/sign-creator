@@ -224,7 +224,7 @@
           <div class="field"><label>Bemessungsflugzeug</label><input type="text" data-k="site.aircraft" placeholder="z. B. PC-12" style="text-transform:none"></div>
           <div class="field"><label>Augen-Rad-Abstand EWH b (m)</label><input type="number" step="0.1" min="0" data-k="site.ewh"></div>
           <div class="field"><label>Rad-Schwellen-Abstand WTH a (m)</label><input type="number" step="0.1" min="0" data-k="site.wth"></div>
-          <div class="field"><label>Rechenansatz</label><select data-k="site.method"><option value="icao">ICAO (MEHT = B−2′ / A−2′)</option><option value="m12">θ − 0°12′ (B−2′ für alle Anlagen)</option><option value="innov">Innovence-Protokoll (θ − 0,17°)</option><option value="theta">θ ohne Abzug (vereinfacht)</option></select></div>
+          <div class="field"><label>Rechenansatz</label><div style="padding:7px 9px;border:1px solid #cfd0cc;border-radius:8px;background:#f6f6f4;font-size:13px">ICAO · MEHT = B−2′ (PAPI) / A−2′ (A-PAPI)</div></div>
         </div>
         <div class="row" style="margin-top:8px"><button class="btn small" id="wth-desired">WTH gewünscht übernehmen</button><button class="btn small" id="wth-min">WTH Minimum</button><button class="btn small" id="wth-light">Leichtflugzeuge 1,5 m</button></div>
         <div class="sg-note" id="wth-note"></div>
@@ -521,10 +521,7 @@ function calc(){
   const settings=units.map(u=>({n:u.n,deg:th+u.m/60,min:u.m,s:u.s}));
   const lowest=Math.min(...settings.map(x=>x.deg));
   let phi, phiTxt;
-  if(s.method==='innov'){ phi=th-0.17; phiTxt='θ − 0,17° (Innovence-Protokoll)'; }
-  else if(s.method==='m12'){ phi=th-12/60; phiTxt='θ − 0°12′ (B − 2′)'; }
-  else if(s.method==='theta'){ phi=th; phiTxt='θ ohne Abzug (vereinfacht, nicht ICAO-konform)'; }
-  else if(p.type==='PAPI'){ phi=th-12/60; phiTxt='Winkel B − 2′ = θ − 0°12′'; }
+  if(p.type==='PAPI'){ phi=th-12/60; phiTxt='Winkel B − 2′ = θ − 0°12′'; }
   else { phi=th-17/60; phiTxt='Winkel A − 2′ = θ − 0°17′'; }
   const meht=(+s.wth||0)+(+s.ewh||0);
   const g=(+s.grad||0)/100;
@@ -563,7 +560,6 @@ function checks(R){
   out.push(['ok',`OPS-Neigung ${f(R.opsSlope,2)}° (${p.type==='PAPI'?'A − 0,57°':'A − 0,9°'}) – Hindernisfreiheit bis ${f(R.ops[3],0)} m prüfen`]);
   if(R.both){ out.push(['ok','Beidseitige Anlage (über die ICAO-Mindestanforderung hinaus, z. B. Militärflugplätze nach STANAG 3316 / FAA): beide Flügel im gleichen Abstand D, Einheiten spiegelbildlich']);
     const dm=R.mehtAct2-R.mehtAct; out.push([Math.abs(dm)<=0.10?'ok':'wrn',`MEHT rechte Seite ${f(R.mehtAct2,2)} m (links ${f(R.mehtAct,2)} m, Differenz ${dm>=0?'+':'−'}${f(Math.abs(dm),2)} m)${Math.abs(dm)>0.10?' – Lichtpunkthöhen angleichen':''}`]); }
-  if(s.method==='theta') out.push(['wrn','Rechenansatz „θ ohne Abzug“: MEHT wird auf dem Sollgleitweg erreicht, nicht an der unteren Sektorgrenze – nur zum Vergleich mit Unterlagen, für Neuplanung ICAO-Ansatz verwenden']);
   if(s.Dref&&isFinite(+s.Dref.v)){ const dd=R.Dexact-(+s.Dref.v); out.push([Math.abs(dd)<=1?'ok':'wrn',`Vergleich mit eingelesener Unterlage (${s.Dref.src}): D = ${f(+s.Dref.v,2)} m · Rechenwert ${f(R.Dexact,2)} m · Differenz ${dd>=0?'+':'−'}${f(Math.abs(dd),2)} m`]); }
   if(R.D<R.ops[1]) out.push(['bad',`Standort D = ${f(R.D,1)} m liegt vor dem Innenrand der OPS (${R.ops[1]} m)`]);
   return out;
@@ -975,7 +971,6 @@ function parseText(text,rwy,all){
     const B=/Neigung\s*\(\s*\+\s*\)\s*bzw\.?\s*Anstieg\s*\(\s*-\s*\)[^\n]*?(-?\d+[,.]?\d*)\s*(?:Angabe|\n|$)/i.exec(seg)||/Neigung\s*\(\s*\+\s*\)[^\n]*?(-?\d+[,.]?\d*)/i.exec(text);
     const Q=/Geländequerneigung\s+(?:Q\s*=\s*)?(-?\d+[,.]?\d*)/i.exec(seg)||/Geländequerneigung\s+(?:Q\s*=\s*)?(-?\d+[,.]?\d*)/i.exec(text);
     if(B||Q){ const bv=B?num(B[1]):0, qv=Q?num(Q[1]):0;
-      add('site.method','Rechenansatz','innov','h',text,null,'Innovence-Protokoll (θ − 0,17°)');
       add('site.terrainDH','Höhendifferenz B + Q (m)',Math.round((bv+qv)*1000)/1000,'h',seg,B||Q,`${f(bv,3)} + ${f(qv,3)} = ${f(bv+qv,3)} m`);
       add('site.grad','Längsneigung (%) – in B enthalten',0,'h',seg,null,'0 (in B enthalten)');
       add('site.crossfall','Querneigung (%) – in Q enthalten',0,'h',seg,null,'0 (in Q enthalten)');
