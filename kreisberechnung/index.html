@@ -265,6 +265,10 @@ Prim.-Spannung        U_ist = S / 6,6 A · U_max = S_Norm / 6,6 A → FLYCY 1/2 
       <li>atg airports SmartSwitch / LMSU: Leistungsaufnahme &lt; 2 W.</li>
       <li>EFLA Produktdatenblatt KR600 „Low Leakage Transformer for Addressable Systems“ (05/2024) und EFLA-Produktkatalog (KR500/KR600): Typen, Leistung, Leerlaufspannung, Induktivitäten, Ausführung mit/ohne Erdung.</li>
       <li>Protec Automation 2019: Vergleichsmessung EFLA KR636.1 / Amerace ELV am leerlaufenden Trafo (DUS).</li>
+      <li>ADB Safegate Datenblatt DS-1215 v2.0 „L-830/L-831 Series Circuit Isolation Transformers“ (Teilenummern 35A…/35C…; ex Siemens Airfield Solutions).</li>
+      <li>Amerace/ABB Katalog „Airfield Lighting“: TAxxx665 / TAGxxx (Erdstift), 10/15–500 W, Leerlauf &lt; 3 × Nennspannung (sinusförmig).</li>
+      <li>Eaton Crouse-Hinds bzw. Hughey &amp; Phillips: Integro L-830/L-831 (Teilenummern 117xx/116xx).</li>
+      <li>ATG airports „Series Circuit Toroidal Isolating Transformers“ (10–500 W); OCEM TSE (abgekündigt, 45–200 VA).</li>
       <li>Max. ohmsche Sekundärlast Lampentrafo: IEC/EN 61823 und FAA AC 150/5345-47 (Series Circuit Isolation Transformers).</li>
       <li>Constant Current Regulators: IEC 61822 / FAA AC 150/5345-10.</li>
     </ul>
@@ -343,6 +347,66 @@ const KB = (() => {
         200: { code: 'KR551', uoc: 0, uVal: 0, src: 'EFLA-Katalog: keine Leerlaufspannung angegeben – Messung nötig' },
         300: { code: 'KR561', uoc: 0, uVal: 0, src: 'EFLA-Katalog: keine Leerlaufspannung angegeben – Messung nötig' },
         500: { code: 'KR581', uoc: 0, uVal: 0, src: 'EFLA-Katalog: keine Leerlaufspannung angegeben – Messung nötig' }
+      } },
+      { id: 'adb830', name: 'ADB Safegate L-830/L-831 (inkl. ex Siemens)', earth: false, drossel: true, src: 'ADB Safegate Datenblatt DS-1215 v2.0 (L-830/L-831, 50-Hz-Teilenummern); Erdungsvariante nicht gelistet, keine Leerlaufspannung, keine SELV-Erklärung', types: {
+        15: { code: 'L-831-16 (35A0667)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        25: { code: 'L-831-17 (35A0668)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        45: { code: 'L-831-1 (35C0077/1)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        65: { code: 'L-831-3 (35C0079/1)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        100: { code: 'L-831-4 (35C0080/1)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        150: { code: 'L-831-18 (35A0652)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        200: { code: 'L-831-6 (35C0082/1)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        300: { code: 'L-831-10 (35C0086/1)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        500: { code: 'L-831-14 (35A0224/1)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' }
+      } },
+      { id: 'amerace', name: 'Amerace Standard TAxxx665 (ohne Erdstift)', earth: false, drossel: true, src: 'Amerace/ABB Katalog Airfield Lighting: 10/15–500 W, 50 Hz; Leerlauf < 3 × Nennspannung (sinusförmig); keine SELV-Erklärung', types: {
+        15: { code: 'TA010665', uoc: 7, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        25: { code: 'TA025665', uoc: 12, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        45: { code: 'TA045665', uoc: 21, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        65: { code: 'TA065665', uoc: 30, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        100: { code: 'TA10066D', uoc: 46, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        150: { code: 'TA150665', uoc: 69, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        200: { code: 'TA200665', uoc: 91, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        300: { code: 'TA300665', uoc: 137, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        500: { code: 'TA500665', uoc: 228, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' }
+      } },
+      { id: 'ameraceG', name: 'Amerace TAGxxx665 (mit Erdstift)', earth: true, drossel: true, src: 'Amerace/ABB Katalog: „G“ = Erdstift; Leerlauf < 3 × Nennspannung (sinusförmig)', types: {
+        15: { code: 'TAG010665', uoc: 7, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        25: { code: 'TAG025665', uoc: 12, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        45: { code: 'TAG045665', uoc: 21, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        65: { code: 'TAG065665', uoc: 30, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        100: { code: 'TAG10066D', uoc: 46, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        150: { code: 'TAG150665', uoc: 69, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        200: { code: 'TAG200665', uoc: 91, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        300: { code: 'TAG300665', uoc: 137, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' },
+        500: { code: 'TAG500665', uoc: 228, uVal: 0, bound: true, src: '< 3 × Nennspannung lt. Hersteller (sinusförmig) – Messung mit Phasenanschnitt-CCR nötig' }
+      } },
+      { id: 'integro', name: 'Integro (OneMonroe) / Eaton Crouse-Hinds / Hughey & Phillips', earth: false, drossel: true, src: 'Datenblätter Eaton Crouse-Hinds bzw. Hughey & Phillips L-830/L-831 (Integro-Teilenummern); keine Leerlaufspannung, keine SELV-Erklärung', types: {
+        15: { code: 'L-830-16 (11717)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        25: { code: 'L-830-17 (11729)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        45: { code: 'L-830-1 (11680)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        65: { code: 'L-831-3 (11712)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        100: { code: 'L-831-4 (11683)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        150: { code: 'L-831-18 (11734)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        200: { code: 'L-831-6 (11715)', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' }
+      } },
+      { id: 'atg', name: 'ATG airports Ringkern L-830/L-831', earth: false, drossel: true, src: 'ATG Datenblatt „Series Circuit Toroidal Isolating Transformers“: 10–500 W, low leakage; keine Typnummern/Leerlaufspannung, keine SELV-Erklärung', types: {
+        15: { code: 'L-831 10/15 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        25: { code: 'L-831 20/25 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        45: { code: 'L-831 30/45 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        65: { code: 'L-831 65 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        100: { code: 'L-831 100 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        150: { code: 'L-831 150 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        200: { code: 'L-831 200 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        300: { code: 'L-831 300 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        500: { code: 'L-831 500 W', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' }
+      } },
+      { id: 'ocemtse', name: 'OCEM TSE (abgekündigt)', earth: false, drossel: true, src: 'OCEM TSE stapelbare Serientrafos 45–200 VA – abgekündigt; keine SELV-Erklärung', types: {
+        45: { code: 'TSE 45 VA', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        65: { code: 'TSE 65 VA', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        100: { code: 'TSE 100 VA', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        150: { code: 'TSE 150 VA', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' },
+        200: { code: 'TSE 200 VA', uoc: 0, uVal: 0, src: 'keine Leerlaufspannung angegeben – Messung nötig' }
       } },
       { id: 'ohne', name: 'anderer Sicherheitstrafo (ohne Nachweis)', earth: false, drossel: true, src: 'Nachweis nach IEC 61820-3-4, 5.4 / 6.2.2 erforderlich', types: {} }
     ],
@@ -431,7 +495,7 @@ const KB = (() => {
       if (!t) { add(false, 'Feuertyp ohne Lampentrafo-Angabe'); return; }
       if (!ty) { add(false, `${st.name}: kein Typ für ${t} W vorhanden`); return; }
       assigned.push({ t, code: ty.code });
-      if (ty.uoc > 0) add(ty.uoc <= uMax, `${ty.code}: Leerlaufspannung Datenblatt < ${ty.uoc} V ${ty.uoc <= uMax ? '≤' : '>'} ${uMax} V`);
+      if (ty.uoc > 0) add(ty.uoc <= uMax, ty.bound ? `${ty.code}: Leerlaufspannung lt. Hersteller nur als Obergrenze < ${ty.uoc} V (3 × Nennspannung) ${ty.uoc <= uMax ? '≤' : '>'} ${uMax} V` : `${ty.code}: Leerlaufspannung Datenblatt < ${ty.uoc} V ${ty.uoc <= uMax ? '≤' : '>'} ${uMax} V`, ty.bound && ty.uoc > uMax);
       if (ty.uVal > 0) add(r.uk <= ty.uVal, `${ty.code}: Kreisspannung ${Math.round(r.uk)} V ${r.uk <= ty.uVal ? '≤' : '>'} nachgewiesen ${ty.uVal} V`);
       else add(false, `${ty.code}: keine SELV-Messung mit Phasenanschnitt-CCR – Nachweis nach 5.4 / 6.2.2 nötig`, true);
       if (ty.uVal > 0 && !ty.valid) add(false, `${ty.code}: ${ty.uVal} V nur aus Einzel-/Vergleichsmessung – Systemvalidierung (6.2.2) für das Projekt nötig`, true);
