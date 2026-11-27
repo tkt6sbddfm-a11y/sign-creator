@@ -19,3 +19,9 @@ Die Anwendung ist eine einzelne HTML-Datei (`index.html`) ohne Build-Schritt und
 Standort- und Beinlängenberechnung für PAPI/A-PAPI nach ICAO Annex 14 / Doc 9157 / EASA CS-ADR-DSN, Lageplan und Höhenprofil, Aufstellungsplan A3, Plan-/PDF-Import, Wartungsprotokolle je Kunde. Projekte und Protokolle werden automatisch in SharePoint (IV TeamSharing) gespeichert.
 
 **Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/papi/
+
+## Kreisleistungsberechnung (`/kreisberechnung/`)
+
+Rechner für Serienkreise 6,6 A (Befeuerung): Kreisleistung, Kabelverluste, CCR-Auslegung, Stationsverluste, Netzstrom, Sekundärlastprüfung je Lampentrafo und Gegenrechnung nach Kurzverfahren (Normtrafo, Reglerstrom, FLYCY-Spannungsklasse). Rechenweg identisch zur Innovence-Excel „Stromkreisberechnung“; Import des Blatts „Berechnung“, Export CSV/JSON und Kopie für die SharePoint-Liste „Kreisleistungsberechnung“.
+
+**Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/kreisberechnung/ – eingebettet in SharePoint (IV TeamSharing › Kreisleistungsberechnung).
