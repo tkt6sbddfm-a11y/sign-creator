@@ -127,6 +127,9 @@
   .leaflet-tooltip.lbl{background:rgba(13,17,18,.85);color:#fff;border:0;box-shadow:none;font:600 11px "Segoe UI",Arial,sans-serif;padding:2px 6px}
   .leaflet-tooltip.lbl::before{display:none}
   #af-info:empty{display:none}
+  .rwy-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}.rwy-chips>span{font-size:12px;font-weight:600;margin-right:4px}
+  .rwy-chips button{padding:5px 14px;border-radius:999px;border:2px solid #d6d6d2;background:#fff;font-weight:700;font-size:13px;cursor:pointer}
+  .rwy-chips button.on{background:#f5d000;border-color:#1d1d1b}.rwy-chips button:hover:not(.on){border-color:#1d1d1b}
   .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0d1112;color:#fff;border-left:4px solid var(--y);padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:60}
   .src li{margin-bottom:6px}.src a{color:#0d1112;text-decoration:underline;text-decoration-color:var(--y)}
   footer.site{background:#0d1112;color:#fff;padding:14px 24px;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:24px}
@@ -1483,7 +1486,9 @@ function afInfoHtml(){ const p=state.project; const a=AF&&p.icao?AF.find(x=>x.i=
   const R0=afRunway(a,p.rwy); const rw=R0?R0.rw:null;
   return `<b>${esc(a.i)}</b> · ${esc(a.n)}${a.m?' ('+esc(a.m)+')':''} · Bezugspunkt ${f(a.la,4)}° N ${f(a.lo,4)}° E · ${a.e!=null?f(ft(a.e),0)+' m ü. NN':''}`+
     (rw?` · Bahn ${esc(rw.a)}/${esc(rw.b)} ${rw.L?f(ft(rw.L),0):'?'} × ${rw.W?f(ft(rw.W),0):'?'} m ${esc(rw.s||'')}${R0.thr&&R0.thr[3]?` · <b>Schwelle ${esc(R0.id)} versetzt ${f(ft(R0.thr[3]),0)} m</b>`:''}`:(p.rwy?` · <span class="wrn">Landerichtung ${esc(p.rwy)} nicht in den Daten</span>`:''))+
-    ` · <span class="note">Quelle: OurAirports (gemeinfrei) – Näherungswerte, mit AIP abgleichen</span>`; }
+    ` · <span class="note">Quelle: OurAirports (gemeinfrei) – Näherungswerte, mit AIP abgleichen</span>`+
+    (()=>{ const ids=a.r.flatMap(r=>[r.a,r.b]).filter(x=>/^\d{2}[LRC]?$/.test(x)); if(!ids.length) return '';
+      return `<div class="rwy-chips"><span>Landerichtung wählen:</span>${ids.map(x=>`<button type="button" data-afrwy="${esc(x)}" class="${x===p.rwy?'on':''}">RWY ${esc(x)}</button>`).join('')}</div>`; })(); }
 /* --- Geodäsie (Kugel, für Strecken < 5 km ausreichend) --- */
 const RE=6371008.8;
 function brg(a,b){ const φ1=a[0]*RAD,φ2=b[0]*RAD,Δλ=(b[1]-a[1])*RAD; const y=Math.sin(Δλ)*Math.cos(φ2), x=Math.cos(φ1)*Math.sin(φ2)-Math.sin(φ1)*Math.cos(φ2)*Math.cos(Δλ); return (Math.atan2(y,x)/RAD+360)%360; }
@@ -1553,6 +1558,10 @@ document.addEventListener('change',async e=>{ const k=e.target.dataset&&e.target
   if(k==='project.airport'||k==='project.icao'){ await loadAirfields(); const a=findAirfield(e.target.value); if(a) applyAirfield(a,k==='project.airport'&&/^[A-Z]{4}\s*·/.test(e.target.value)); else render(); }
   if(k==='project.rwy'){ await loadAirfields(); const a=AF&&state.project.icao?AF.find(x=>x.i===state.project.icao):null; if(a){ applyRunwayData(a,false); bindInputs(); render(); } }
   if(k==='site.thrElev') state.site.thrAuto=false; if(k==='site.rwyWidth') state.site.widthAuto=false; });
+$('#af-info').addEventListener('click',async e=>{ const b=e.target.closest('[data-afrwy]'); if(!b) return; const r=b.dataset.afrwy; if(r===state.project.rwy) return;
+  await loadAirfields(); const a=AF&&state.project.icao?AF.find(x=>x.i===state.project.icao):null; state.project.rwy=r;
+  if(a){ const old=state.site.thrElev; applyRunwayData(a,true); if(old!=null&&old!==''&&old!==state.site.thrElev) toast(`Landerichtung ${r}: Schwellenhöhe ${f(state.site.thrElev,2)} m und Bahnbreite aus der Datenbank übernommen – mit Vermessung/AIP abgleichen`,6000); }
+  bindInputs(); render(); });
 $('#btn-import').addEventListener('click',()=>$('#imp-in').click());
 const impQueue=[];
 $('#imp-in').addEventListener('change',e=>{ impQueue.push(...e.target.files); e.target.value=''; if(!$('#imp-modal').classList.contains('open')) nextImport(); });
