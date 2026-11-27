@@ -196,7 +196,7 @@
       <div class="field w1"><label>ICAO-Code</label><input type="text" class="code" maxlength="4" data-k="project.icao" placeholder="EDFV"></div>
       <div class="field w1"><label>Landerichtung</label><input type="text" class="code" maxlength="4" data-k="project.rwy" placeholder="06"></div>
       <div class="field w1"><label>Anflugwinkel θ (°)</label><input type="number" step="0.05" min="2" max="8" data-k="project.theta"></div>
-      <div class="field w1"><label>Seite (in Landerichtung)</label><select data-k="project.side"><option value="L">links</option><option value="R">rechts</option></select></div>
+      <div class="field w1"><label>Seite (in Landerichtung)</label><select data-k="project.side"><option value="L">links</option><option value="R">rechts</option><option value="B">beidseitig (Militär)</option></select></div>
       <div class="field w1"><label>Schwellenhöhe THR (m ü. NN)</label><input type="number" step="0.01" data-k="site.thrElev"></div>
     </div>
     <div class="np-btns" id="type-btns">
@@ -235,6 +235,7 @@
           <div class="field"><label>SLB-Breite (m)</label><input type="number" step="1" min="10" data-k="site.rwyWidth"></div>
           <div class="field"><label>Querneigung Achse→Rand (%)</label><input type="number" step="0.01" data-k="site.crossfall"></div>
           <div class="field"><label>Gelände Rand→Gerät ΔH (m)</label><input type="number" step="0.01" data-k="site.terrainDH"></div>
+          <div class="field" id="f-dh2"><label>ΔH rechte Seite (beidseitig)</label><input type="number" step="0.01" data-k="site.terrainDH2" placeholder="= links"></div>
           <div class="field"><label>Lichtpunkt über Gelände (m)</label><input type="number" step="0.01" min="0" data-k="site.hLP"></div>
           <div class="field"><label>Codezahl / Betriebsart</label><div class="row" style="gap:6px;flex-wrap:nowrap"><select data-k="site.code" style="width:70px"><option>1</option><option>2</option><option>3</option><option>4</option></select><select data-k="site.ops"><option value="nonins">Sichtanflug</option><option value="npa">Nicht-Präzision</option><option value="prec">Präzision</option></select></div></div>
         </div>
@@ -461,6 +462,9 @@ const AIRCRAFT=[
 const OPS_NAMES={nonins:'Sichtanflug',npa:'Nicht-Präzisionsanflug',prec:'Präzisionsanflug'};
 // Einstellwinkel relativ zu θ in Bogenminuten; Reihenfolge von der SLB nach außen
 const UNITS={PAPI:[['D',30],['C',10],['B',-10],['A',-30]], APAPI:[['B',15],['A',-15]]};
+function unitList(type,side){ const base=UNITS[type]; if(side!=='B') return base.map(([n,m])=>({n,m,s:side==='R'?-1:1}));
+  return [...base.map(([n,m])=>({n:n+'1',m,s:1})),...base.map(([n,m])=>({n:n+'2',m,s:-1}))]; }
+const sideTxt=s=>s==='B'?'beidseitig':s==='R'?'rechts':'links';
 const LAT={PAPI:{edge:15,spacing:9,tolE:1,tolS:1}, APAPI:{edge:15,spacing:9,tolE:1,tolS:1}, APAPI12:{edge:10,spacing:6,tolE:1,tolS:1}};
 
 /* Hersteller – Gerätemaße (Vorgabewerte, editierbar) */
@@ -477,7 +481,11 @@ const MAKERS={
     note:'Laut OCEM: 4 Stützen je Gerät, Alu-Bein mit Bruchkupplung/Sollbruchrille, oben Edelstahl-Gewindestange zur Höhenjustage ±30 mm; Beine werden auf Länge geschnitten. Lichtpunkthöhe und Fuß-/Kupplungsmaße stehen im OCEM-Handbuch (Download auf der Produktseite) – Werte unten bitte daraus übernehmen.',
     docs:[{t:'OCEM PAPI – Produktseite mit Handbuch-Download (EN/IT)',u:'https://ocem.com/en/products/papi/'},{t:'OCEM PAPI Katalog (EN)',u:'https://approachnavigation.com/wp-content/uploads/2019/12/PAPI-catalogue-english.pdf'}],
     p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.90, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:0.030}},
-  s4ga:{name:'Airsafe S4GA',sub:'LED-PAPI · Edelstahlrahmen, 3 Beine',verified:false,out:'Rohrlänge',
+  airsafe:{name:'Airsafe',sub:'Airsafe Airport Equipment · PAPI-LED / PAPI-300 · 3 Beine',verified:false,out:'Rohrlänge',
+    note:'Airsafe Airport Equipment Co., Ltd. (China, Vertrieb Europa: AES Europe). PAPI-300: Gerät 860 × 570 × 290 mm, 14,8 kg, Höhenjustage grob/fein über drei Beine, Bruchkupplung nach FAA. PAPI-LED: Alu-Gehäuse IP65, Libellen längs/quer, Flansch und Stützbeine mit M16-Gewinde. Lichtpunkthöhe, Bein- und Kupplungsmaße sind in den Datenblättern nicht angegeben – beim Hersteller (aes@aes-europe.com) anfragen und unten eintragen.',
+    docs:[{t:'Airsafe PAPI-LED Datenblatt (AES Europe)',u:'https://www.aes-europe.com/wp-content/uploads/sites/707/2025/05/1.5.2-PAPI-LED.pdf'},{t:'Airsafe PAPI-300 Katalog',u:'https://pdf.aeroexpo.online/pdf/airsafe-airport-equipment-co-ltd/papi-300/168486-5479.html'},{t:'Airsafe Produktseite PAPI',u:'https://airsafe.com.cn/index.php?a=lists&c=index&catid=125&m=content'}],
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.57, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:null}},
+  s4ga:{name:'S4GA',sub:'Solutions for GA · LED-PAPI, Edelstahlrahmen',verified:false,out:'Rohrlänge',
     note:'Laut Datenblatt S4GA LED-PAPI (L-880/L-881): Grundrahmen Edelstahl, Bruchkupplung Aluminium, 3 verstellbare Beine je Gerät mit Bruchverbinder und Fußplatte, Gesamthöhe 680–1000 mm (verstellbar), 1055 × 980 mm, 47 kg. Lichtpunkthöhe nicht angegeben – Wert aus dem S4GA-Handbuch eintragen (wird mit dem System geliefert).',
     docs:[{t:'S4GA LED-PAPI Datenblatt (24 V DC)',u:'https://solutions4ga.com/wp-content/uploads/2022/04/10131-S4GA-LED-PAPI-Precision-Approach-Path-Indicator-24-VDC-Power-Supply.pdf'},{t:'S4GA LED-PAPI Datenblatt (230 V)',u:'https://approachnavigation.com/wp-content/uploads/2024/07/S4GA-LED-PAPI-230V-Datasheet.pdf'}],
     p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.90, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:null}}};
@@ -487,7 +495,7 @@ const MAKER_FIELDS=[['lpMin','Lichtpunkt über Fundament min. (m)'],['lpMax','Li
 const today=()=>new Date().toISOString().slice(0,10);
 function newState(){ return {v:1,
   project:{airport:'',icao:'',rwy:'',theta:3.0,type:'PAPI',side:'L',ref:'',title:'',planNo:'',by:'',date:today(),status:'Entwurf'},
-  site:{aircraft:'',ewh:2.0,wth:6.0,method:'icao',grad:0,rwyWidth:30,crossfall:0,terrainDH:0,hLP:0.40,code:'3',ops:'nonins',edgeDist:15,spacing:9,round:'0.5',Dsel:null,thrElev:null},
+  site:{aircraft:'',ewh:2.0,wth:6.0,method:'icao',grad:0,rwyWidth:30,crossfall:0,terrainDH:0,terrainDH2:null,hLP:0.40,code:'3',ops:'nonins',edgeDist:15,spacing:9,round:'0.5',Dsel:null,thrElev:null},
   legs:{maker:'honeywell',params:JSON.parse(JSON.stringify(MAKERS.honeywell.p)),refElev:null,lpRel:null,units:{}}, files:[], maint:null }; }
 let state=newState(), openedName=null;
 const get=k=>k.split('.').reduce((o,x)=>o?.[x],state);
@@ -497,8 +505,8 @@ const set=(k,v)=>{const p=k.split('.'),l=p.pop();p.reduce((o,x)=>o[x],state)[l]=
 function wthRow(ewh){ return WTH_TABLE.find(r=>ewh>=r.from&&ewh<r.to)||WTH_TABLE[WTH_TABLE.length-1]; }
 function latNorm(){ const p=state.project,s=state.site; return p.type==='PAPI'?LAT.PAPI:((+s.code<=2)?LAT.APAPI12:LAT.APAPI); }
 function calc(){
-  const p=state.project,s=state.site, th=+p.theta||3, units=UNITS[p.type];
-  const settings=units.map(([n,m])=>({n,deg:th+m/60,min:m}));
+  const p=state.project,s=state.site, th=+p.theta||3, units=unitList(p.type,p.side);
+  const settings=units.map(u=>({n:u.n,deg:th+u.m/60,min:u.m,s:u.s}));
   const lowest=Math.min(...settings.map(x=>x.deg));
   let phi, phiTxt;
   if(s.method==='innov'){ phi=th-0.17; phiTxt='θ − 0,17° (Innovence-Protokoll)'; }
@@ -514,12 +522,16 @@ function calc(){
   const zL=g*D-c;                                       // Lichtpunkt rel. THR
   const mehtAct=D*tan(phi)+zL, wthAct=mehtAct-(+s.ewh||0);
   const eyeOnSlope=D*tan(th)+zL;                        // Augenhöhe über THR auf Sollgleitweg
-  const lat=[]; const e=+s.edgeDist||0, sp=+s.spacing||0, half=(+s.rwyWidth||0)/2;
-  settings.forEach((u,i)=>lat.push(Object.assign({},u,{edge:e+i*sp, axis:half+e+i*sp})));
+  const lat=[]; const e=+s.edgeDist||0, sp=+s.spacing||0, half=(+s.rwyWidth||0)/2; const cnt={};
+  settings.forEach(u=>{ const i=cnt[u.s]=(cnt[u.s]??-1)+1; lat.push(Object.assign({},u,{edge:e+i*sp, axis:half+e+i*sp})); });
+  const both=p.side==='B', dh2=(s.terrainDH2!=null&&s.terrainDH2!=='')?+s.terrainDH2:(+s.terrainDH||0);
+  const c2=dhCross+dh2-(+s.hLP||0), zL2=both?(g*D-c2):null, mehtAct2=both?(D*tan(phi)+zL2):null;
+  lat.forEach(u=>{ u.zL=(both&&u.s<0)?zL2:(g*D-c); });
   const ops=OPS_TABLE[s.ops][s.code]; const opsSlope=lowest-(p.type==='PAPI'?0.57:0.9);
   const wr=wthRow(+s.ewh||0);
   const lpElev=(s.thrElev!=null&&s.thrElev!=='')?(+s.thrElev+zL):null;
-  return {th,settings,lat,phi,phiTxt,meht,g,dhCross,c,Dexact,Dround,D,zL,mehtAct,wthAct,eyeOnSlope,ops,opsSlope,lowest,wr,lpElev,half};
+  const lpElev2=(both&&s.thrElev!=null&&s.thrElev!=='')?(+s.thrElev+zL2):null;
+  return {th,settings,lat,phi,phiTxt,meht,g,dhCross,c,Dexact,Dround,D,zL,mehtAct,wthAct,eyeOnSlope,ops,opsSlope,lowest,wr,lpElev,half,both,c2,zL2,mehtAct2,lpElev2,maxEdge:Math.max(...lat.map(u=>u.edge))};
 }
 function checks(R){
   const p=state.project,s=state.site,L=latNorm(),out=[];
@@ -535,6 +547,8 @@ function checks(R){
   const th=R.th; out.push(th>=2.5&&th<=4.5?['ok',`Anflugwinkel ${f(th,2)}° (${dms(th)})`]:['wrn',`Anflugwinkel ${f(th,2)}° außerhalb des üblichen Bereichs 2,5°–4,5° – Sonderfall, Abstimmung mit Behörde`]);
   if(Math.abs(R.D-R.Dexact)>1.0) out.push(['wrn',`Gewählter Abstand D = ${f(R.D,1)} m weicht um ${f(R.D-R.Dexact,1)} m vom Rechenwert ab`]);
   out.push(['ok',`OPS-Neigung ${f(R.opsSlope,2)}° (${p.type==='PAPI'?'A − 0,57°':'A − 0,9°'}) – Hindernisfreiheit bis ${f(R.ops[3],0)} m prüfen`]);
+  if(R.both){ out.push(['ok','Beidseitige Anlage (über die ICAO-Mindestanforderung hinaus, z. B. Militärflugplätze nach STANAG 3316 / FAA): beide Flügel im gleichen Abstand D, Einheiten spiegelbildlich']);
+    const dm=R.mehtAct2-R.mehtAct; out.push([Math.abs(dm)<=0.10?'ok':'wrn',`MEHT rechte Seite ${f(R.mehtAct2,2)} m (links ${f(R.mehtAct,2)} m, Differenz ${dm>=0?'+':'−'}${f(Math.abs(dm),2)} m)${Math.abs(dm)>0.10?' – Lichtpunkthöhen angleichen':''}`]); }
   if(s.Dref&&isFinite(+s.Dref.v)){ const dd=R.Dexact-(+s.Dref.v); out.push([Math.abs(dd)<=1?'ok':'wrn',`Vergleich mit eingelesener Unterlage (${s.Dref.src}): D = ${f(+s.Dref.v,2)} m · Rechenwert ${f(R.Dexact,2)} m · Differenz ${dd>=0?'+':'−'}${f(Math.abs(dd),2)} m`]); }
   if(R.D<R.ops[1]) out.push(['bad',`Standort D = ${f(R.D,1)} m liegt vor dem Innenrand der OPS (${R.ops[1]} m)`]);
   return out;
@@ -584,7 +598,7 @@ function svgProfile(R,W=1000,H=330,mono=false){
 }
 function svgPlan(R,W=1000,H=440,mono=false){
   const s=state.site,p=state.project, D=R.D, half=R.half;
-  const outer=half+R.lat[R.lat.length-1].edge+8;
+  const outer=half+R.maxEdge+8;
   const xMin=-Math.max(R.ops[1]+40,0.35*D), xMax=D+Math.max(60,0.35*D);
   const yExt=Math.max(outer*1.15, R.ops[0]/2+15);
   const sc=Math.min((W-60)/(xMax-xMin),(H-60)/(2*yExt));
@@ -609,18 +623,18 @@ function svgPlan(R,W=1000,H=440,mono=false){
   o+=`<text x="${X(xMax)-8}" y="${cy-sideSign*half*sc*0.45+5}" text-anchor="end" fill="#fff" font-size="13" font-weight="700">${esc(p.icao||'')} RWY ${esc(p.rwy||'')} →</text>`;
   o+=`<text x="${X(xMin)+6}" y="${cy-6}" font-size="11">Anflug ⟶</text>`;
   // Einheiten
-  R.lat.forEach((u,i)=>{ const y=sideSign*(half+u.edge); const xx=X(D), yy=Y(y);
+  R.lat.forEach((u,i)=>{ const y=u.s*(half+u.edge); const xx=X(D), yy=Y(y);
     o+=`<rect x="${xx-8}" y="${yy-6}" width="16" height="12" rx="2" fill="${yel}" stroke="${ink}"/>`;
     o+=`<text x="${xx+13}" y="${yy+4}" font-weight="700">${u.n}</text><text x="${xx+28}" y="${yy+4}" font-size="11">${dms(u.deg)}</text>`; });
   // Bemaßung D
   const yD=sideSign*(outer+2);
   o+=`<line x1="${X(0)}" y1="${Y(yD)}" x2="${X(D)}" y2="${Y(yD)}" stroke="${ink}" marker-start="url(#ap)" marker-end="url(#ap)"/>`;
-  o+=`<line x1="${X(0)}" y1="${Y(sideSign*half)}" x2="${X(0)}" y2="${Y(yD)}" stroke="${ink}" stroke-width=".6"/><line x1="${X(D)}" y1="${Y(sideSign*(half+R.lat[R.lat.length-1].edge))}" x2="${X(D)}" y2="${Y(yD)}" stroke="${ink}" stroke-width=".6"/>`;
+  o+=`<line x1="${X(0)}" y1="${Y(sideSign*half)}" x2="${X(0)}" y2="${Y(yD)}" stroke="${ink}" stroke-width=".6"/><line x1="${X(D)}" y1="${Y(sideSign*(half+R.maxEdge))}" x2="${X(D)}" y2="${Y(yD)}" stroke="${ink}" stroke-width=".6"/>`;
   o+=`<text x="${(X(0)+X(D))/2}" y="${Y(yD)-sideSign*0-5}" text-anchor="middle" font-weight="700" font-size="13">D = ${f(D,2)} m</text>`;
   // Seitenbemaßung
   const xb=X(D)-24; const y0=sideSign*half, y1=sideSign*(half+R.lat[0].edge);
   o+=`<line x1="${xb}" y1="${Y(y0)}" x2="${xb}" y2="${Y(y1)}" stroke="${ink}" marker-start="url(#ap)" marker-end="url(#ap)"/><text x="${xb-4}" y="${(Y(y0)+Y(y1))/2+4}" text-anchor="end" font-size="11">${f(R.lat[0].edge,1)} m</text>`;
-  if(R.lat.length>1){ const ya=sideSign*(half+R.lat[0].edge), yb=sideSign*(half+R.lat[1].edge);
+  if(R.lat.length>1&&R.lat[1].s===R.lat[0].s){ const ya=sideSign*(half+R.lat[0].edge), yb=sideSign*(half+R.lat[1].edge);
     o+=`<line x1="${xb}" y1="${Y(ya)}" x2="${xb}" y2="${Y(yb)}" stroke="${ink}" marker-start="url(#ap)" marker-end="url(#ap)"/><text x="${xb-4}" y="${(Y(ya)+Y(yb))/2+4}" text-anchor="end" font-size="11">${f(+s.spacing,1)} m</text>`; }
   o+=`<text x="${X(0)+8}" y="${Y(sideSign*half)-sideSign*6+ (sideSign>0?0:10)}" font-size="10.5">SLB-Breite ${f(+s.rwyWidth,0)} m</text>`;
   return o+'</svg>';
@@ -650,11 +664,11 @@ function legLP(R){ const L=state.legs,s=state.site; if(has(L.lpRel)) return +L.l
 function legRows(R){
   const L=state.legs, P=L.params, lpRel=legLP(R);
   return R.lat.map(u=>{ const okf=L.units[u.n]?.okf; const has=okf!=null&&okf!=='';
-    const ok_=has?+okf:null; const diff=has?lpRel-ok_:NaN;
+    const lpU=lpRel+(u.zL-R.zL); const ok_=has?+okf:null; const diff=has?lpU-ok_:NaN;
     const tube=diff-P.lpTop-P.foot+P.insert-P.plate;
     const dLeg=(P.len||0)*tan(u.deg)/2;
     const lpOk=!has||((P.lpMin==null||diff>=P.lpMin-1e-6)&&(P.lpMax==null||diff<=P.lpMax+1e-6));
-    return {n:u.n,deg:u.deg,okf:ok_,lp:lpRel,diff,tube,front:tube+dLeg,rear:tube-dLeg,ok:has&&tube>=P.tubeMin&&tube<=P.tubeMax&&lpOk,lpOk,has,
+    return {n:u.n,deg:u.deg,okf:ok_,lp:lpU,diff,tube,front:tube+dLeg,rear:tube-dLeg,ok:has&&tube>=P.tubeMin&&tube<=P.tubeMax&&lpOk,lpOk,has,
       lpTop:P.lpTop,foot:P.foot,plate:P.plate}; });
 }
 
@@ -674,10 +688,12 @@ function render(){
     ['','Radabstand über THR',f(R.wthAct,2)+' m',`gewünscht ${w.desired} m · min. ${w.min} m`],
     ['','Augenhöhe auf Gleitweg θ',f(R.eyeOnSlope,2)+' m','über Schwelle bei θ = '+dms(R.th)],
     ['','Lichtpunkt',R.lpElev!=null?f(R.lpElev,3)+' m':(R.zL>=0?'+':'')+f(R.zL,3)+' m',R.lpElev!=null?'m ü. NN ('+(R.zL>=0?'+':'')+f(R.zL,3)+' m rel. THR)':'relativ zur Schwellenhöhe'],
+    ...(R.both?[['','Lichtpunkt rechte Seite',R.lpElev2!=null?f(R.lpElev2,3)+' m':(R.zL2>=0?'+':'')+f(R.zL2,3)+' m',`MEHT rechts ${f(R.mehtAct2,2)} m`]]:[]),
     ['','OPS-Neigung',dms(R.opsSlope),`${f(R.opsSlope,2)}° · ${OPS_NAMES[s.ops]}, Code ${s.code}`]
   ].map(([c,l,v,sub])=>`<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join('');
-  $('#tbl-units').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellwinkel</th><th class="num">Dezimal</th><th class="num">rel. θ</th><th class="num">Abstand THR</th><th class="num">Rand SLB</th><th class="num">Achse SLB</th></tr></thead><tbody>`+
-    R.lat.map(u=>`<tr><td><b>${u.n}${state.project.side==='L'?'':''}</b></td><td class="num"><b>${dms(u.deg)}</b></td><td class="num">${f(u.deg,2)}°</td><td class="num">${u.min>0?'+':'−'}${Math.abs(u.min)}′</td><td class="num">${f(R.D,2)} m</td><td class="num">${f(u.edge,1)} m</td><td class="num">${f(u.axis,1)} m</td></tr>`).join('')+
+  $('#f-dh2').style.display=R.both?'':'none';
+  $('#tbl-units').innerHTML=`<thead><tr><th>Einheit</th>${R.both?'<th>Seite</th>':''}<th class="num">Einstellwinkel</th><th class="num">Dezimal</th><th class="num">rel. θ</th><th class="num">Abstand THR</th><th class="num">Rand SLB</th><th class="num">Achse SLB</th></tr></thead><tbody>`+
+    R.lat.map(u=>`<tr><td><b>${u.n}</b></td>${R.both?`<td>${u.s>0?'links':'rechts'}</td>`:''}<td class="num"><b>${dms(u.deg)}</b></td><td class="num">${f(u.deg,2)}°</td><td class="num">${u.min>0?'+':'−'}${Math.abs(u.min)}′</td><td class="num">${f(R.D,2)} m</td><td class="num">${f(u.edge,1)} m</td><td class="num">${f(u.axis,1)} m</td></tr>`).join('')+
     `</tbody>`;
   $('#checks').innerHTML=checks(R).map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('');
   $('#viz-profile').innerHTML=svgProfile(R);
@@ -744,7 +760,7 @@ function sheetHTML(){
    </div>
    <div class="sh-side">
      <div class="sh-box" style="flex:none"><h4>Eingangsdaten</h4><table>
-       <tr><td>Anlagentyp / Seite</td><td class="num"><b>${p.type==='PAPI'?'PAPI (4)':'A-PAPI (2)'} · ${p.side==='L'?'links':'rechts'}</b></td></tr>
+       <tr><td>Anlagentyp / Seite</td><td class="num"><b>${p.type==='PAPI'?'PAPI (4)':'A-PAPI (2)'} · ${sideTxt(p.side)}</b></td></tr>
        <tr><td>Anflugwinkel θ</td><td class="num">${dms(R.th)} (${f(R.th,2)}°)</td></tr>
        <tr><td>Bemessungsflugzeug · EWH</td><td class="num">${esc(s.aircraft||'–')} · ${f(+s.ewh,2)} m</td></tr>
        <tr><td>Radabstand über THR (WTH)</td><td class="num">${f(+s.wth,2)} m</td></tr>
@@ -757,7 +773,8 @@ function sheetHTML(){
        <tr><td><b>Abstand zur Schwelle D</b></td><td class="num"><b style="font-size:11pt">${f(R.D,2)} m</b></td></tr>
        <tr><td>MEHT gefordert / erreicht</td><td class="num">${f(R.meht,2)} / ${f(R.mehtAct,2)} m</td></tr>
        <tr><td>Radabstand über THR</td><td class="num">${f(R.wthAct,2)} m</td></tr>
-       <tr><td>Lichtpunkt</td><td class="num">${R.lpElev!=null?f(R.lpElev,3)+' m ü. NN':(R.zL>=0?'+':'')+f(R.zL,3)+' m rel. THR'}</td></tr>
+       <tr><td>Lichtpunkt${R.both?' links':''}</td><td class="num">${R.lpElev!=null?f(R.lpElev,3)+' m ü. NN':(R.zL>=0?'+':'')+f(R.zL,3)+' m rel. THR'}</td></tr>
+       ${R.both?`<tr><td>Lichtpunkt rechts · MEHT rechts</td><td class="num">${R.lpElev2!=null?f(R.lpElev2,3)+' m ü. NN':(R.zL2>=0?'+':'')+f(R.zL2,3)+' m'} · ${f(R.mehtAct2,2)} m</td></tr>`:''}
        <tr><td>OPS-Neigung</td><td class="num">${dms(R.opsSlope)} (${f(R.opsSlope,2)}°)</td></tr></table></div>
      <div class="sh-box" style="flex:none"><h4>Geräteeinstellwinkel &amp; Beinlängen · ${esc(M.name)}</h4><table>
        <tr><th>Einh.</th><th class="num">Winkel</th><th class="num">Rand SLB</th><th class="num">OK Fund.</th><th class="num">Rohr</th></tr>
@@ -1009,7 +1026,7 @@ const CHECKS2=[
  ['Standbeine, Bruchkupplungen, Ausrichtung','frangible intakt, Gerät horizontal (Libelle), parallel zur SLB'],
  ['Helligkeitsstufen, Schaltung, Isolationswiderstand','Funktion; Messwert in MΩ unter Bemerkungen'],
  ['Umfeld und Hindernisschutzfläche (OPS)','Bewuchs am Gerät, OPS frei, Sicht aus Anflugrichtung']];
-const MODEL_OF={honeywell:'Honeywell PWF52',adb:'ADB Safegate PU3L',ocem:'OCEM',s4ga:'Airsafe S4GA'};
+const MODEL_OF={honeywell:'Honeywell PWF52',adb:'ADB Safegate PU3L',ocem:'OCEM',airsafe:'Airsafe PAPI-LED',s4ga:'S4GA LED-PAPI'};
 let lastMaintSaved=null, maintHist=[], maintSys=0;
 function addMonths(d,m){ const x=new Date(d+'T12:00:00'); x.setMonth(x.getMonth()+(+m||0)); return x.toISOString().slice(0,10); }
 const custKey=c=>String(c||'').trim().replace(/[#%*:<>?\/\\|"~&{}]+/g,'_').replace(/\.+$/,'')||'Ohne Kunde';
@@ -1026,7 +1043,7 @@ function parseAngle(s){ if(s==null) return null; s=String(s).trim(); if(!s) retu
 const sysKey=s=>`${s.rwy}|${s.type}`;
 function prevSys(s){ const M=state.maint; const h=maintHist.filter(x=>x.date<M.date&&(x.systems||[]).some(y=>sysKey(y)===sysKey(s))).sort((a,b)=>a.date<b.date?1:-1)[0]; return h?h.systems.find(y=>sysKey(y)===sysKey(s)):null; }
 function sysEval(s){ const tol=+state.maint.tol||2, th=+s.theta||3, pv=prevSys(s);
-  const rows=UNITS[s.type].slice().sort((x,y)=>x[0]<y[0]?-1:1).map(([n,m])=>{ const soll=th+m/60, e=s.units[n]||{}, ist=parseAngle(e.ist), neu=parseAngle(e.neu); const dev=ist!=null?(ist-soll)*60:null; const pIst=pv?parseAngle((pv.units[n]||{}).ist):null;
+  const rows=unitList(s.type,s.side).map(u=>[u.n,u.m]).sort((x,y)=>{const kx=x[0].slice(1)+x[0][0], ky=y[0].slice(1)+y[0][0]; return kx<ky?-1:1;}).map(([n,m])=>{ const soll=th+m/60, e=s.units[n]||{}, ist=parseAngle(e.ist), neu=parseAngle(e.neu); const dev=ist!=null?(ist-soll)*60:null; const pIst=pv?parseAngle((pv.units[n]||{}).ist):null;
     const out=dev!=null&&Math.abs(dev)>tol, fixed=out&&neu!=null&&Math.abs((neu-soll)*60)<=tol;
     return {n,soll,ist,neu,dev,dqg:e.dqg??'',istTxt:e.ist||'',neuTxt:e.neu||'',out,fixed,prev:pIst,drift:(ist!=null&&pIst!=null)?(ist-pIst)*60:null,st:dev==null?'offen':!out?'i.O.':fixed?'nachjustiert':'außer Toleranz'}; });
   const nio=s.checks.filter(c=>c.s==='n.i.O.').length, open=s.checks.filter(c=>!c.s).length;
@@ -1045,7 +1062,7 @@ function renderMaint(){
     <div class="field w1"><label>Anlage</label>${sel('','data-ms="type"',S.type,[['APAPI','A-PAPI'],['PAPI','PAPI']])}</div>
     <div class="field w1"><label>Anflugwinkel θ (°)</label><input type="number" step="0.05" data-ms="theta" value="${esc(S.theta)}"></div>
     <div class="field"><label>Gerätetyp</label><input type="text" data-ms="model" value="${esc(S.model)}" style="text-transform:none"></div>
-    <div class="field w1"><label>Seite</label>${sel('','data-ms="side"',S.side,[['L','links'],['R','rechts']])}</div>
+    <div class="field w1"><label>Seite</label>${sel('','data-ms="side"',S.side,[['L','links'],['R','rechts'],['B','beidseitig']])}</div>
     <div class="field w1"><label>Abstand THR D (m)</label><input type="number" step="0.1" data-ms="D" value="${esc(S.D??'')}"></div>`;
   $('#m-meas').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Soll</th><th class="num">Ist</th><th class="num">Abweichung</th><th class="num">Neu (eingestellt)</th><th class="num">ΔQG (m)</th><th class="num">Vorher</th><th class="num">Drift</th><th>Status</th></tr></thead><tbody>`+
     se.rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num"><b>${dms(r.soll)}</b> <span class="note">(${f(r.soll,2)}°)</span></td>
@@ -1075,7 +1092,7 @@ function renderMaintHist(){
     H.slice().reverse().map(h=>`<tr><td><b>${new Date(h.date+'T12:00:00').toLocaleDateString('de-DE')}</b></td><td>${esc((h.systems||[]).map(s=>s.rwy+' '+(s.type==='PAPI'?'PAPI':'A-PAPI')).join(' / '))}</td><td>${esc(h.order||'')}</td><td>${esc(h.inspector||'')}</td><td class="num">${h.maxDev!=null?f(h.maxDev,1)+'′':'–'}</td><td>${/^Ohne/.test(h.result||'')?'<span class="ok">'+esc(h.result)+'</span>':'<span class="wrn">'+esc(h.result||'')+'</span>'}</td><td>${h.next?new Date(h.next+'T12:00:00').toLocaleDateString('de-DE'):''}</td><td style="white-space:nowrap">${h.webUrl?`<a class="btn small" href="${esc(h.webUrl)}" target="_blank" rel="noopener">Datei</a> `:''}<button class="btn small" data-mopen="${esc(h.id)}">Laden</button> <button class="btn small" data-mdel="${esc(h.id)}">Löschen</button></td></tr>`).join('')+'</tbody>';
   const pts=H.map(h=>({h,s:(h.systems||[]).find(y=>sysKey(y)===sysKey(S))})).filter(x=>x.s);
   if(!pts.length){ $('#m-chart').innerHTML=`<div class="note" style="padding:8px">Für Anflug ${esc(S.rwy)} liegen noch keine früheren Prüfungen vor.</div>`; return; }
-  const W=900,Ht=230, units=UNITS[S.type].map(u=>u[0]), cols={A:'#0d1112',B:'#e5c000',C:'#2563eb',D:'#dc2626'}, tol=+M.tol||2;
+  const W=900,Ht=230, units=unitList(S.type,S.side).map(u=>u.n), cols0={A:'#0d1112',B:'#e5c000',C:'#2563eb',D:'#dc2626'}, cols=new Proxy({},{get:(o,k)=>cols0[String(k)[0]]||'#555'}), tol=+M.tol||2;
   const dv=(s,u)=>{ const r=sysEval(s).rows.find(x=>x.n===u); return r?r.dev:null; };
   const all=pts.flatMap(p=>units.map(u=>dv(p.s,u)).filter(v=>v!=null)); const lim=Math.max(tol*1.6,...all.map(Math.abs),1);
   const X=i=>60+(pts.length===1?(W-90)/2:i*(W-90)/(pts.length-1)), Y=v=>Ht/2-v*(Ht/2-28)/lim;
@@ -1125,8 +1142,10 @@ function maintSketch(M,cur){
   o+=`<rect x="${X(L)-19}" y="${cy-9}" width="16" height="18" fill="#fff" stroke="#000"/><text x="${X(L)-11}" y="${cy+4}" text-anchor="middle" font-weight="700" transform="rotate(-90 ${X(L)-11} ${cy})">${esc(right)}</text>`;
   o+=`<ellipse cx="${X(0)+8}" cy="${cy-hw-24}" rx="16" ry="8" fill="#fff" stroke="#000"/><text x="${X(0)+8}" y="${cy-hw-20}" text-anchor="middle" font-size="9">THR</text>`;
   M.systems.forEach((s,i)=>{ if(!s.D) return; const fromLeft=s.rwy===left||!right||s.rwy!==right; const x=fromLeft?X(+s.D):X(L-(+s.D));
-    const pilotLeftUp=fromLeft?(s.side!=='R'):(s.side==='R'); const dir=pilotLeftUp?-1:1; const us=UNITS[s.type].map(u=>u[0]); const hl=s===cur;
-    us.forEach((u,k)=>{ const y=cy+dir*(hw+20+k*22); o+=`<rect x="${x-13}" y="${y-8}" width="26" height="16" fill="${hl?'#fdd913':'#fff'}" stroke="#000"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="700">${u}${i+1}</text>`; });
+    const pilotLeftUp=fromLeft?(s.side!=='R'):(s.side==='R'); const dir=pilotLeftUp?-1:1; const hl=s===cur;
+    const ul=unitList(s.type,s.side); const cntS={};
+    ul.forEach(u=>{ const k=cntS[u.s]=(cntS[u.s]??-1)+1; const d0=(s.side==='B')?(fromLeft?-u.s:u.s):dir; const y=cy+d0*(hw+20+k*22); const lab=s.side==='B'?u.n:u.n+(i+1);
+      o+=`<rect x="${x-13}" y="${y-8}" width="26" height="16" fill="${hl?'#fdd913':'#fff'}" stroke="#000"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="700" font-size="${lab.length>2?9:11}">${lab}</text>`; });
     const yd=cy+dir*(hw+14); o+=`<line x1="${x}" y1="${cy+dir*hw}" x2="${x}" y2="${cy+dir*(hw+10)}" stroke="#000"/>`;
     const yy=cy-dir*(hw+30); const x0=fromLeft?X(0):X(L); o+=`<line x1="${x0}" y1="${yy}" x2="${x}" y2="${yy}" stroke="#000" marker-start="url(#mk)" marker-end="url(#mk)"/><line x1="${x}" y1="${cy-dir*hw}" x2="${x}" y2="${yy}" stroke="#000" stroke-width=".5" stroke-dasharray="2 2"/>`;
     o+=`<rect x="${(x0+x)/2-36}" y="${yy-17}" width="72" height="14" fill="#fff"/><text x="${(x0+x)/2}" y="${yy-6}" text-anchor="middle" font-weight="700">D = ${f(+s.D,2)} m</text>`; });
@@ -1143,7 +1162,7 @@ function maintPages(){
       <p class="txt">Folgende Geräteeinstellwinkel und Gerätehöhen wurden vorgenommen (Toleranz ± ${f(+M.tol,1)}′):</p>
       <div class="meas"><div class="dev">Gerät: ${esc(M.device||'–')}<br>S-Nr.: ${esc(M.serial||'–')}<br>(${esc(M.owner||'')})${M.calib?'<br>kalibriert: '+d(M.calib):''}</div>
       <table class="mtb"><tr><th>${tname}</th><th>Soll</th><th>Ist</th><th>Abw.</th><th>Neu</th><th>ΔQG</th>${maintHist.length?'<th>Vorher</th>':''}</tr>
-        ${se.rows.map(r=>`<tr><td><b>${r.n}${i+1}</b></td><td>${dms(r.soll)}</td><td>${r.ist!=null?dms(r.ist):''}</td><td>${r.dev==null?'':(r.dev>=0?'+':'−')+f(Math.abs(r.dev),1)+'′'}</td><td>${r.neu!=null?dms(r.neu):''}</td><td>${r.dqg!==''?f(+r.dqg,3)+' m':''}</td>${maintHist.length?`<td>${r.prev!=null?dms(r.prev):'–'}</td>`:''}</tr>`).join('')}</table></div>
+        ${se.rows.map(r=>`<tr><td><b>${s.side==='B'?r.n:r.n+(i+1)}</b></td><td>${dms(r.soll)}</td><td>${r.ist!=null?dms(r.ist):''}</td><td>${r.dev==null?'':(r.dev>=0?'+':'−')+f(Math.abs(r.dev),1)+'′'}</td><td>${r.neu!=null?dms(r.neu):''}</td><td>${r.dqg!==''?f(+r.dqg,3)+' m':''}</td>${maintHist.length?`<td>${r.prev!=null?dms(r.prev):'–'}</td>`:''}</tr>`).join('')}</table></div>
       <div class="sk">${maintSketch(M,s)}</div>
       <table class="sig"><tr><th>Für die Richtigkeit des Protokolls:</th><th style="width:28%">Datum</th><th style="width:30%">Unterschrift</th></tr>
         <tr><td><b>Innovence Airport Systems GmbH</b><div class="note2">${esc(M.inspector||'')}</div></td><td>${d(M.date)}</td><td></td></tr>
@@ -1152,14 +1171,14 @@ function maintPages(){
       <div class="pf">Seite ${i*2+1} · ${esc(custKey(M.customer))}</div></div>`;
     const p2=`<div class="mp land"><div class="mh"><div><div class="mt1">Wartungsprotokoll</div>
         <table class="kv2"><tr><td>Standort:</td><td><b>${esc(M.site||'–')}</b>${M.icao?' ('+esc(M.icao)+')':''}</td><td>Kunde:</td><td>${esc(M.customer)}</td></tr>
-        <tr><td>Anlage:</td><td>${tname}</td><td>Typ:</td><td>${esc(s.model||'–')}</td></tr>
+        <tr><td>Anlage:</td><td>${tname} · ${sideTxt(s.side)}</td><td>Typ:</td><td>${esc(s.model||'–')}</td></tr>
         <tr><td>Landerichtung:</td><td>${esc(s.rwy||'–')}</td><td>Auftrag:</td><td>${esc(M.order)}</td></tr>
         <tr><td>Arbeiten durchgeführt am:</td><td>${d(M.date)}</td><td>Nächste Prüfung:</td><td><b>${d(M.next)}</b> (${esc(M.interval)} Monate)</td></tr></table></div>
         <div style="text-align:right"><div class="note2">Datum</div><b>${d(M.date)}</b>${logoBox}</div></div>
       <table class="wt"><tr><th style="width:7mm"></th><th>Durchgeführte Arbeiten</th><th style="width:22mm">Ergebnis</th><th style="width:24mm">Instandsetzung</th><th style="width:38mm">Material</th><th style="width:70mm">Bemerkungen</th></tr>
         ${CHECKS2.map(([t,sub],k)=>{const v=s.checks[k]||{};return `<tr><td>${k+1})</td><td>${esc(t)}${sub?`<br><span class="note2">(${esc(sub)})</span>`:''}</td><td class="c">${esc(v.s||'')}</td><td class="c">${esc(v.rep||'')}</td><td class="c">${esc(v.mat||'–')}</td><td>${esc(v.r||'')}</td></tr>`}).join('')}
         <tr><td>${CHECKS2.length+1})</td><td colspan="5">sonstiges: ${esc(s.other||'')}</td></tr>
-        <tr><td></td><td><b>Winkelmessung</b></td><td colspan="4">${se.rows.map(r=>`${r.n}${i+1}: Ist ${r.ist!=null?dms(r.ist):'–'} → ${r.st}${r.neu!=null?' (neu '+dms(r.neu)+')':''}`).join(' · ')}</td></tr>
+        <tr><td></td><td><b>Winkelmessung</b></td><td colspan="4">${se.rows.map(r=>`${s.side==='B'?r.n:r.n+(i+1)}: Ist ${r.ist!=null?dms(r.ist):'–'} → ${r.st}${r.neu!=null?' (neu '+dms(r.neu)+')':''}`).join(' · ')}</td></tr>
         <tr><td></td><td><b>Gesamtergebnis</b></td><td colspan="4"><b>${esc(E.result)}</b>${M.findings?' – '+esc(M.findings):''}</td></tr></table>
       <div class="sig2"><div>Mitarbeiter Innovence<br><b>${esc(M.inspector||'')}</b></div><div>Kunde / Flugplatzbetreiber</div></div>
       <div class="pf">Seite ${i*2+2} · ${esc(custKey(M.customer))}</div></div>`;
