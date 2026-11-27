@@ -98,8 +98,27 @@
   .imp-prev{background:#ececea;border-radius:12px;padding:8px;max-height:68vh;overflow:auto;text-align:center}
   .imp-prev canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
   .imp-tbl td{padding:4px 6px;font-size:12.5px}.imp-tbl input[type=text]{padding:4px 6px;font-size:13px;text-transform:none}
-  .imp-tbl .src{font-size:11px;color:#6c6f73;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .imp-tbl .src{font-size:11px;color:#6c6f73;max-width:280px}
+  .imp-tbl .src>span,.imp-tbl .src .loc{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .imp-tbl .src .loc{font-weight:600;color:#1d1d1b;font-size:11.5px}.imp-tbl .src .loc[data-goto]{cursor:pointer;text-decoration:underline;text-decoration-color:#f5d000;text-decoration-thickness:2px;text-underline-offset:2px}
+  .imp-tbl .src .loc[data-goto]:hover{background:#fef9c3}
   .conf{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.conf.h{background:#16a34a}.conf.m{background:#e5c000}.conf.l{background:#f97316}
+  .imp-bar{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+  .imp-fname{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pager{display:inline-flex;align-items:center;flex:none;background:#fff;border:1px solid var(--line);border-radius:999px;overflow:hidden;height:34px}
+  .pager button{border:0;background:none;width:38px;height:34px;font-size:22px;line-height:1;cursor:pointer;color:#1d1d1b;padding:0 0 3px}
+  .pager button:hover:not(:disabled){background:#fde047}.pager button:disabled{color:#c9cac6;cursor:default}
+  .pager span{padding:0 10px;font-size:13px;font-weight:600;white-space:nowrap;border-left:1px solid var(--line);border-right:1px solid var(--line);line-height:34px;min-width:92px;text-align:center}
+  .rwy-pick{width:100%;background:#fffbeb;border:2px solid #f5d000;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+  .rwy-pick .t{font-weight:700;font-size:13px;margin-bottom:8px}
+  .rwy-pick .t small{font-weight:400;color:var(--muted);margin-left:6px}
+  .rwy-btns{display:flex;flex-wrap:wrap;gap:8px}
+  .rwy-btns button{flex:1;min-width:110px;padding:10px 14px;border-radius:10px;border:2px solid #d6d6d2;background:#fff;font-size:17px;font-weight:700;cursor:pointer;letter-spacing:.5px}
+  .rwy-btns button small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:0}
+  .rwy-btns button.on{background:#f5d000;border-color:#1d1d1b}.rwy-btns button.on small{color:#1d1d1b}
+  .rwy-btns button:hover:not(.on){border-color:#1d1d1b}
+  .conf-legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--muted);margin:0 0 8px;padding:6px 10px;background:#f6f6f4;border-radius:8px}
+  .conf-legend b{color:#1d1d1b;font-weight:600}
   .save-state{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:#fff;border:1px solid var(--line)}
   .save-state .dot{width:8px;height:8px;border-radius:50%;background:#cfd0cc}
   .save-state.ok .dot{background:#16a34a}.save-state.busy .dot{background:#e5c000}.save-state.err .dot{background:#dc2626}.save-state.dirty .dot{background:#f97316}
@@ -438,11 +457,12 @@
 <div class="modal-bg" id="imp-modal"><div class="modal wide">
   <div class="modal-head"><h3 id="imp-title">Plan / PDF einlesen</h3><button class="btn small" id="imp-close">Abbrechen</button></div>
   <div class="modal-body"><div class="imp">
-    <div><div class="row" style="margin-bottom:8px;align-items:center"><span class="note" id="imp-file"></span><span class="grow" style="flex:1"></span>
-      <button class="btn small" id="imp-prev-p">◀</button><span class="note" id="imp-page"></span><button class="btn small" id="imp-next-p">▶</button></div>
+    <div><div class="imp-bar"><span class="imp-fname" id="imp-file"></span>
+      <div class="pager"><button type="button" id="imp-prev-p" title="Vorherige Seite" aria-label="Vorherige Seite">‹</button><span id="imp-page"></span><button type="button" id="imp-next-p" title="Nächste Seite" aria-label="Nächste Seite">›</button></div></div>
       <div class="imp-prev" id="imp-canvas-wrap"><canvas id="imp-canvas"></canvas></div></div>
-    <div><div class="row" id="imp-rwy-row" style="margin-bottom:8px"></div>
+    <div><div id="imp-rwy-row"></div>
       <div id="imp-msg"></div>
+      <div class="conf-legend" id="imp-legend" style="display:none"></div>
       <table class="imp-tbl" id="imp-tbl"></table></div>
   </div></div>
   <div class="modal-foot"><span class="note" style="margin-right:auto">Werte prüfen – nur angehakte Felder werden übernommen. Die Datei wird mit dem Projekt in SharePoint abgelegt.</span><button class="btn" id="imp-skip">Nur Datei anhängen</button><button class="btn primary" id="imp-apply">Übernehmen</button></div>
@@ -962,7 +982,12 @@ function parseText(text,rwy,all){
   text=text.replace(/\/\d{1,2}\//g,' ').replace(/[ƟΘ]/g,'θ');
   const {seg,gen}=segment(text,rwy,all), rows=[], seen=new Set();
   const snip=(src,i,len)=>src.slice(Math.max(0,i-30),i+len+30).replace(/\s+/g,' ');
-  const add=(key,label,val,conf,src,m,disp)=>{ if(val==null||val===''||seen.has(key)) return; seen.add(key); rows.push({key,label,val,disp:disp??val,conf,src:m?snip(src,m.index,m[0].length):'',on:conf!=='x'}); };
+  // Fundstelle: Position im Gesamttext → Seite + letzte Überschrift davor
+  const absPos=(src,m)=>{ if(src===text||src===gen) return m.index; const ctx=src.slice(Math.max(0,m.index-25),m.index+m[0].length+25);
+    let p=text.indexOf(ctx); if(p>=0) return p+(m.index-Math.max(0,m.index-25)); p=text.indexOf(m[0]); return p; };
+  const heads=[]; { const re=/^[ \t]*((\d{1,2})(?:\.(\d{1,2})){0,4}\.?)[ \t]+([A-ZÄÖÜ][^\n]{2,85})$/gm; let h; while((h=re.exec(text))){ const parts=h[1].replace(/\.$/,'').split('.').map(Number); if(parts.some(x=>x>40)) continue; if(/\d[,.]\d+\s*(m|%|°|cm)\b/.test(h[4])) continue; heads.push({i:h.index,t:(h[1]+' '+h[4]).replace(/\s+\d+:\d+.*$/,'').replace(/\s+/g,' ').trim()}); } }
+  const locate=(src,m)=>{ const p=absPos(src,m); if(p<0) return {}; const page=(text.slice(0,p).match(/\f/g)||[]).length+1; let sec=''; for(const h of heads){ if(h.i<=p) sec=h.t; else break; } return {page,sec:sec.length>60?sec.slice(0,58)+'…':sec}; };
+  const add=(key,label,val,conf,src,m,disp)=>{ if(val==null||val===''||seen.has(key)) return; seen.add(key); const L=m?locate(src,m):{}; rows.push({key,label,val,disp:disp??val,conf,src:m?snip(src,m.index,m[0].length):'',page:L.page,sec:L.sec,on:conf!=='x'}); };
   const tryRe=(key,label,res,conv,conf='h',where=[seg,gen,text])=>{ for(const src of where){ for(const re of res){ const m=re.exec(src); if(m){ const v=conv(m); if(v!=null&&v!==''){ add(key,label,v,conf,src,m); return true; } } } } return false; };
   const innov=/Flughafenspezifische Daten|Sollüberflughöhe|Rad-Augen-Abstand/.test(text);
   // Flugplatz
@@ -1040,14 +1065,16 @@ function renderImport(){
   imp.rows=parseText(imp.text,imp.sel,imp.rwys);
   const keys=IMPORT_KEYS.concat(state.project.side==='B'?[['site.terrainDH2','Gelände ΔH rechte Seite (m)']]:[]);
   keys.forEach(([k,l])=>{ if(!imp.rows.some(r=>r.key===k)) imp.rows.push({key:k,label:l,val:null,disp:'',conf:'n',src:'nicht im Dokument gefunden – aus Plan ablesen',on:false,missing:true}); });
-  $('#imp-rwy-row').innerHTML=imp.rwys.length>1?`<div class="field"><label>Landerichtung im Dokument</label><select id="imp-rwy">${imp.rwys.map(r=>`<option${r===imp.sel?' selected':''}>${r}</option>`).join('')}</select></div><span class="note" style="align-self:center">${imp.rwys.length} Landerichtungen gefunden – Werte gelten für die gewählte.</span>`:'';
-  const s=$('#imp-rwy'); if(s) s.onchange=()=>{ imp.sel=s.value; renderImport(); };
+  $('#imp-rwy-row').innerHTML=imp.rwys.length>1?`<div class="rwy-pick"><div class="t">Landerichtung wählen<small>${imp.rwys.length} im Dokument gefunden – die Werte unten gelten für die gewählte</small></div><div class="rwy-btns">${imp.rwys.map(r=>`<button type="button" data-rwy="${esc(r)}" class="${r===imp.sel?'on':''}">RWY ${esc(r)}<small>${r===imp.sel?'ausgewählt':'anzeigen'}</small></button>`).join('')}</div></div>`:'';
+  $$('#imp-rwy-row [data-rwy]').forEach(b=>b.onclick=()=>{ if(imp.sel!==b.dataset.rwy){ imp.sel=b.dataset.rwy; renderImport(); } });
   const noText=imp.text.replace(/[\f\s]/g,'').length<40;
   $('#imp-msg').innerHTML=noText?`<div class="hint">Diese PDF enthält keinen lesbaren Text (Scan). Werte bitte aus der Vorschau links ablesen und im Projekt eintragen – die Datei wird trotzdem mit dem Projekt abgelegt.</div>`:
     (!imp.rows.length?`<div class="hint">Keine Rechenwerte erkannt. Die Datei kann trotzdem als Plan angehängt werden.</div>`:'');
   const cur=k=>{ const v=get(k); return v==null||v===''?'–':(k==='project.type'?(v==='PAPI'?'PAPI':'A-PAPI'):v); };
+  $('#imp-legend').innerHTML=imp.rows.length?`<span><span class="conf h"></span><b>sicher</b> – eindeutig im Text gefunden</span><span><span class="conf m"></span><b>wahrscheinlich</b> – aus Umschreibung/Kontext abgeleitet, bitte prüfen</span><span><span class="conf l"></span><b>nicht gefunden / unsicher</b> – aus dem Plan ablesen und eintragen</span>`:'';
+  $('#imp-legend').style.display=imp.rows.length?'':'none';
   $('#imp-tbl').innerHTML=imp.rows.length?`<thead><tr><th></th><th>Feld</th><th>Erkannt</th><th>Aktuell</th><th>Fundstelle</th></tr></thead><tbody>`+
-    imp.rows.map((r,i)=>`<tr${r.missing?' style="background:#fffbeb"':''}><td><input type="checkbox" data-ir="${i}" ${r.on?'checked':''}></td><td><span class="conf ${r.missing?'l':r.conf}" title="${r.missing?'nicht gefunden':r.conf==='h'?'sicher':r.conf==='m'?'wahrscheinlich':'unsicher – prüfen'}"></span>${esc(r.label)}</td><td>${(isNumKey(r.key)&&!(r.key==='site.terrainDH'&&state.site.method==='innov'&&!r.missing&&String(r.disp).includes('+')))||/^(project\.(rwy|icao|airport|planNo|ref)|site\.(aircraft|code))$/.test(r.key)?`<input type="text" data-iv="${i}" value="${r.val==null?'':esc(String(r.val))}" placeholder="${r.missing?'Wert eintragen':''}" style="width:130px">`:`<b>${esc(r.disp)}</b>`}</td><td class="note">${esc(String(cur(r.key)))}</td><td class="src" title="${esc(r.src)}">${esc(r.src)}</td></tr>`).join('')+'</tbody>':'';
+    imp.rows.map((r,i)=>`<tr${r.missing?' style="background:#fffbeb"':''}><td><input type="checkbox" data-ir="${i}" ${r.on?'checked':''}></td><td><span class="conf ${r.missing?'l':r.conf}" title="${r.missing?'nicht gefunden':r.conf==='h'?'sicher':r.conf==='m'?'wahrscheinlich':'unsicher – prüfen'}"></span>${esc(r.label)}</td><td>${(isNumKey(r.key)&&!(r.key==='site.terrainDH'&&state.site.method==='innov'&&!r.missing&&String(r.disp).includes('+')))||/^(project\.(rwy|icao|airport|planNo|ref)|site\.(aircraft|code))$/.test(r.key)?`<input type="text" data-iv="${i}" value="${r.val==null?'':esc(String(r.val))}" placeholder="${r.missing?'Wert eintragen':''}" style="width:130px">`:`<b>${esc(r.disp)}</b>`}</td><td class="note">${esc(String(cur(r.key)))}</td><td class="src" title="${esc((r.page?(imp.isPdf?'Seite ':'Blatt ')+r.page+(r.sec?' · '+r.sec:'')+'\n':'')+r.src)}">${r.page?`<a class="loc" ${imp.isPdf?`data-goto="${r.page}"`:''}>${imp.isPdf?'S.':'Blatt'} ${r.page}${r.sec?' · '+esc(r.sec):''}</a>`:''}<span>${r.src?esc(r.src):(r.missing?'':'aus Dokumentaufbau abgeleitet')}</span></td></tr>`).join('')+'</tbody>':'';
   $('#imp-prev-p').disabled=!imp.pdf||imp.page<=1; $('#imp-next-p').disabled=!imp.pdf||imp.page>=imp.pages;
 }
 function attachImported(){
@@ -1536,6 +1563,7 @@ $('#imp-tbl').addEventListener('input',e=>{ const el=e.target.closest('[data-iv]
 $('#imp-skip').addEventListener('click',()=>{ attachImported(); $('#imp-modal').classList.remove('open'); render(); toast(imp.file.name+' wird mit dem Projekt gespeichert'); nextImport(); });
 $('#imp-prev-p').addEventListener('click',()=>{ if(imp&&imp.page>1){ imp.page--; drawPage().then(renderImportNav); } });
 $('#imp-next-p').addEventListener('click',()=>{ if(imp&&imp.page<imp.pages){ imp.page++; drawPage().then(renderImportNav); } });
+$('#imp-tbl').addEventListener('click',e=>{ const a=e.target.closest('[data-goto]'); if(!a||!imp||!imp.pdf) return; const pg=+a.dataset.goto; if(pg>=1&&pg<=imp.pages&&pg!==imp.page){ imp.page=pg; drawPage().then(renderImportNav); } $('#imp-canvas-wrap').scrollTop=0; });
 function renderImportNav(){ $('#imp-prev-p').disabled=imp.page<=1; $('#imp-next-p').disabled=imp.page>=imp.pages; }
 document.addEventListener('dragover',e=>{ if([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
 document.addEventListener('drop',e=>{ const fl=[...e.dataTransfer.files].filter(x=>/\.(pdf|xlsx?)$/i.test(x.name)); if(!fl.length) return; e.preventDefault(); impQueue.push(...fl); if(!$('#imp-modal').classList.contains('open')) nextImport(); });
