@@ -224,7 +224,7 @@
           <div class="field"><label>Bemessungsflugzeug</label><input type="text" data-k="site.aircraft" placeholder="z. B. PC-12" style="text-transform:none"></div>
           <div class="field"><label>Augen-Rad-Abstand EWH b (m)</label><input type="number" step="0.1" min="0" data-k="site.ewh"></div>
           <div class="field"><label>Rad-Schwellen-Abstand WTH a (m)</label><input type="number" step="0.1" min="0" data-k="site.wth"></div>
-          <div class="field"><label>Rechenansatz</label><select data-k="site.method"><option value="icao">ICAO (MEHT = B−2′ / A−2′)</option><option value="innov">Innovence-Protokoll (θ − 0,17°)</option></select></div>
+          <div class="field"><label>Rechenansatz</label><select data-k="site.method"><option value="icao">ICAO (MEHT = B−2′ / A−2′)</option><option value="m12">θ − 0°12′ (B−2′ für alle Anlagen)</option><option value="innov">Innovence-Protokoll (θ − 0,17°)</option><option value="theta">θ ohne Abzug (vereinfacht)</option></select></div>
         </div>
         <div class="row" style="margin-top:8px"><button class="btn small" id="wth-desired">WTH gewünscht übernehmen</button><button class="btn small" id="wth-min">WTH Minimum</button><button class="btn small" id="wth-light">Leichtflugzeuge 1,5 m</button></div>
         <div class="sg-note" id="wth-note"></div>
@@ -522,6 +522,8 @@ function calc(){
   const lowest=Math.min(...settings.map(x=>x.deg));
   let phi, phiTxt;
   if(s.method==='innov'){ phi=th-0.17; phiTxt='θ − 0,17° (Innovence-Protokoll)'; }
+  else if(s.method==='m12'){ phi=th-12/60; phiTxt='θ − 0°12′ (B − 2′)'; }
+  else if(s.method==='theta'){ phi=th; phiTxt='θ ohne Abzug (vereinfacht, nicht ICAO-konform)'; }
   else if(p.type==='PAPI'){ phi=th-12/60; phiTxt='Winkel B − 2′ = θ − 0°12′'; }
   else { phi=th-17/60; phiTxt='Winkel A − 2′ = θ − 0°17′'; }
   const meht=(+s.wth||0)+(+s.ewh||0);
@@ -561,6 +563,7 @@ function checks(R){
   out.push(['ok',`OPS-Neigung ${f(R.opsSlope,2)}° (${p.type==='PAPI'?'A − 0,57°':'A − 0,9°'}) – Hindernisfreiheit bis ${f(R.ops[3],0)} m prüfen`]);
   if(R.both){ out.push(['ok','Beidseitige Anlage (über die ICAO-Mindestanforderung hinaus, z. B. Militärflugplätze nach STANAG 3316 / FAA): beide Flügel im gleichen Abstand D, Einheiten spiegelbildlich']);
     const dm=R.mehtAct2-R.mehtAct; out.push([Math.abs(dm)<=0.10?'ok':'wrn',`MEHT rechte Seite ${f(R.mehtAct2,2)} m (links ${f(R.mehtAct,2)} m, Differenz ${dm>=0?'+':'−'}${f(Math.abs(dm),2)} m)${Math.abs(dm)>0.10?' – Lichtpunkthöhen angleichen':''}`]); }
+  if(s.method==='theta') out.push(['wrn','Rechenansatz „θ ohne Abzug“: MEHT wird auf dem Sollgleitweg erreicht, nicht an der unteren Sektorgrenze – nur zum Vergleich mit Unterlagen, für Neuplanung ICAO-Ansatz verwenden']);
   if(s.Dref&&isFinite(+s.Dref.v)){ const dd=R.Dexact-(+s.Dref.v); out.push([Math.abs(dd)<=1?'ok':'wrn',`Vergleich mit eingelesener Unterlage (${s.Dref.src}): D = ${f(+s.Dref.v,2)} m · Rechenwert ${f(R.Dexact,2)} m · Differenz ${dd>=0?'+':'−'}${f(Math.abs(dd),2)} m`]); }
   if(R.D<R.ops[1]) out.push(['bad',`Standort D = ${f(R.D,1)} m liegt vor dem Innenrand der OPS (${R.ops[1]} m)`]);
   return out;
@@ -915,20 +918,33 @@ async function uploadPending(tok,dId){
 /* ================= Plan / PDF / Protokoll einlesen ================= */
 let imp=null;   // {file, kind, pdf, page, pages, text, rwys, sel, rows}
 const num=s=>{ if(s==null) return null; s=String(s).trim().replace(/\s/g,''); if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s=s.replace(/\./g,''); s=s.replace(',','.').replace('−','-'); const v=parseFloat(s); return isFinite(v)?v:null; };
-async function pdfLib(){ if(!window.pdfjsLib){ await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } return pdfjsLib; }
+// pdf.js 6.2 liegt neben der App (lib/), gleiche Herkunft → Worker läuft; Fallback CDN
+async function pdfLib(){ if(window.pdfjsLib) return window.pdfjsLib;
+  try{ const m=await import(new URL('./lib/pdf.min.mjs',location.href).href); m.GlobalWorkerOptions.workerSrc=new URL('./lib/pdf.worker.min.mjs',location.href).href; return window.pdfjsLib=m; }
+  catch(e){ await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; return pdfjsLib; } }
+// Textstücke nach Lage zu Zeilen zusammensetzen: Leerzeichen nur bei echtem Abstand (sonst „3, 8 °“, „Nor den“)
+function joinItems(items){ const lines=[];
+  items.forEach(it=>{ if(!it.str) return; const fs=Math.hypot(it.transform[0],it.transform[1])||10, y=it.transform[5], x=it.transform[4];
+    let L=lines.find(l=>Math.abs(l.y-y)<=Math.max(2,fs*0.45)); if(!L){ L={y,fs,items:[]}; lines.push(L); } L.items.push({x,w:it.width||0,s:it.str,fs}); });
+  return lines.sort((a,b)=>b.y-a.y).map(l=>{ let s='', end=null; l.items.sort((a,b)=>a.x-b.x).forEach(i=>{
+      if(end!=null){ const gap=i.x-end; if(gap>i.fs*0.2 && !/\s$/.test(s) && !/^\s/.test(i.s)) s+=' '; }
+      s+=i.s; end=Math.max(end??-1e9,i.x+i.w); }); return s.replace(/\s+/g,' ').trim(); }); }
+function normText(t){ return t
+  .replace(/([a-zäöüß])-\n([a-zäöüß])/g,'$1$2')                                      // Silbentrennung am Zeilenende
+  .replace(/(\d)\s*,\s+(\d)(?=[\d]*\s*(?:%|°|m\b|cm\b|mm\b|\)))/g,'$1,$2')   // 1, 428 % → 1,428 %
+  .replace(/(\d)\s+°/g,'$1°').replace(/[∆]/g,'Δ').replace(/\u00a0/g,' '); }
 async function pdfText(pdf){ const out=[];
-  for(let i=1;i<=pdf.numPages;i++){ const pg=await pdf.getPage(i), tc=await pg.getTextContent(); const lines=[];
-    tc.items.forEach(it=>{ if(!it.str) return; const y=Math.round(it.transform[5]), x=it.transform[4]; let L=lines.find(l=>Math.abs(l.y-y)<=3); if(!L){ L={y,items:[]}; lines.push(L);} L.items.push({x,s:it.str}); });
-    lines.sort((a,b)=>b.y-a.y).forEach(l=>out.push(l.items.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()));
-    out.push('\f'); }
-  return out.join('\n'); }
+  for(let i=1;i<=pdf.numPages;i++){ const pg=await pdf.getPage(i), tc=await pg.getTextContent(); out.push(...joinItems(tc.items)); out.push('\f'); }
+  return normText(out.join('\n')); }
 async function xlsText(buf){ if(!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
   const wb=XLSX.read(buf,{type:'array'}); return wb.SheetNames.map(n=>{ const sh=wb.Sheets[n]; const csv=XLSX.utils.sheet_to_csv(sh,{FS:'\t',blankrows:false}); return csv.split('\n').map(l=>l.replace(/\t+/g,'\t').trim()).filter(Boolean).join('\n'); }).join('\n\f\n'); }
 function findRwys(text){ const set=[]; const re=/(?:A-?PAPI|PAPI|Anflug(?:richtung)?|Landeschwelle|Schwelle|THR|RWY|SLB|Landerichtung)\s*(\d{2}[LRC]?)(?!\s*(?:m\b|%|°|,\d|\.\d|cm))/g; let m;
-  while((m=re.exec(text))){ const r=m[1]; if(+r.slice(0,2)>=1&&+r.slice(0,2)<=36&&!set.includes(r)) set.push(r); } return set; }
+  const cnt={}; while((m=re.exec(text))){ const r=m[1]; if(+r.slice(0,2)>=1&&+r.slice(0,2)<=36){ if(!set.includes(r)) set.push(r); cnt[r]=(cnt[r]||0)+1; } }
+  const multi=set.filter(r=>cnt[r]>=2); return multi.length?multi:set; }
 function segment(text,rwy,all){ if(!rwy||all.length<2) return {seg:text,gen:text};
   // Abschnittsanfänge: bevorzugt Überschriftenzeilen („1.2.1. APAPI 25“, „Flugplatz Worms Anflug 06“), sonst jede Nennung
-  const strong=r=>new RegExp('^[ \\t]*(?:\\d+(?:\\.\\d+)*\\.?\\s+)?(?:[^\\n]{0,40}\\s)?(?:A-?PAPI|PAPI|Anflug(?:richtung)?|Landerichtung|RWY|SLB)\\s*'+r+'\\b','gm');
+  // Überschriften: nummeriert („1.2.1. APAPI 25“, „3.2 Standortberechnung der A-PAPI 24“) oder kurze Zeile („Flugplatz Worms Anflug 06“)
+  const strong=r=>new RegExp('^(?:[ \\t]*\\d+(?:\\.\\d+)*\\.?\\s+[^\\n]{0,40}?|[^\\n]{0,45}?)(?:A-?PAPI|PAPI|Anflug(?:richtung)?|Landerichtung|RWY|SLB)\\s*'+r+'\\b(?=[^\\n]{0,25}$)','gm');
   const weak=r=>new RegExp('(?:A-?PAPI|PAPI|Anflug|Landeschwelle|THR|RWY)\\s*'+r+'\\b','g');
   const collect=mk=>{ const st=[]; all.forEach(r=>{ let m; const re=mk(r); while((m=re.exec(text))) st.push({i:m.index,r}); }); return st.sort((a,b)=>a.i-b.i); };
   let starts=collect(strong); if(new Set(starts.map(s=>s.r)).size<2) starts=collect(weak);
@@ -936,7 +952,7 @@ function segment(text,rwy,all){ if(!rwy||all.length<2) return {seg:text,gen:text
   let seg=''; for(let k=0;k<starts.length;k++){ const s=starts[k]; if(s.r!==rwy) continue; const end=(starts.slice(k+1).find(x=>x.r!==rwy)||{i:text.length}).i; seg+=text.slice(s.i,end)+'\n'; k=starts.findIndex((x,j)=>j>k&&x.r!==rwy)-1; if(k<-1) break; }
   const gen=starts.length?text.slice(0,starts[0].i):text; return {seg:seg||text,gen}; }
 function parseText(text,rwy,all){
-  text=text.replace(/\/\d{1,2}\//g,' ');
+  text=text.replace(/\/\d{1,2}\//g,' ').replace(/[ƟΘ]/g,'θ');
   const {seg,gen}=segment(text,rwy,all), rows=[], seen=new Set();
   const snip=(src,i,len)=>src.slice(Math.max(0,i-30),i+len+30).replace(/\s+/g,' ');
   const add=(key,label,val,conf,src,m,disp)=>{ if(val==null||val===''||seen.has(key)) return; seen.add(key); rows.push({key,label,val,disp:disp??val,conf,src:m?snip(src,m.index,m[0].length):'',on:conf!=='x'}); };
@@ -947,11 +963,13 @@ function parseText(text,rwy,all){
   tryRe('project.icao','ICAO-Code',[/\b(E[DT][A-Z]{2})\b/,/\b(L[OS][A-Z]{2})\b/],m=>m[1],'m',[text]);
   if(rwy) add('project.rwy','Landerichtung',rwy,all.length>1?'h':'m',text,null);
   add('project.type','Anlagentyp',/A-?PAPI|APAPI/.test(text)?'APAPI':'PAPI','m',text,null,/A-?PAPI|APAPI/.test(text)?'A-PAPI':'PAPI');
-  tryRe('project.theta','Anflugwinkel θ (°)',[/Anflug(?:gleit)?winkel[^\d\n]{0,25}?(\d[,.]\d{1,2})\s*(?:°|Grad|Angabe in °|\n|$)/i,/Anflug(?:gleit)?winkel\s+(?:Q\s*=\s*)?(\d[.,]\d+)/i,/Anflug\s+(\d[,.]\d)\s*Grad/i,/(\d[,.]\d{1,2})\s*°\s*\(\s*\d°\s*\d+['′]\s*\)/],m=>{const v=num(m[1]);return v>=2&&v<=8?v:null;});
+  if(rwy){ const mm=new RegExp('\\(?(?:Schwelle|THR|RWY|Anflug)\\s*'+rwy+'\\)?\\s*:\\s*(\\d[,.]\\d{1,2})\\s*°').exec(text); if(mm){ const v=num(mm[1]); if(v>=2&&v<=8) add('project.theta','Anflugwinkel θ (°)',v,'h',text,mm); } }
+  tryRe('project.theta','Anflugwinkel θ (°)',[/(?:Gleitweg|Gleitwinkel)\s*θ?\s*(\d[,.]\d{1,2})\s*°/i,/Anflug(?:gleit)?winkel[^\d\n]{0,25}?(\d[,.]\d{1,2})\s*(?:°|Grad|Angabe in °|\n|$)/i,/Anflug(?:gleit)?winkel\s+(?:Q\s*=\s*)?(\d[.,]\d+)/i,/Anflug\s+(\d[,.]\d)\s*Grad/i,/(\d[,.]\d{1,2})\s*°\s*\(\s*\d°\s*\d+['′]\s*\)/],m=>{const v=num(m[1]);return v>=2&&v<=8?v:null;});
+  if(rwy){ const mm=new RegExp('(?:Höhe\\s+(?:der\\s+)?Schwelle|Schwellenhöhe|THR)\\s*'+rwy+'\\s*[=:]\\s*(\\d{2,4}[,.]\\d{1,3})').exec(text); if(mm) add('site.thrElev','Schwellenhöhe (m ü. NN)',num(mm[1]),'h',text,mm); }
   tryRe('site.thrElev','Schwellenhöhe (m ü. NN)',[/(?:Landeschwelle|Schwelle|THR)[^\n]{0,60}?H\s*(?:ca\.?)?\s*=?\s*(\d{2,4}[,.]\d{1,3})\s*m\s*(?:ü\.?\s*)?N[HN]/i,/H\s*ca\.?\s*(\d{2,4}[,.]\d{1,3})\s*m\s*N[HN]/i,/(?:Schwellenhöhe|THR-Höhe|Höhe der Schwelle)[^\d]{0,20}(\d{2,4}[,.]\d{1,3})/i],m=>num(m[1]),'m',all.length>1?[seg]:[seg,gen,text]);
   tryRe('site.code','Codezahl',[/Codezahl\s*(\d)/i,/Code\s*(?:number|Nr\.?)\s*(\d)/i],m=>m[1],'h',[text]);
-  tryRe('site.ewh','Augen-Rad-Abstand EWH (m)',[/(?:EWH|Auge-Rad-Abstand|Augen-Rad-Abstand|Rad-Augen-Abstand|Rad-Auge-Abstand|eye.to.wheel)[^\d\n]{0,25}?(\d+[,.]?\d*)\s*m?/i],m=>{const v=num(m[1]);return v>0&&v<15?v:null;},'h',[seg,gen,text]);
-  tryRe('site.wth','Radabstand über THR WTH (m)',[/Sollüberflughöhe Schwelle\s+(?:a\s*=\s*)?(\d+[,.]?\d*)/i,/Desired wheel clearance\s*:?\s*(\d+[,.]?\d*)\s*m/i,/WTH\s+(?:gem\.?\s*)?(\d+[,.]?\d*)\s*m/i,/(?:Desired wheel clearance|wheel clearance|WTH|Wheel-to-tre?shold)[^\d\n]{0,40}?(\d+[,.]?\d*)\s*m/i,/Radabstand[^\d\n]{0,40}?(\d+[,.]?\d*)\s*m/i],m=>{const v=num(m[1]);return v>0&&v<15?v:null;});
+  tryRe('site.ewh','Augen-Rad-Abstand EWH (m)',[/Auge\s*[-–]\s*Rad\s+b\s+(\d+[,.]?\d*)\s*m/i,/Auge\s*[-–]\s*Radabstand[^\n]*?verwendet\D{0,5}(\d+[,.]?\d*)\s*m/i,/(?<!MEHT\s*[-–]\s*)\b(?:EWH|Auge-Rad-Abstand|Augen-Rad-Abstand|Rad-Augen-Abstand|Rad-Auge-Abstand|eye.to.wheel)\b(?!\s*=\s*\d+[,.]?\d*\s*-)[^\d\n]{0,25}?(\d+[,.]?\d*)\s*m?/i],m=>{const v=num(m[1]);return v>0&&v<15?v:null;},'h',[seg,gen,text]);
+  tryRe('site.wth','Radabstand über THR WTH (m)',[/Rad\s*[-–]\s*Schwelle[\s\S]{0,40}?gewählt\s+(\d+[,.]?\d*)\s*m/i,/Schwellenüberflughöhe\s*\(Rad[^)]*\)[^\d\n]{0,30}(\d+[,.]?\d*)\s*m/i,/Sollüberflughöhe Schwelle\s+(?:a\s*=\s*)?(\d+[,.]?\d*)/i,/Desired wheel clearance\s*:?\s*(\d+[,.]?\d*)\s*m/i,/WTH\s+(?:gem\.?\s*)?(\d+[,.]?\d*)\s*m/i,/(?:Desired wheel clearance|wheel clearance|WTH|Wheel-to-tre?shold)[^\d\n]{0,40}?(\d+[,.]?\d*)\s*m/i,/Radabstand[^\d\n]{0,40}?(\d+[,.]?\d*)\s*m/i],m=>{const v=num(m[1]);return v>0&&v<15?v:null;});
   tryRe('site.aircraft','Bemessungsflugzeug',[/Bemessungsflugzeug(?:muster)?\s*:?\s*([A-Z][\w\- ]{1,14}?)(?:\s+u\.\s*ä\.|\s{2,}|\n|,|\.)/],m=>m[1].trim(),'m');
   if(innov){
     const B=/Neigung\s*\(\s*\+\s*\)\s*bzw\.?\s*Anstieg\s*\(\s*-\s*\)[^\n]*?(-?\d+[,.]?\d*)\s*(?:Angabe|\n|$)/i.exec(seg)||/Neigung\s*\(\s*\+\s*\)[^\n]*?(-?\d+[,.]?\d*)/i.exec(text);
@@ -964,20 +982,29 @@ function parseText(text,rwy,all){
       add('site.hLP','Lichtpunkt über Gelände – in Q enthalten',0,'h',seg,null,'0 (in Q enthalten)'); }
   } else {
     tryRe('site.grad','Längsneigung SLB (%)',[/(?:Gradiente|Längsneigung)[^%]{0,160}?(?:A\s*=\s*)?(\d+[,.]\d+)\s*%/i,/(?<!Quer|Gelände|Quer-)Neigung\s+von\s+(\d+[,.]\d+)\s*%/i],m=>{ const s=m[0]; let v=num(m[1]); if(/abfallend|fallend|fällt|Gefälle/i.test(s)) v=-v; return v; },'m',[seg,gen]);
-    tryRe('site.crossfall','Querneigung Achse→Rand (%)',[/Querneigung\s+von\s+(\d+[,.]\d+)\s*%/i,/Querneigung[\s\S]{0,30}?von\s+(\d+[,.]\d+)\s*%/i,/Querneigung[^%\n]{0,40}?(\d+[,.]\d+)\s*%/i],m=>num(m[1]),'m',[seg,gen]);
+    // Richtung der einseitigen Querneigung vs. Aufstellseite: Gerät auf der „hohen“ Seite → negatives Vorzeichen
+    const dirW={nord:'N',süd:'S',sued:'S',ost:'O',west:'W'}, opp={N:'S',S:'N',O:'W',W:'O'};
+    const qDir=(/nach\s+(Nord|Süd|Ost|West)\w*\s+gerichtet\w*\s+Querneigung/i.exec(text)||/Querneigung[^.]{0,40}nach\s+(Nord|Süd|Ost|West)/i.exec(text)||[])[1];
+    const sDir=(/auf\s+der\s+(Nord|Süd|Ost|West)seite/i.exec(seg)||[])[1];
+    const cfSign=(qDir&&sDir&&dirW[qDir.toLowerCase()]===opp[dirW[sDir.toLowerCase()]])?-1:1;
+    tryRe('site.crossfall',cfSign<0?'Querneigung Achse→Rand (%) – Gerät auf der hohen Seite':'Querneigung Achse→Rand (%)',[/Querneigung\s+von\s+(\d+[,.]\d+)\s*%/i,/Querneigung[\s\S]{0,30}?von\s+(\d+[,.]\d+)\s*%/i,/Querneigung[^%\n]{0,40}?(\d+[,.]\d+)\s*%/i],m=>cfSign*num(m[1]),'m',[seg,gen]);
     tryRe('site.rwyWidth','SLB-Breite (m)',[/Breite der Start-\s*und Landebahn[^\d]{0,30}(\d+(?:[,.]\d+)?)\s*m/i,/Breite[^\d\n]{0,40}?(\d{2}(?:[,.]\d+)?)\s*m/i,/SLB-Breite[^\d]{0,10}(\d{2})/i],m=>{const v=num(m[1]);return v>=10&&v<=80?v:null;},'m',[seg,gen,text]);
-    const dh=[...seg.matchAll(/(?:∆|Δ)H\s*=\s*(\d+[,.]\d+)\s*m/g)]; if(dh.length>=2) add('site.terrainDH','Gelände Rand→Gerät ΔH (m)',num(dh[1][1]),'m',seg,dh[1]);
-    if(!seen.has('site.terrainDH')){ const qn=[...seg.matchAll(/(?:Gelände|Geländeneigung|Geländequerneigung)[^%]{0,60}?(\d+[,.]\d+)\s*%/gi)][0]; if(qn){ const e0=+state.site.edgeDist||10; add('site.terrainDH','Gelände Rand→Gerät ΔH (m) – aus %',Math.round(num(qn[1])/100*e0*1000)/1000,'l',seg,qn); } }
+    const dh=[...seg.matchAll(/(?:∆|Δ)H\s*=\s*(\d+(?:[,.]\d+)?)\s*(cm|m)\b/g)]; if(dh.length>=2) add('site.terrainDH','Gelände Rand→Gerät ΔH (m)',num(dh[1][1])/(dh[1][2]==='cm'?100:1),'m',seg,dh[1]);
+    if(!seen.has('site.terrainDH')){ const qn=/(?:Geländeneigung|Geländequerneigung|Geländegefälle)\s+von\s+(\d+[,.]\d+)\s*%/i.exec(seg); if(qn){ const er=rows.find(x=>x.key==='site.edgeDist'); const e0=er?+er.val:(+state.site.edgeDist||10); add('site.terrainDH','Gelände Rand→Gerät ΔH (m) – aus %',Math.round(num(qn[1])/100*e0*1000)/1000,'l',seg,qn); } }
+    const axisRef=/Lichtaus\w*[^.]{0,60}bezogen auf die Achse/i.test(text);
+    tryRe('site.hLP',axisRef?'Lichtaustritt über SLB-Achse (m)':'Lichtpunkt über Gelände (m)',[/Lichtaust\w*höhe\s+L\s+(\d+[,.]\d+)\s*m/i,/Lichtaus\w*[^.]{0,40}bezogen auf die Achse,?\s*von\s*(\d+[,.]\d+)\s*m/i],m=>num(m[1]),'h',[seg,gen,text]);
+    if(axisRef&&seen.has('site.hLP')){ add('site.crossfall','Querneigung (%) – Lichtaustritt auf Achse bezogen',0,'h',text,null,'0 (Lichtaustritt auf Achse bezogen)'); add('site.terrainDH','Gelände ΔH – Lichtaustritt auf Achse bezogen',0,'h',text,null,'0 (Lichtaustritt auf Achse bezogen)'); }
     tryRe('site.hLP','Lichtpunkt über Gelände (m)',[/(?:Optik|Lichtpunkt|Lichtaustritt)[^\d\n]{0,25}?(\d{2})\s*cm/i],m=>num(m[1])/100,'m',[seg,gen,text]);
     tryRe('site.hLP','Lichtpunkt über Gelände (m)',[/(?:Optik|Lichtpunkt)[^\d\n]{0,25}?(0[,.]\d{1,2})\s*m/i],m=>num(m[1]),'m',[seg,gen,text]);
   }
   tryRe('site.edgeDist','Rand SLB → innerste Einheit (m)',[/des inneren (?:Projektors|Feuers|Gerätes)[\s\S]{0,40}?Rand[^\d]{0,50}(\d+(?:[,.]\d+)?)\s*m/i,/(?:Abstand|Entfernung)[^\n]{0,30}(?:SLB-)?Rand[^\d\n]{0,40}(\d{1,2}(?:[,.]\d+)?)\s*m/i],m=>{const v=num(m[1]);return v>=5&&v<=40?v:null;},'m',[gen,seg,text]);
   tryRe('site.spacing','Abstand der Einheiten (m)',[/(?:Projektoren|Einheiten|Feuer)[^\n]{0,30}untereinander\s*(\d+(?:[,.]\d+)?)\s*m/i,/untereinander\s*(\d+(?:[,.]\d+)?)\s*m/i],m=>{const v=num(m[1]);return v>=3&&v<=15?v:null;},'m',[gen,seg,text]);
   // Abstand D (empfohlen / berechnet) – als gewählter Wert und Vergleichswert
+  if(rwy){ const mm=new RegExp('Schwelle\\s+'+rwy+'\\s*:\\s*(\\d{2,3}(?:[,.]\\d+)?)\\s*m\\b').exec(text); if(mm) add('site.Dsel','Abstand D zur Schwelle (m)',num(mm[1]),'h',text,mm); }
   tryRe('site.Dsel','Abstand D zur Schwelle (m)',[/Abstand von\s+(\d+(?:[,.]\d+)?)\s*m\s*zur\s*Landeschwelle/i,/\bD1?\s*=\s*(\d{2,3}[,.]\d+)\s*m?\s*$/m],m=>num(m[1]),'m',[seg]);
   if(!seen.has('site.Dsel')){ const mm=[...seg.matchAll(/\bD1?\s*=[^\n=]*=\s*(\d{2,3}[,.]\d{1,2})\s*m/g)].pop()||[...seg.matchAll(/\bD\s*=\s*(\d{2,3}[,.]\d{1,2})/g)].pop(); if(mm) add('site.Dsel','Abstand D zur Schwelle (m)',num(mm[1]),'m',seg,mm); }
   // Lageplan-Bemaßung „10m“, „6m“, „98m“
-  if(!seen.has('site.Dsel')||!seen.has('site.edgeDist')){ const ms=[...seg.matchAll(/(?:^|\s)(\d{1,3})m(?=\s|$)/g)].map(m=>+m[1]);
+  if(!seen.has('site.Dsel')||!seen.has('site.edgeDist')||!seen.has('site.spacing')){ const ms=[...seg.matchAll(/(?:^|\s)(\d{1,3})m(?=\s|$)/g),...text.matchAll(/^\s*(\d{1,3})\s?m\s*$/gm)].map(m=>+m[1]);
     if(ms.length>=2){ const big=Math.max(...ms); if(big>=40&&big<=400) add('site.Dsel','Abstand D zur Schwelle (m) – aus Bemaßung',big,'l',seg,null);
       const e=ms.find(v=>v===10||v===15); if(e) add('site.edgeDist','Rand SLB → innerste Einheit (m) – aus Bemaßung',e,'l',seg,null);
       const s=ms.find(v=>v===6||v===9); if(s) add('site.spacing','Abstand der Einheiten (m) – aus Bemaßung',s,'l',seg,null); } }
