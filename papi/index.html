@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAPI / A-PAPI Standortberechnung</title>
+<style>
+  :root{--bg:#f2f2f0;--card:#fff;--ink:#212529;--muted:#6c6f73;--line:#e3e3e0;--acc:#e5c000;--acc2:#fff8dc;--y:#fdd913;--yd:#e5c000;--warn:#b45309;--warnbg:#fffbeb;--ok:#15803d;--bad:#b91c1c}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Neo Sans Std","Neo Sans Pro",neo-sans,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+  header{background:#0d1112;color:#fff;border-bottom:4px solid var(--y);padding:12px 24px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  header .brand{display:flex;align-items:center;gap:10px;margin-right:10px}
+  header .brand img.bi{height:40px;width:auto;display:block}
+  header .brand img.bw{height:17px;width:auto;display:block}
+  header .brand .txt{font-weight:700;letter-spacing:.12em;color:var(--y)}
+  header .app-icon{height:40px;width:40px;border-radius:8px;display:block;flex:none}
+  header h1{font-size:17px;margin:0;font-weight:500}
+  header .sub{color:#bdbdbd;font-size:12px}
+  nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+  nav button{background:transparent;border:1px solid #444;color:#eee;border-radius:16px;padding:6px 14px;cursor:pointer;font-size:13px;font-family:inherit}
+  nav button:hover{border-color:var(--y);color:var(--y)}
+  nav button.active{background:var(--y);color:#0d1112;border-color:var(--y);font-weight:600}
+  main{padding:16px 20px;max-width:1400px;margin:0 auto}
+  .view{display:none}.view.active{display:block}
+  .card{background:var(--card);border-radius:16px;box-shadow:0 0 15px 5px rgba(0,0,0,.08);padding:16px 18px;margin-bottom:14px}
+  .card h3{margin:0 0 10px;font-size:15px}
+  #project-card{background:#fff8dc;border:1px solid #f3dc8a;position:relative;overflow:hidden}
+  #project-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--y)}
+  #project-card h3{font-size:18px;font-weight:700}
+  #project-card label{color:#5c4a00}
+  #project-card input,#project-card select{border-color:#e8d48f}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .field{display:flex;flex-direction:column;gap:3px;min-width:120px}
+  .field label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+  .field.w2{min-width:220px}.field.w1{min-width:90px;max-width:120px}
+  select,input[type=text],input[type=number],input[type=date]{padding:7px 9px;border:1px solid #cfd0cc;border-radius:8px;font-size:14px;background:#fff;font-family:inherit;width:100%}
+  input.code{text-transform:uppercase;font-weight:700;letter-spacing:.08em}
+  select:focus,input:focus{outline:2px solid var(--y);outline-offset:0;border-color:var(--yd)}
+  .btn{display:inline-block;color:var(--ink);line-height:1.2;padding:7px 14px;border-radius:16px;border:1px solid #cfd0cc;background:#fff;cursor:pointer;font-size:13px;font-family:inherit;text-decoration:none}
+  .btn:hover{border-color:var(--yd);background:#fffbea}
+  .btn.primary{background:var(--y);color:#0d1112;border-color:var(--y);font-weight:600}
+  .btn.primary:hover{background:var(--yd)}
+  .btn.dark{background:#0d1112;color:var(--y);border-color:#0d1112;font-weight:600}
+  .btn.small{padding:4px 10px;font-size:12px}
+  .np-btns{display:flex;gap:10px;flex-wrap:wrap}
+  .np-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:200px;padding:9px 16px;border-radius:14px;border:2px solid #cfd0cc;background:#fff;cursor:pointer;font:inherit;text-align:left}
+  .np-btn b{font-size:17px}.np-btn span{font-size:12px;color:#6c6f73}
+  .np-btn:hover{border-color:var(--yd)}
+  .np-btn.on{background:#0d1112;border-color:#0d1112;color:#fff;box-shadow:0 0 0 3px var(--y)}.np-btn.on span{color:#ddd}
+  .np-btn.on b::before{content:"✓ ";color:var(--y)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:1100px){.grid3{grid-template-columns:1fr}}
+  .sgroup{background:#fafaf8;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .sg-title{font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .sg-n{display:inline-flex;width:20px;height:20px;border-radius:50%;background:#0d1112;color:var(--y);align-items:center;justify-content:center;font-size:11px}
+  .sg-tag{font-weight:500;font-size:11px;color:#6c6f73;background:#ececea;border-radius:8px;padding:1px 7px}
+  .sg-g2{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+  .sg-note{font-size:11.5px;color:#6c6f73;margin-top:6px;line-height:1.35}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:12px}
+  .kpi{background:#fafaf8;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .kpi .l{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .kpi .v{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .kpi .s{font-size:11.5px;color:var(--muted)}
+  .kpi.main{background:#0d1112;color:#fff;border-color:#0d1112}.kpi.main .l,.kpi.main .s{color:#cfcfcf}.kpi.main .v{color:var(--y)}
+  table{border-collapse:collapse;width:100%;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+  th{background:#f6f6f4;font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;color:#3a3d40}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  td input[type=number]{width:110px;padding:4px 6px}
+  .ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}.wrn{color:var(--warn);font-weight:600}
+  .hint{font-size:12px;color:var(--warn);background:var(--warnbg);border:1px solid #fde68a;border-radius:8px;padding:6px 9px;margin-top:8px}
+  .info{font-size:12px;color:#334155;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:6px 9px;margin-top:8px}
+  .checks{list-style:none;padding:0;margin:0;font-size:12.5px}
+  .checks li{padding:4px 0;border-bottom:1px dashed var(--line)}
+  .checks li::before{display:inline-block;width:18px;font-weight:700}
+  .checks li.ok::before{content:"✓";color:var(--ok)}.checks li.bad::before{content:"✗";color:var(--bad)}.checks li.wrn::before{content:"!";color:var(--warn)}
+  .checks li{font-weight:400;color:var(--ink)}
+  .viz{background:#ececea;border-radius:12px;padding:10px;overflow-x:auto}
+  .viz svg{display:block;width:100%;height:auto}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+  .toolbar .grow{flex:1}
+  .note{font-size:12px;color:var(--muted)}
+  .formula{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;background:#fafaf8;border:1px solid var(--line);border-radius:8px;padding:8px 10px;line-height:1.7;overflow-x:auto}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;background:#ececea}
+  .badge.y{background:var(--y);color:#0d1112}.badge.r{background:#fee2e2;color:#991b1b}
+  .sticky-bar{position:sticky;top:0;z-index:30;background:rgba(242,242,240,.96);backdrop-filter:blur(4px);padding:8px 0;margin:0 0 12px}
+  .modal-bg{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;z-index:40;align-items:center;justify-content:center;padding:16px}
+  .modal-bg.open{display:flex}
+  .modal{background:#fff;border-radius:16px;width:min(720px,100%);max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal-head{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#0d1112;color:#fff;border-bottom:4px solid var(--y)}
+  .modal-head h3{margin:0;font-size:16px;flex:1}
+  .modal-head .btn{background:transparent;color:#fff;border-color:#555}
+  .modal-body{padding:14px 16px;overflow:auto}
+  .modal-foot{display:flex;gap:8px;justify-content:flex-end;padding:10px 16px;border-top:1px solid var(--line)}
+  .modal.wide{width:min(1280px,100%)}
+  .imp{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;min-height:0}
+  @media (max-width:900px){.imp{grid-template-columns:1fr}}
+  .imp-prev{background:#ececea;border-radius:12px;padding:8px;max-height:68vh;overflow:auto;text-align:center}
+  .imp-prev canvas{max-width:100%;height:auto;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .imp-tbl td{padding:4px 6px;font-size:12.5px}.imp-tbl input[type=text]{padding:4px 6px;font-size:13px;text-transform:none}
+  .imp-tbl .src{font-size:11px;color:#6c6f73;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .conf{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}.conf.h{background:#16a34a}.conf.m{background:#e5c000}.conf.l{background:#f97316}
+  .save-state{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:14px;background:#fff;border:1px solid var(--line)}
+  .save-state .dot{width:8px;height:8px;border-radius:50%;background:#cfd0cc}
+  .save-state.ok .dot{background:#16a34a}.save-state.busy .dot{background:#e5c000}.save-state.err .dot{background:#dc2626}.save-state.dirty .dot{background:#f97316}
+  .save-state button{border:0;background:none;color:#0d1112;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
+  .files li{display:flex;gap:8px;align-items:center;padding:5px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0d1112;color:#fff;border-left:4px solid var(--y);padding:10px 16px;border-radius:8px;font-size:13px;display:none;z-index:60}
+  .src li{margin-bottom:6px}.src a{color:#0d1112;text-decoration:underline;text-decoration-color:var(--y)}
+  footer.site{background:#0d1112;color:#fff;padding:14px 24px;font-size:13px;display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:24px}
+  footer.site b{color:var(--y);letter-spacing:.08em}
+
+  /* ===== Drucklayout (A3 quer) ===== */
+  #print-area{display:none}
+  .sheet{width:420mm;height:297mm;padding:8mm;background:#fff;color:#000;font-size:9pt;display:grid;grid-template-columns:1fr 118mm;grid-template-rows:auto 1fr auto;gap:4mm;border:0}
+  .sheet .frame{border:.5mm solid #000;grid-column:1/3;grid-row:1/4}
+  .sh-head{grid-column:1/3;display:flex;align-items:center;gap:5mm;background:#0d1112;color:#fff;border-bottom:1.6mm solid #fdd913;padding:3mm 5mm}
+  .sh-head img{height:11mm}.sh-head .t{font-size:15pt;font-weight:700}.sh-head .s{font-size:8.5pt;color:#ccc}
+  .sh-head .code{margin-left:auto;font-size:26pt;font-weight:800;letter-spacing:.08em;color:#fdd913}
+  .sh-main{display:grid;grid-template-rows:1.25fr 1fr;gap:3mm;min-height:0}
+  .sh-box{border:.3mm solid #000;padding:2mm 3mm;min-height:0;overflow:hidden;position:relative}
+  .sh-box h4{margin:0 0 1mm;font-size:9pt;text-transform:uppercase;letter-spacing:.05em;border-bottom:.3mm solid #000;padding-bottom:.8mm}
+  .sh-box svg{width:100%;height:calc(100% - 6mm)}
+  .sh-side{display:flex;flex-direction:column;gap:3mm;min-height:0}
+  .sh-side table{font-size:8pt}.sh-side th,.sh-side td{padding:.8mm 1.5mm;border-bottom:.2mm solid #999}
+  .sh-side th{background:#eee;color:#000;font-size:7.5pt}
+  .tb{grid-column:1/3;display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.2fr;border:.4mm solid #000;font-size:8pt}
+  .tb>div{border-left:.3mm solid #000;padding:1.5mm 2.5mm}.tb>div:first-child{border-left:0}
+  .tb .k{font-size:6.5pt;text-transform:uppercase;color:#555;letter-spacing:.04em}.tb .v{font-size:10pt;font-weight:700;margin-bottom:1mm}
+  .tb .logo{display:flex;align-items:center;gap:2mm;background:#0d1112;color:#fdd913;font-weight:700;letter-spacing:.1em}
+  .tb .logo img{height:9mm}
+  .mp{background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;font-size:9.5pt;padding:14mm 14mm 10mm;position:relative;box-sizing:border-box}
+  .mp.port{width:210mm;min-height:297mm;page:port}.mp.land{width:297mm;min-height:210mm;page:land}
+  .mp .mh{display:flex;justify-content:space-between;align-items:flex-start;gap:8mm;margin-bottom:5mm}
+  .mp .mt1{font-size:16pt;font-weight:700}.mp .mt2{font-size:8.5pt;margin:1mm 0 4mm}.mp .mt3{font-size:12pt;margin-bottom:2mm}
+  .mp .mlogo{display:flex;flex-direction:column;align-items:center;gap:1mm;background:#0d1112;padding:2mm 4mm;border-radius:2mm;margin-top:2mm}.mp .mlogo img{height:12mm}.mp .mlogo img.w{height:4mm}.mp .mlogo b{color:#fdd913;letter-spacing:.12em}
+  .mp .kv td{padding:1mm 4mm 1mm 0}.mp .kv td:first-child{width:45mm}
+  .mp .txt{margin:3mm 0}
+  .mp .meas{display:flex;gap:8mm;align-items:flex-start;margin:3mm 0 4mm}.mp .dev{font-size:9pt;min-width:48mm}
+  .mp .mtb{border-collapse:collapse;flex:1}.mp .mtb th,.mp .mtb td{border:.25mm solid #000;padding:1mm 2.5mm;text-align:center;font-size:9pt;color:#000}.mp .mtb th{background:#eee;font-weight:600;text-transform:none;letter-spacing:0}
+  .mp .sk{border:.25mm solid #999;margin:2mm 0 5mm}.mp .sk svg{width:100%;height:auto;display:block}
+  .mp .sig{width:100%;border-collapse:collapse;margin-top:4mm}.mp .sig th,.mp .sig td{border:.25mm solid #000;padding:2mm;text-align:left;font-size:9pt;color:#000;vertical-align:top;height:7mm}.mp .sig th{background:#fff;text-transform:none;letter-spacing:0;font-size:9pt}
+  .mp .note2{font-size:7.5pt;color:#555}
+  .mp .kv2 td{padding:.8mm 4mm .8mm 0;font-size:9.5pt}.mp .kv2 td:nth-child(odd){font-weight:700}
+  .mp .wt{width:100%;border-collapse:collapse}.mp .wt th,.mp .wt td{border:.25mm solid #000;padding:1.3mm 2mm;font-size:8.8pt;color:#000;vertical-align:middle;text-align:left}.mp .wt th{background:#eee;text-transform:none;letter-spacing:0;font-size:8.8pt}.mp .wt td.c{text-align:center}
+  .mp .sig2{display:flex;justify-content:flex-end;gap:14mm;margin-top:8mm}.mp .sig2 div{border-top:.3mm solid #000;width:70mm;padding-top:1mm;font-size:8.5pt}
+  .mp .pf{position:absolute;bottom:5mm;left:0;right:0;text-align:center;font-size:7.5pt;color:#666}
+  @media screen{.mp{margin:0 auto 16px;box-shadow:0 2px 10px rgba(0,0,0,.15)}}
+  @media print{
+    body{background:#fff}
+    header,nav,main,footer.site,.toast,.modal-bg{display:none!important}
+    #print-area{display:block!important}
+    .sheet{page-break-after:always}
+    .sheet:last-child{page-break-after:auto}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="brand" id="brand" title="Innovence Airport Systems GmbH"><span class="txt">INNOVENCE</span></span>
+  <svg class="app-icon" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#1a1f21"/><circle cx="8" cy="22" r="4.2" fill="#fff"/><circle cx="16" cy="22" r="4.2" fill="#fff"/><circle cx="24" cy="22" r="4.2" fill="#e11d1d"/><circle cx="32" cy="22" r="4.2" fill="#e11d1d"/><rect x="3" y="30" width="34" height="2.5" rx="1" fill="#fdd913"/></svg>
+  <div>
+    <h1>PAPI / A-PAPI Standortberechnung</h1>
+    <div class="sub">ICAO Annex 14 Vol. I (9. Ausg. 2022) · ICAO Doc 9157 Teil 4 (5. Ausg. 2021) · EASA CS-ADR-DSN Kap. M · PAPI-Richtlinie BMVI</div>
+  </div>
+  <nav>
+    <button class="active" data-view="site">Standort</button>
+    <button data-view="legs">Beinlängen</button>
+    <button data-view="layout">Lageplan &amp; Druck</button>
+    <button data-view="maint">Wartung</button>
+    <button data-view="norms">Parameter / Normen</button>
+    <button data-view="projects">Projekte</button>
+  </nav>
+</header>
+
+<main>
+  <div class="sticky-bar toolbar">
+    <button class="btn" id="btn-new">Neues Projekt</button>
+    <button class="btn" id="btn-open-local">Projektdatei öffnen …</button>
+    <input type="file" id="file-in" accept=".json,application/json" hidden>
+    <button class="btn dark" id="btn-import">Plan / PDF einlesen …</button>
+    <input type="file" id="imp-in" accept=".pdf,.xls,.xlsx,application/pdf" multiple hidden>
+    <span class="grow"></span>
+    <span class="save-state" id="save-state"><span class="dot"></span><span id="save-txt">Automatisches Speichern</span></span>
+    <button class="btn" id="btn-legs-go">→ Beinlängen-Berechnung</button>
+    <button class="btn" id="btn-print">Drucken / PDF</button>
+    <button class="btn primary" id="btn-save">Jetzt speichern</button>
+  </div>
+
+  <!-- ================= PROJEKTKOPF ================= -->
+  <div class="card" id="project-card">
+    <h3>Projekt / Anlage</h3>
+    <div class="row" style="margin-bottom:12px">
+      <div class="field w2"><label>Flugplatz *</label><input type="text" data-k="project.airport" placeholder="z. B. Flugplatz Worms"></div>
+      <div class="field w1"><label>ICAO-Code</label><input type="text" class="code" maxlength="4" data-k="project.icao" placeholder="EDFV"></div>
+      <div class="field w1"><label>Landerichtung</label><input type="text" class="code" maxlength="4" data-k="project.rwy" placeholder="06"></div>
+      <div class="field w1"><label>Anflugwinkel θ (°)</label><input type="number" step="0.05" min="2" max="8" data-k="project.theta"></div>
+      <div class="field w1"><label>Seite (in Landerichtung)</label><select data-k="project.side"><option value="L">links</option><option value="R">rechts</option></select></div>
+      <div class="field w1"><label>Schwellenhöhe THR (m ü. NN)</label><input type="number" step="0.01" data-k="site.thrElev"></div>
+    </div>
+    <div class="np-btns" id="type-btns">
+      <button class="np-btn" data-type="PAPI"><b>PAPI</b><span>4 Einheiten · A B C D · Abstand 15 m / 9 m</span></button>
+      <button class="np-btn" data-type="APAPI"><b>A-PAPI</b><span>2 Einheiten · A B · verkürzte Anlage</span></button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="field w2"><label>Referenz / Kunde</label><input type="text" data-k="project.ref"></div>
+      <div class="field"><label>Bauvorhaben</label><input type="text" data-k="project.title"></div>
+      <div class="field w1"><label>Plan-Nr.</label><input type="text" data-k="project.planNo"></div>
+      <div class="field w1"><label>Bearbeiter</label><input type="text" data-k="project.by"></div>
+      <div class="field w1"><label>Datum</label><input type="date" data-k="project.date"></div>
+      <div class="field w1"><label>Planstatus</label><select data-k="project.status"><option>Entwurf</option><option>Vorabzug</option><option>Genehmigungsplanung</option><option>Ausführung</option><option>Bestand</option></select></div>
+    </div>
+  </div>
+
+  <!-- ================= STANDORT ================= -->
+  <section class="view active" id="view-site">
+    <div class="grid3">
+      <div class="card sgroup">
+        <div class="sg-title"><span class="sg-n">1</span>Flugzeug &amp; Überflughöhe <span class="sg-tag">Annex 14 Tab. 5-3</span></div>
+        <div class="sg-g2">
+          <div class="field"><label>Bemessungsflugzeug</label><input type="text" data-k="site.aircraft" placeholder="z. B. PC-12"></div>
+          <div class="field"><label>Augen-Rad-Abstand EWH b (m)</label><input type="number" step="0.1" min="0" data-k="site.ewh"></div>
+          <div class="field"><label>Rad-Schwellen-Abstand WTH a (m)</label><input type="number" step="0.1" min="0" data-k="site.wth"></div>
+          <div class="field"><label>Rechenansatz</label><select data-k="site.method"><option value="icao">ICAO (MEHT = B−2′ / A−2′)</option><option value="innov">Innovence-Protokoll (θ − 0,17°)</option></select></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="wth-desired">WTH gewünscht übernehmen</button><button class="btn small" id="wth-min">WTH Minimum</button><button class="btn small" id="wth-light">Leichtflugzeuge 1,5 m</button></div>
+        <div class="sg-note" id="wth-note"></div>
+      </div>
+      <div class="card sgroup">
+        <div class="sg-title"><span class="sg-n">2</span>Start-/Landebahn &amp; Topografie</div>
+        <div class="sg-g2">
+          <div class="field"><label>Längsneigung SLB (%)</label><input type="number" step="0.01" data-k="site.grad"></div>
+          <div class="field"><label>SLB-Breite (m)</label><input type="number" step="1" min="10" data-k="site.rwyWidth"></div>
+          <div class="field"><label>Querneigung Achse→Rand (%)</label><input type="number" step="0.01" data-k="site.crossfall"></div>
+          <div class="field"><label>Gelände Rand→Gerät ΔH (m)</label><input type="number" step="0.01" data-k="site.terrainDH"></div>
+          <div class="field"><label>Lichtpunkt über Gelände (m)</label><input type="number" step="0.01" min="0" data-k="site.hLP"></div>
+          <div class="field"><label>Codezahl / Betriebsart</label><div class="row" style="gap:6px;flex-wrap:nowrap"><select data-k="site.code" style="width:70px"><option>1</option><option>2</option><option>3</option><option>4</option></select><select data-k="site.ops"><option value="nonins">Sichtanflug</option><option value="npa">Nicht-Präzision</option><option value="prec">Präzision</option></select></div></div>
+        </div>
+        <div class="sg-note">Längsneigung positiv = SLB steigt ab Schwelle in Landerichtung. Querneigung/ΔH positiv = fällt von der Achse zum Gerätestandort.</div>
+      </div>
+      <div class="card sgroup">
+        <div class="sg-title"><span class="sg-n">3</span>Aufstellung</div>
+        <div class="sg-g2">
+          <div class="field"><label>Rand SLB → innerste Einheit (m)</label><input type="number" step="0.5" min="0" data-k="site.edgeDist"></div>
+          <div class="field"><label>Abstand der Einheiten (m)</label><input type="number" step="0.5" min="0" data-k="site.spacing"></div>
+          <div class="field"><label>Rundung Standort (m)</label><select data-k="site.round"><option value="0.1">0,1</option><option value="0.5">0,5</option><option value="1">1,0</option></select></div>
+          <div class="field"><label>Gewählter Abstand D (m)</label><input type="number" step="0.1" data-k="site.Dsel" placeholder="automatisch"></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="lat-norm">Normmaße einsetzen</button></div>
+        <div class="sg-note" id="lat-note"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Ergebnis</h3>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid3" style="grid-template-columns:1.2fr 1fr">
+        <div>
+          <table id="tbl-units"></table>
+        </div>
+        <div><ul class="checks" id="checks"></ul></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Höhenprofil (Schnitt in Anflugrichtung, überhöht)</h3>
+      <div class="viz" id="viz-profile"></div>
+    </div>
+    <div class="card">
+      <h3>Lageplan (unmaßstäblich)</h3>
+      <div class="viz" id="viz-plan"></div>
+    </div>
+    <div class="card" id="files-card" style="display:none">
+      <h3>Eingelesene Pläne &amp; Unterlagen</h3>
+      <ul class="files" id="files-list" style="list-style:none;padding:0;margin:0"></ul>
+      <div class="note" style="margin-top:6px">Die Dateien werden mit dem Projekt in der Bibliothek „PAPI Standort Projekte“ abgelegt.</div>
+    </div>
+    <div class="card">
+      <h3>Rechenweg</h3>
+      <div class="formula" id="formula"></div>
+      <div class="note" style="margin-top:6px">Alle Lichtpunkte einer Anlage liegen in einer horizontalen Ebene. Berechnet wird der Abstand D der Einheiten zur Schwelle, bei dem die untere Grenze des „auf Kurs“-Sektors (MEHT-Winkel) die geforderte Augenhöhe über der Schwelle (MEHT = WTH + EWH) erreicht.</div>
+    </div>
+  </section>
+
+  <!-- ================= BEINLÄNGEN ================= -->
+  <section class="view" id="view-legs">
+    <div class="card">
+      <h3>Beinlängen-Berechnung · Hersteller</h3>
+      <div class="np-btns" id="maker-btns"></div>
+      <div id="maker-hint"></div>
+    </div>
+    <div class="grid3" style="grid-template-columns:1fr 1.6fr">
+      <div class="card sgroup">
+        <div class="sg-title"><span class="sg-n">1</span>Bezug &amp; Lichtpunkt</div>
+        <div class="sg-g2">
+          <div class="field"><label>Referenzpunkt (m ü. NN)</label><input type="number" step="0.001" data-k="legs.refElev" placeholder="= THR"></div>
+          <div class="field"><label>Lichtpunkt über Ref. (m)</label><input type="number" step="0.001" data-k="legs.lpRel" placeholder="aus Standort"></div>
+        </div>
+        <div class="info" id="lp-info"></div>
+        <div class="sg-title" style="margin-top:12px"><span class="sg-n">2</span>Gerätemaße <span class="sg-tag" id="maker-tag"></span></div>
+        <div class="sg-g2" id="maker-params"></div>
+        <div class="row" style="margin-top:8px"><button class="btn small" id="maker-reset">Herstellerwerte zurücksetzen</button></div>
+        <div class="sg-note">Rohrlänge = (Lichtpunkt − OK Fundament) − Lichtpunkt über Rohroberkante − Fuß/Bruchkupplung/Gewinde + Einstecktiefe − Ausgleichsplatte.</div>
+      </div>
+      <div class="card">
+        <h3>Standorte · Nivellement &amp; Rohrlängen</h3>
+        <table id="tbl-legs"></table>
+        <div class="note" style="margin-top:6px">OK Fundament als Höhe über dem Referenzpunkt (m) eingeben – z. B. aus dem Nivellement mit Bezug Schwelle bzw. Bahnmitte. Vorne/hinten: Einfluss des Einstellwinkels bei Gerätelänge L.</div>
+        <div class="viz" id="viz-legs" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= LAGEPLAN & DRUCK ================= -->
+  <section class="view" id="view-layout">
+    <div class="card">
+      <div class="toolbar" style="margin:0 0 8px"><b>Druckvorschau Aufstellungsplan (A3 quer)</b><span class="grow"></span><button class="btn primary" id="btn-print2">Drucken / als PDF speichern</button></div>
+      <div class="note">Im Druckdialog „Als PDF speichern“, Format A3 Querformat und „Hintergrundgrafiken“ wählen. Nach dem Druck wird das Projekt in SharePoint abgelegt.</div>
+      <div style="overflow:auto;background:#ececea;border-radius:12px;padding:12px;margin-top:10px"><div id="sheet-preview" style="transform-origin:0 0"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= WARTUNG ================= -->
+  <section class="view" id="view-maint">
+    <div class="card">
+      <div class="toolbar" style="margin:0 0 10px"><h3 style="margin:0">Wartung · Einstell- und Messprotokoll</h3><span class="grow"></span>
+        <button class="btn" id="m-new">Neue Prüfung</button>
+        <button class="btn" id="m-print">Protokolle drucken / PDF</button>
+        <button class="btn primary" id="m-finish">Prüfung abschließen &amp; speichern</button></div>
+      <div class="row">
+        <div class="field w2"><label>Kunde *</label><input type="text" data-m="customer" style="text-transform:none"></div>
+        <div class="field w2"><label>Standort / Flugplatz</label><input type="text" data-m="site" style="text-transform:none"></div>
+        <div class="field w1"><label>ICAO</label><input type="text" class="code" maxlength="4" data-m="icao"></div>
+        <div class="field w1"><label>Datum</label><input type="date" data-m="date"></div>
+        <div class="field w1"><label>Auftrag</label><select data-m="order"><option>Wartung</option><option>Einstellung / Justage</option><option>Inbetriebnahme / Abnahme</option><option>Störungsbeseitigung</option></select></div>
+        <div class="field w1"><label>Intervall</label><select data-m="interval"><option value="3">3 Monate</option><option value="6">6 Monate</option><option value="12">12 Monate</option><option value="24">24 Monate</option></select></div>
+        <div class="field w1"><label>Nächste Prüfung</label><input type="date" data-m="next"></div>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <div class="field w1"><label>Mitarbeiter Innovence</label><input type="text" data-m="inspector" style="text-transform:none"></div>
+        <div class="field w2"><label>Teilnehmer Flugplatz (eingewiesen)</label><input type="text" data-m="participants" style="text-transform:none"></div>
+        <div class="field w1"><label>Messgerät</label><input type="text" data-m="device" style="text-transform:none"></div>
+        <div class="field w1"><label>S-Nr.</label><input type="text" data-m="serial" style="text-transform:none"></div>
+        <div class="field w1"><label>Gerät von</label><select data-m="owner"><option>Gerät Innovence</option><option>Kundengerät</option></select></div>
+        <div class="field w1"><label>Kalibriert am</label><input type="date" data-m="calib"></div>
+        <div class="field w1"><label>Toleranz (′)</label><input type="number" step="0.5" min="0" data-m="tol"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="np-btns" id="m-sys-tabs" style="gap:6px;margin-bottom:10px"></div>
+      <div class="row" id="m-sys-fields"></div>
+    </div>
+    <div class="card">
+      <h3>Geräteeinstellwinkel · Soll / Ist / Neu</h3>
+      <table id="m-meas"></table>
+      <div class="note" style="margin-top:6px">Winkel als 3°38′ oder 3,63 eingeben. Soll = θ ± Normabstand. „Neu“ = nach Justage eingestellter Wert. ΔQG = Höhendifferenz Lichtpunkt/Quergefälle. „Vorher“ = letzte gespeicherte Prüfung dieser Landerichtung.</div>
+    </div>
+    <div class="card">
+      <h3>Wartungsprotokoll · durchgeführte Arbeiten</h3>
+      <table id="m-check"></table>
+      <div class="field" style="margin-top:10px"><label>Hinweis (erscheint im Einstellprotokoll)</label><input type="text" id="m-hint" style="text-transform:none" placeholder="z. B. Streulinse auf dem Abschlussglas fehlt an Einheit B"></div>
+    </div>
+    <div class="card">
+      <h3>Ergebnis</h3>
+      <div class="row">
+        <div class="field w2"><label>Gesamtergebnis</label><select data-m="result"><option value="">automatisch</option><option>Ohne Mängel</option><option>Ohne Mängel – Winkel nachjustiert</option><option>Mängel festgestellt – Betrieb möglich</option><option>Mängel – Nachjustage erforderlich</option><option>Anlage außer Betrieb</option></select></div>
+        <div class="field" style="flex:1"><label>Festgestellte Mängel / Maßnahmen</label><input type="text" data-m="findings" style="text-transform:none"></div>
+      </div>
+      <div class="kpis" id="m-kpis" style="margin-top:12px"></div>
+    </div>
+    <div class="card">
+      <div class="toolbar" style="margin:0 0 8px"><h3 style="margin:0">Verlauf · <span id="m-hist-cust"></span></h3><span class="grow"></span><button class="btn" id="m-hist-load">Verlauf laden</button></div>
+      <div class="viz" id="m-chart" style="display:none"></div>
+      <table id="m-hist" style="margin-top:10px"><tr><td class="note">„Verlauf laden“ zeigt alle Prüfungen dieses Kunden.</td></tr></table>
+    </div>
+  </section>
+
+  <!-- ================= NORMEN ================= -->
+  <section class="view" id="view-norms">
+    <div class="card"><h3>Einstellwinkel der Einheiten</h3><div id="norm-angles"></div></div>
+    <div class="card"><h3>Radabstand über der Schwelle (WTH)</h3><div id="norm-wth"></div></div>
+    <div class="card"><h3>Hindernisschutzfläche (OPS) für PAPI / A-PAPI</h3><div id="norm-ops"></div></div>
+    <div class="card"><h3>Aufstellmaße</h3><div id="norm-lat"></div></div>
+    <div class="card src"><h3>Quellen</h3>
+      <ul>
+        <li>ICAO Annex 14, Volume I – Aerodrome Design and Operations, 9th Edition (July 2022), Kap. 5.3.5 „Visual approach slope indicator systems“, Tab. 5-3 (Wheel clearance over threshold), Tab. 5-4 (OPS), Fig. 5-19/5-20.</li>
+        <li>ICAO Doc 9157 Aerodrome Design Manual, Part 4 – Visual Aids, 5th Edition (2021), Kap. 8 (Siting PAPI, Harmonisierung ILS).</li>
+        <li>EASA CS-ADR-DSN (aktuelle Ausgabe), CS ADR-DSN.M.645 (PAPI/APAPI), M.650 (Approach slope and elevation setting of light units), M.655 (Obstacle protection surface).</li>
+        <li>BMVI: Richtlinie für die Gleitwegbefeuerung auf Flughäfen (PAPI-Anlagen-Richtlinien) vom 24.06.1993.</li>
+        <li>Innovence-Vorlagen: „PAPI-Berechnung ohne ILS“ (Worms, Meinerzhagen), „Berechnung der Rohrlänge der Gerätebeine“ (PWF52), PROJECT:airport Standortberechnung APAPI Meinerzhagen (16.04.2026).</li>
+      </ul>
+      <div class="hint">Normwerte (Tabellen oben) sind hinterlegt nach Annex 14 Ausg. 9 / CS-ADR-DSN – vor Genehmigungsplanung stets mit der gültigen Ausgabe und den Vorgaben der Luftfahrtbehörde abgleichen. Herstellermaße der Beinlängen-Berechnung sind Vorgabewerte und vor der Ausführung mit dem Datenblatt des Geräts zu prüfen.</div>
+    </div>
+  </section>
+
+  <!-- ================= PROJEKTE ================= -->
+  <section class="view" id="view-projects">
+    <div class="card">
+      <div class="toolbar" style="margin:0 0 8px"><h3 style="margin:0">Gespeicherte Projekte</h3><span class="grow"></span>
+        <button class="btn primary" id="btn-list">Liste laden</button></div>
+      <table id="tbl-projects"><tr><td class="note">„Liste laden“ – Anmeldung mit dem Microsoft-Konto (einmalig).</td></tr></table>
+    </div>
+  </section>
+</main>
+
+<div id="print-area"></div>
+
+<div class="modal-bg" id="save-modal"><div class="modal">
+  <div class="modal-head"><h3>Projekt speichern</h3><button class="btn small" id="save-close">Schließen</button></div>
+  <div class="modal-body" id="save-body"></div>
+  <div class="modal-foot"><button class="btn" id="save-dl">Projektdatei herunterladen</button><button class="btn primary" id="save-go">In SharePoint speichern</button></div>
+</div></div>
+<div class="modal-bg" id="imp-modal"><div class="modal wide">
+  <div class="modal-head"><h3 id="imp-title">Plan / PDF einlesen</h3><button class="btn small" id="imp-close">Abbrechen</button></div>
+  <div class="modal-body"><div class="imp">
+    <div><div class="row" style="margin-bottom:8px;align-items:center"><span class="note" id="imp-file"></span><span class="grow" style="flex:1"></span>
+      <button class="btn small" id="imp-prev-p">◀</button><span class="note" id="imp-page"></span><button class="btn small" id="imp-next-p">▶</button></div>
+      <div class="imp-prev" id="imp-canvas-wrap"><canvas id="imp-canvas"></canvas></div></div>
+    <div><div class="row" id="imp-rwy-row" style="margin-bottom:8px"></div>
+      <div id="imp-msg"></div>
+      <table class="imp-tbl" id="imp-tbl"></table></div>
+  </div></div>
+  <div class="modal-foot"><span class="note" style="margin-right:auto">Werte prüfen – nur angehakte Felder werden übernommen. Die Datei wird mit dem Projekt in SharePoint abgelegt.</span><button class="btn" id="imp-skip">Nur Datei anhängen</button><button class="btn primary" id="imp-apply">Übernehmen</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+<footer class="site"><b>INNOVENCE</b><span>Innovence Airport Systems GmbH</span><span style="color:#bdbdbd">PAPI Standortberechnung · ICAO Annex 14 / EASA CS-ADR-DSN</span></footer>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const RAD=Math.PI/180, tan=d=>Math.tan(d*RAD);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f=(v,d=2)=>(v==null||!isFinite(v))?'–':Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dms=deg=>{ if(!isFinite(deg)) return '–'; const s=deg<0?'−':''; deg=Math.abs(deg); let d=Math.floor(deg), m=Math.round((deg-d)*60); if(m===60){d++;m=0;} return `${s}${d}°${String(m).padStart(2,'0')}′`; };
+let logo={icon:'',word:''};
+
+/* ================= Normdaten ================= */
+// ICAO Annex 14 Vol I Tab. 5-3 / CS ADR-DSN.M.650: Radabstand über der Schwelle
+const WTH_TABLE=[
+  {from:0, to:3,  desired:6, min:3, label:'bis unter 3 m'},
+  {from:3, to:5,  desired:9, min:4, label:'3 m bis unter 5 m'},
+  {from:5, to:8,  desired:9, min:5, label:'5 m bis unter 8 m'},
+  {from:8, to:14, desired:9, min:6, label:'8 m bis unter 14 m'}];
+// ICAO Annex 14 Tab. 5-4 / CS ADR-DSN.M.655: Abmessungen OPS [Länge Innenrand, Abstand von THR, Divergenz je Seite, Gesamtlänge]
+const OPS_TABLE={
+  nonins:{1:[60,30,10,7500],2:[80,60,10,7500],3:[150,60,10,15000],4:[150,60,10,15000]},
+  npa:   {1:[150,60,15,7500],2:[150,60,15,7500],3:[300,60,15,15000],4:[300,60,15,15000]},
+  prec:  {1:[150,60,15,7500],2:[150,60,15,7500],3:[300,60,15,15000],4:[300,60,15,15000]}};
+const OPS_NAMES={nonins:'Sichtanflug',npa:'Nicht-Präzisionsanflug',prec:'Präzisionsanflug'};
+// Einstellwinkel relativ zu θ in Bogenminuten; Reihenfolge von der SLB nach außen
+const UNITS={PAPI:[['D',30],['C',10],['B',-10],['A',-30]], APAPI:[['B',15],['A',-15]]};
+const LAT={PAPI:{edge:15,spacing:9,tolE:1,tolS:1}, APAPI:{edge:15,spacing:9,tolE:1,tolS:1}, APAPI12:{edge:10,spacing:6,tolE:1,tolS:1}};
+
+/* Hersteller – Gerätemaße (Vorgabewerte, editierbar) */
+const MAKERS={
+  honeywell:{name:'Honeywell',sub:'PAPI PWF52 · Innovence-Vorlage',verified:true,
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.02, len:0.80, tubeMin:0.05, tubeMax:1.00}},
+  ocem:{name:'OCEM',sub:'PAPI-Einheit OCEM Airfield',verified:false,
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.90, tubeMin:0.05, tubeMax:1.00}},
+  s4ga:{name:'Airsafe S4GA',sub:'Solar-/Netz-PAPI S4GA',verified:false,
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.70, tubeMin:0.05, tubeMax:1.00}}};
+const MAKER_FIELDS=[['lpTop','Lichtpunkt über Rohroberkante (m)'],['foot','Fuß + Bruchkupplung + Gewinde (m)'],['insert','Einstecktiefe Rohr (m)'],['plate','Ausgleichs-/PAPI-Platte (m)'],['len','Gerätelänge vorne–hinten L (m)'],['tubeMin','Rohrlänge min. (m)'],['tubeMax','Rohrlänge max. (m)']];
+
+/* ================= Zustand ================= */
+const today=()=>new Date().toISOString().slice(0,10);
+function newState(){ return {v:1,
+  project:{airport:'',icao:'',rwy:'',theta:3.0,type:'PAPI',side:'L',ref:'',title:'',planNo:'',by:'',date:today(),status:'Entwurf'},
+  site:{aircraft:'',ewh:2.0,wth:6.0,method:'icao',grad:0,rwyWidth:30,crossfall:0,terrainDH:0,hLP:0.40,code:'3',ops:'nonins',edgeDist:15,spacing:9,round:'0.5',Dsel:null,thrElev:null},
+  legs:{maker:'honeywell',params:JSON.parse(JSON.stringify(MAKERS.honeywell.p)),refElev:null,lpRel:null,units:{}}, files:[], maint:null }; }
+let state=newState(), openedName=null;
+const get=k=>k.split('.').reduce((o,x)=>o?.[x],state);
+const set=(k,v)=>{const p=k.split('.'),l=p.pop();p.reduce((o,x)=>o[x],state)[l]=v;};
+
+/* ================= Berechnung ================= */
+function wthRow(ewh){ return WTH_TABLE.find(r=>ewh>=r.from&&ewh<r.to)||WTH_TABLE[WTH_TABLE.length-1]; }
+function latNorm(){ const p=state.project,s=state.site; return p.type==='PAPI'?LAT.PAPI:((+s.code<=2)?LAT.APAPI12:LAT.APAPI); }
+function calc(){
+  const p=state.project,s=state.site, th=+p.theta||3, units=UNITS[p.type];
+  const settings=units.map(([n,m])=>({n,deg:th+m/60,min:m}));
+  const lowest=Math.min(...settings.map(x=>x.deg));
+  let phi, phiTxt;
+  if(s.method==='innov'){ phi=th-0.17; phiTxt='θ − 0,17° (Innovence-Protokoll)'; }
+  else if(p.type==='PAPI'){ phi=th-12/60; phiTxt='Winkel B − 2′ = θ − 0°12′'; }
+  else { phi=th-17/60; phiTxt='Winkel A − 2′ = θ − 0°17′'; }
+  const meht=(+s.wth||0)+(+s.ewh||0);
+  const g=(+s.grad||0)/100;
+  const dhCross=(+s.crossfall||0)/100*(+s.rwyWidth||0)/2;
+  const c=dhCross+(+s.terrainDH||0)-(+s.hLP||0);      // Lichtpunkt liegt um −c unter der Schwellenhöhe (ohne Längsneigung)
+  const Dexact=(meht+c)/(tan(phi)+g);
+  const r=+s.round||0.5, Dround=Math.round(Dexact/r)*r;
+  const D=(s.Dsel!=null&&s.Dsel!==''&&isFinite(+s.Dsel))?+s.Dsel:Dround;
+  const zL=g*D-c;                                       // Lichtpunkt rel. THR
+  const mehtAct=D*tan(phi)+zL, wthAct=mehtAct-(+s.ewh||0);
+  const eyeOnSlope=D*tan(th)+zL;                        // Augenhöhe über THR auf Sollgleitweg
+  const lat=[]; const e=+s.edgeDist||0, sp=+s.spacing||0, half=(+s.rwyWidth||0)/2;
+  settings.forEach((u,i)=>lat.push(Object.assign({},u,{edge:e+i*sp, axis:half+e+i*sp})));
+  const ops=OPS_TABLE[s.ops][s.code]; const opsSlope=lowest-(p.type==='PAPI'?0.57:0.9);
+  const wr=wthRow(+s.ewh||0);
+  const lpElev=(s.thrElev!=null&&s.thrElev!=='')?(+s.thrElev+zL):null;
+  return {th,settings,lat,phi,phiTxt,meht,g,dhCross,c,Dexact,Dround,D,zL,mehtAct,wthAct,eyeOnSlope,ops,opsSlope,lowest,wr,lpElev,half};
+}
+function checks(R){
+  const p=state.project,s=state.site,L=latNorm(),out=[];
+  const w=R.wr;
+  out.push(R.wthAct>=w.desired-0.05?['ok',`Radabstand über THR ${f(R.wthAct)} m ≥ gewünscht ${w.desired} m (EWH ${w.label})`]:
+           R.wthAct>=w.min?['wrn',`Radabstand über THR ${f(R.wthAct)} m – unter gewünscht ${w.desired} m, über Minimum ${w.min} m`]:
+           ['bad',`Radabstand über THR ${f(R.wthAct)} m < Minimum ${w.min} m (Annex 14 Tab. 5-3)`]);
+  if(+s.wth<w.min) out.push(['wrn',`Eingesetzte WTH ${f(+s.wth,1)} m unter Tabellen-Minimum ${w.min} m – nur zulässig bei SLB überwiegend für Leichtflugzeuge ohne Strahlantrieb (≥ 1,5 m).`]);
+  const de=Math.abs((+s.edgeDist)-L.edge), ds=Math.abs((+s.spacing)-L.spacing);
+  out.push(de<=L.tolE?['ok',`Abstand SLB-Rand → innerste Einheit ${f(+s.edgeDist,1)} m (Soll ${L.edge} m ± ${L.tolE} m)`]:['wrn',`Abstand SLB-Rand ${f(+s.edgeDist,1)} m weicht von ${L.edge} m ± ${L.tolE} m ab`]);
+  out.push(ds<=L.tolS?['ok',`Abstand der Einheiten ${f(+s.spacing,1)} m (Soll ${L.spacing} m ± ${L.tolS} m)`]:['wrn',`Abstand der Einheiten ${f(+s.spacing,1)} m weicht von ${L.spacing} m ± ${L.tolS} m ab`]);
+  const hl=+s.hLP; out.push(hl<=0.70?['ok',`Lichtpunkthöhe ${f(hl)} m über Gelände (BMVI-Richtlinie: möglichst niedrig, ≤ 0,70 m)`]:['wrn',`Lichtpunkthöhe ${f(hl)} m > 0,70 m (BMVI-Richtlinie) – Freiheit von Hindernisfreiflächen prüfen`]);
+  const th=R.th; out.push(th>=2.5&&th<=4.5?['ok',`Anflugwinkel ${f(th,2)}° (${dms(th)})`]:['wrn',`Anflugwinkel ${f(th,2)}° außerhalb des üblichen Bereichs 2,5°–4,5° – Sonderfall, Abstimmung mit Behörde`]);
+  if(Math.abs(R.D-R.Dexact)>1.0) out.push(['wrn',`Gewählter Abstand D = ${f(R.D,1)} m weicht um ${f(R.D-R.Dexact,1)} m vom Rechenwert ab`]);
+  out.push(['ok',`OPS-Neigung ${f(R.opsSlope,2)}° (${p.type==='PAPI'?'A − 0,57°':'A − 0,9°'}) – Hindernisfreiheit bis ${f(R.ops[3],0)} m prüfen`]);
+  if(s.Dref&&isFinite(+s.Dref.v)){ const dd=R.Dexact-(+s.Dref.v); out.push([Math.abs(dd)<=1?'ok':'wrn',`Vergleich mit eingelesener Unterlage (${s.Dref.src}): D = ${f(+s.Dref.v,2)} m · Rechenwert ${f(R.Dexact,2)} m · Differenz ${dd>=0?'+':'−'}${f(Math.abs(dd),2)} m`]); }
+  if(R.D<R.ops[1]) out.push(['bad',`Standort D = ${f(R.D,1)} m liegt vor dem Innenrand der OPS (${R.ops[1]} m)`]);
+  return out;
+}
+
+/* ================= Grafiken ================= */
+function svgProfile(R,W=1000,H=330,mono=false){
+  const s=state.site,p=state.project, D=R.D;
+  const xMin=-0.35*D, xMax=1.25*D, sx=(W-80)/(xMax-xMin);
+  const zMax=Math.max(R.meht*1.6, R.eyeOnSlope*1.4, 4), zMin=Math.min(-1.5,R.zL-1,R.g*xMax-1.2);
+  const sz=(H-70)/(zMax-zMin);
+  const X=x=>40+(x-xMin)*sx, Y=z=>H-40-(z-zMin)*sz;
+  const ink=mono?'#000':'#0d1112', yel=mono?'#000':'#e5c000', red='#d11';
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="12">`;
+  o+=`<defs><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker></defs>`;
+  if(!mono) o+=`<rect x="0" y="0" width="${W}" height="${H}" fill="#fafaf8" rx="8"/>`;
+  // Gelände / SLB
+  o+=`<path d="M${X(xMin)} ${Y(0)} L${X(0)} ${Y(0)} L${X(xMax)} ${Y(R.g*xMax)} L${X(xMax)} ${H-8} L${X(xMin)} ${H-8}Z" fill="${mono?'#eee':'#d6d3c8'}"/>`;
+  o+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(xMax)}" y2="${Y(R.g*xMax)}" stroke="#333" stroke-width="5"/>`;
+  o+=`<text x="${X(0.55*D)}" y="${Y(R.g*0.55*D)+22}" fill="#333" font-size="11">SLB · Längsneigung ${f(+s.grad,2)} %</text>`;
+  // Schwelle
+  o+=`<line x1="${X(0)}" y1="${Y(0)}" x2="${X(0)}" y2="${Y(zMax)+8}" stroke="${ink}" stroke-dasharray="4 4"/><text x="${X(0)+4}" y="${Y(zMax)+20}" font-weight="700">THR ${esc(p.rwy||'')}</text>`;
+  // Lichtpunkt
+  const lx=X(D), ly=Y(R.zL);
+  // Sektoren
+  const x0=xMin;
+  const lineAt=(ang,col,dash,lab,w=1.6,dy=-5)=>{ const z0=R.zL+(D-x0)*tan(ang); return `<line x1="${lx}" y1="${ly}" x2="${X(x0)}" y2="${Y(z0)}" stroke="${col}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''}/><text x="${X(x0)+4}" y="${Y(z0)+dy}" fill="${col}" font-size="11" font-weight="600">${lab}</text>`; };
+  o+=lineAt(R.th,ink,'','θ = '+dms(R.th)+' Sollgleitweg',2.2);
+  o+=lineAt(R.phi,red,'7 4','MEHT-Winkel '+dms(R.phi),1.6,15);
+  o+=lineAt(R.opsSlope,mono?'#666':'#7c3aed','2 4','OPS '+dms(R.opsSlope),1.6,15);
+  // MEHT-Bemaßung an der Schwelle
+  const mz=R.mehtAct;
+  o+=`<line x1="${X(0)-26}" y1="${Y(0)}" x2="${X(0)-26}" y2="${Y(mz)}" stroke="${ink}" marker-start="url(#ar)" marker-end="url(#ar)"/>`;
+  o+=`<text x="${X(0)-32}" y="${(Y(0)+Y(mz))/2}" text-anchor="end" font-weight="700">MEHT ${f(mz)} m</text>`;
+  // Flugzeug: Rad + Auge
+  const wz=mz-(+s.ewh||0);
+  o+=`<circle cx="${X(0)}" cy="${Y(wz)}" r="5" fill="#fff" stroke="${ink}" stroke-width="2"/><line x1="${X(0)}" y1="${Y(wz)}" x2="${X(0)}" y2="${Y(mz)}" stroke="${ink}" stroke-width="2"/><circle cx="${X(0)}" cy="${Y(mz)}" r="4" fill="${yel}" stroke="${ink}"/>`;
+  o+=`<text x="${X(0)+10}" y="${Y(wz)+4}" font-size="11">Rad · WTH ${f(R.wthAct)} m</text><text x="${X(0)+10}" y="${Y(mz)-6}" font-size="11">Auge (EWH ${f(+s.ewh,1)} m)</text>`;
+  // Gerät
+  o+=`<rect x="${lx-9}" y="${ly-6}" width="18" height="10" rx="2" fill="${yel}" stroke="${ink}"/><line x1="${lx}" y1="${ly+4}" x2="${lx}" y2="${Y(R.zL-(+s.hLP||0))}" stroke="${ink}" stroke-width="2"/>`;
+  o+=`<text x="${lx+12}" y="${ly-8}" font-weight="700">${p.type==='PAPI'?'PAPI':'A-PAPI'} · LP ${R.lpElev!=null?f(R.lpElev,2)+' m ü. NN':(R.zL>=0?'+':'')+f(R.zL)+' m rel. THR'}</text>`;
+  // D-Bemaßung
+  const yd=H-18;
+  o+=`<line x1="${X(0)}" y1="${yd}" x2="${lx}" y2="${yd}" stroke="${ink}" marker-start="url(#ar)" marker-end="url(#ar)"/><text x="${(X(0)+lx)/2}" y="${yd-5}" text-anchor="middle" font-weight="700" font-size="13">D = ${f(D,2)} m</text>`;
+  o+=`<text x="${W-10}" y="16" text-anchor="end" fill="#6c6f73" font-size="10">Höhen ${f(sz/sx,0)}-fach überhöht · Anflug von links</text>`;
+  return o+'</svg>';
+}
+function svgPlan(R,W=1000,H=440,mono=false){
+  const s=state.site,p=state.project, D=R.D, half=R.half;
+  const outer=half+R.lat[R.lat.length-1].edge+8;
+  const xMin=-Math.max(R.ops[1]+40,0.35*D), xMax=D+Math.max(60,0.35*D);
+  const yExt=Math.max(outer*1.15, R.ops[0]/2+15);
+  const sc=Math.min((W-60)/(xMax-xMin),(H-60)/(2*yExt));
+  const cx=30+(-xMin)*sc, cy=H/2;
+  const X=x=>cx+x*sc, Y=y=>cy-y*sc;                 // y>0 = links in Landerichtung (oben)
+  const sideSign=p.side==='L'?1:-1;
+  const ink=mono?'#000':'#0d1112', yel=mono?'#ccc':'#fdd913';
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="12">`;
+  o+=`<defs><marker id="ap" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${ink}"/></marker></defs>`;
+  if(!mono) o+=`<rect width="${W}" height="${H}" fill="#e7efe1" rx="8"/>`;
+  // OPS
+  const [Lin,dist,div,len]=R.ops, x1=-dist, x2=xMin, wi=Lin/2, wo=wi+(dist-(-x2)>0?0:((-x2)-dist)*div/100);
+  o+=`<path d="M${X(x1)} ${Y(wi)} L${X(x2)} ${Y(wo)} L${X(x2)} ${Y(-wo)} L${X(x1)} ${Y(-wi)}Z" fill="${mono?'none':'rgba(124,58,237,.10)'}" stroke="${mono?'#555':'#7c3aed'}" stroke-dasharray="6 4"/>`;
+  o+=`<text x="${X(x2)+6}" y="${Y(wo)-8}" fill="${mono?'#333':'#6d28d9'}" font-size="11" font-weight="600">OPS (${OPS_NAMES[s.ops]}, Code ${s.code}): Innenrand ${Lin} m · ${dist} m vor THR · Divergenz ${div} % · Länge ${f(len,0)} m · Neigung ${dms(R.opsSlope)}</text>`;
+  // SLB
+  o+=`<rect x="${X(0)}" y="${Y(half)}" width="${X(xMax)-X(0)}" height="${2*half*sc}" fill="${mono?'#ddd':'#5b5f63'}"/>`;
+  o+=`<line x1="${X(xMin)}" y1="${cy}" x2="${X(0)}" y2="${cy}" stroke="${ink}" stroke-dasharray="10 6" stroke-width="1"/>`;
+  o+=`<line x1="${X(0)+30}" y1="${cy}" x2="${X(xMax)}" y2="${cy}" stroke="#fff" stroke-dasharray="18 12" stroke-width="2"/>`;
+  for(let i=0;i<8;i++){ const yy=-half+3+i*(2*half-6)/7; o+=`<rect x="${X(0)+4}" y="${Y(yy)-1.5}" width="${Math.max(10,20*sc)}" height="3" fill="#fff"/>`; }
+  o+=`<line x1="${X(0)}" y1="${Y(half)}" x2="${X(0)}" y2="${Y(-half)}" stroke="#16a34a" stroke-width="4"/>`;
+  o+=`<text x="${X(0)-6}" y="${Y(-half)+16}" text-anchor="end" font-weight="700">THR ${esc(p.rwy||'')}</text>`;
+  o+=`<text x="${X(xMax)-8}" y="${cy-sideSign*half*sc*0.45+5}" text-anchor="end" fill="#fff" font-size="13" font-weight="700">${esc(p.icao||'')} RWY ${esc(p.rwy||'')} →</text>`;
+  o+=`<text x="${X(xMin)+6}" y="${cy-6}" font-size="11">Anflug ⟶</text>`;
+  // Einheiten
+  R.lat.forEach((u,i)=>{ const y=sideSign*(half+u.edge); const xx=X(D), yy=Y(y);
+    o+=`<rect x="${xx-8}" y="${yy-6}" width="16" height="12" rx="2" fill="${yel}" stroke="${ink}"/>`;
+    o+=`<text x="${xx+13}" y="${yy+4}" font-weight="700">${u.n}</text><text x="${xx+28}" y="${yy+4}" font-size="11">${dms(u.deg)}</text>`; });
+  // Bemaßung D
+  const yD=sideSign*(outer+2);
+  o+=`<line x1="${X(0)}" y1="${Y(yD)}" x2="${X(D)}" y2="${Y(yD)}" stroke="${ink}" marker-start="url(#ap)" marker-end="url(#ap)"/>`;
+  o+=`<line x1="${X(0)}" y1="${Y(sideSign*half)}" x2="${X(0)}" y2="${Y(yD)}" stroke="${ink}" stroke-width=".6"/><line x1="${X(D)}" y1="${Y(sideSign*(half+R.lat[R.lat.length-1].edge))}" x2="${X(D)}" y2="${Y(yD)}" stroke="${ink}" stroke-width=".6"/>`;
+  o+=`<text x="${(X(0)+X(D))/2}" y="${Y(yD)-sideSign*0-5}" text-anchor="middle" font-weight="700" font-size="13">D = ${f(D,2)} m</text>`;
+  // Seitenbemaßung
+  const xb=X(D)-24; const y0=sideSign*half, y1=sideSign*(half+R.lat[0].edge);
+  o+=`<line x1="${xb}" y1="${Y(y0)}" x2="${xb}" y2="${Y(y1)}" stroke="${ink}" marker-start="url(#ap)" marker-end="url(#ap)"/><text x="${xb-4}" y="${(Y(y0)+Y(y1))/2+4}" text-anchor="end" font-size="11">${f(R.lat[0].edge,1)} m</text>`;
+  if(R.lat.length>1){ const ya=sideSign*(half+R.lat[0].edge), yb=sideSign*(half+R.lat[1].edge);
+    o+=`<line x1="${xb}" y1="${Y(ya)}" x2="${xb}" y2="${Y(yb)}" stroke="${ink}" marker-start="url(#ap)" marker-end="url(#ap)"/><text x="${xb-4}" y="${(Y(ya)+Y(yb))/2+4}" text-anchor="end" font-size="11">${f(+s.spacing,1)} m</text>`; }
+  o+=`<text x="${X(0)+8}" y="${Y(sideSign*half)-sideSign*6+ (sideSign>0?0:10)}" font-size="10.5">SLB-Breite ${f(+s.rwyWidth,0)} m</text>`;
+  return o+'</svg>';
+}
+function svgLegs(R,rows){
+  const W=900,H=240; let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="12"><rect width="${W}" height="${H}" fill="#fafaf8" rx="8"/>`;
+  if(!rows.length) return o+'</svg>';
+  const vals=rows.flatMap(r=>[r.okf??0,r.lp]); const zmin=Math.min(...vals)-0.3, zmax=Math.max(...vals)+0.25;
+  const sy=(H-60)/(zmax-zmin), Y=z=>H-30-(z-zmin)*sy, n=rows.length, gap=(W-120)/n;
+  o+=`<line x1="40" y1="${Y(rows[0].lp)}" x2="${W-20}" y2="${Y(rows[0].lp)}" stroke="#e5c000" stroke-width="2" stroke-dasharray="8 4"/><text x="${W-22}" y="${Y(rows[0].lp)-6}" text-anchor="end" font-weight="700">Lichtpunktebene ${f(rows[0].lp,3)} m</text>`;
+  rows.forEach((r,i)=>{ const x=80+i*gap+gap/2; if(r.okf==null){ o+=`<text x="${x}" y="${H/2}" text-anchor="middle" fill="#999">${r.n}: OK Fundament fehlt</text>`; return; }
+    o+=`<rect x="${x-40}" y="${Y(r.okf)}" width="80" height="${Math.max(6,Y(zmin)-Y(r.okf))}" fill="#c9c6bb"/>`;
+    const ft=r.okf+r.plate, tb=ft+r.foot, tt=r.lp-r.lpTop;
+    o+=`<rect x="${x-3}" y="${Y(ft+r.foot)}" width="6" height="${Math.max(1,Y(ft)-Y(ft+r.foot))}" fill="#555"/>`;
+    o+=`<rect x="${x-4}" y="${Y(tt)}" width="8" height="${Math.max(1,Y(tb)-Y(tt))}" fill="${r.ok?'#94a3b8':'#ef4444'}"/>`;
+    o+=`<rect x="${x-22}" y="${Y(r.lp)-8}" width="44" height="14" rx="2" fill="#fdd913" stroke="#0d1112"/>`;
+    o+=`<text x="${x}" y="${H-12}" text-anchor="middle" font-weight="700">${r.n} · Rohr ${isFinite(r.tube)?f(r.tube*1000,0)+' mm':'–'}</text>`;
+    o+=`<text x="${x+44}" y="${Y(r.okf)+12}" font-size="10" fill="#555">OKF ${f(r.okf,3)}</text>`; });
+  return o+'</svg>';
+}
+
+/* ================= Beinlängen ================= */
+const has=v=>v!=null&&v!==''&&isFinite(+v);
+function legRef(){ const L=state.legs,s=state.site; return has(L.refElev)?+L.refElev:(has(s.thrElev)?+s.thrElev:null); }
+function legLP(R){ const L=state.legs,s=state.site; if(has(L.lpRel)) return +L.lpRel;
+  const ref=legRef(); return R.zL+((has(s.thrElev)&&ref!=null)?(+s.thrElev-ref):0); }
+function legRows(R){
+  const L=state.legs, P=L.params, lpRel=legLP(R);
+  return R.lat.map(u=>{ const okf=L.units[u.n]?.okf; const has=okf!=null&&okf!=='';
+    const ok_=has?+okf:null; const diff=has?lpRel-ok_:NaN;
+    const tube=diff-P.lpTop-P.foot+P.insert-P.plate;
+    const dLeg=(P.len||0)*tan(u.deg)/2;
+    return {n:u.n,deg:u.deg,okf:ok_,lp:lpRel,diff,tube,front:tube+dLeg,rear:tube-dLeg,ok:has&&tube>=P.tubeMin&&tube<=P.tubeMax,has,
+      lpTop:P.lpTop,foot:P.foot,plate:P.plate}; });
+}
+
+/* ================= Rendern ================= */
+function bindInputs(){
+  $$('[data-k]').forEach(el=>{ const k=el.dataset.k, v=get(k); el.value=(v==null?'':v); });
+  $$('#type-btns .np-btn').forEach(b=>b.classList.toggle('on',b.dataset.type===state.project.type));
+}
+function render(){
+  const R=calc(), p=state.project, s=state.site;
+  $$('#type-btns .np-btn').forEach(b=>b.classList.toggle('on',b.dataset.type===p.type));
+  const w=R.wr; $('#wth-note').innerHTML=`EWH ${f(+s.ewh,1)} m → Kategorie „${w.label}“: WTH gewünscht <b>${w.desired} m</b>, Minimum <b>${w.min} m</b> · MEHT gefordert = WTH + EWH = <b>${f(R.meht,2)} m</b>`;
+  const L=latNorm(); $('#lat-note').innerHTML=`Norm: innerste Einheit ${L.edge} m ± ${L.tolE} m vom SLB-Rand, Abstand ${L.spacing} m ± ${L.tolS} m${p.type==='APAPI'&&+s.code<=2?' (A-PAPI, Codezahl 1/2)':''}.`;
+  $('#kpis').innerHTML=[
+    ['main','Abstand zur Schwelle D',f(R.D,2)+' m',`Rechenwert ${f(R.Dexact,2)} m${(s.Dsel!=null&&s.Dsel!=='')?' · manuell gewählt':' · gerundet auf '+f(+s.round,1)+' m'}`],
+    ['','MEHT erreicht',f(R.mehtAct,2)+' m',`gefordert ${f(R.meht,2)} m · ${R.phiTxt}`],
+    ['','Radabstand über THR',f(R.wthAct,2)+' m',`gewünscht ${w.desired} m · min. ${w.min} m`],
+    ['','Augenhöhe auf Gleitweg θ',f(R.eyeOnSlope,2)+' m','über Schwelle bei θ = '+dms(R.th)],
+    ['','Lichtpunkt',R.lpElev!=null?f(R.lpElev,3)+' m':(R.zL>=0?'+':'')+f(R.zL,3)+' m',R.lpElev!=null?'m ü. NN ('+(R.zL>=0?'+':'')+f(R.zL,3)+' m rel. THR)':'relativ zur Schwellenhöhe'],
+    ['','OPS-Neigung',dms(R.opsSlope),`${f(R.opsSlope,2)}° · ${OPS_NAMES[s.ops]}, Code ${s.code}`]
+  ].map(([c,l,v,sub])=>`<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${sub}</div></div>`).join('');
+  $('#tbl-units').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellwinkel</th><th class="num">Dezimal</th><th class="num">rel. θ</th><th class="num">Abstand THR</th><th class="num">Rand SLB</th><th class="num">Achse SLB</th></tr></thead><tbody>`+
+    R.lat.map(u=>`<tr><td><b>${u.n}${state.project.side==='L'?'':''}</b></td><td class="num"><b>${dms(u.deg)}</b></td><td class="num">${f(u.deg,2)}°</td><td class="num">${u.min>0?'+':'−'}${Math.abs(u.min)}′</td><td class="num">${f(R.D,2)} m</td><td class="num">${f(u.edge,1)} m</td><td class="num">${f(u.axis,1)} m</td></tr>`).join('')+
+    `</tbody>`;
+  $('#checks').innerHTML=checks(R).map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('');
+  $('#viz-profile').innerHTML=svgProfile(R);
+  $('#viz-plan').innerHTML=svgPlan(R);
+  $('#formula').innerHTML=[
+    `MEHT<sub>gef</sub> = WTH + EWH = ${f(+s.wth,2)} + ${f(+s.ewh,2)} = <b>${f(R.meht,3)} m</b>`,
+    `φ (MEHT-Winkel) = ${R.phiTxt} = ${f(R.phi,4)}°`,
+    `ΔH<sub>quer</sub> = Querneigung × B/2 = ${f(+s.crossfall,2)} % × ${f(R.half,1)} m = ${f(R.dhCross,3)} m`,
+    `c = ΔH<sub>quer</sub> + ΔH<sub>Gelände</sub> − h<sub>LP</sub> = ${f(R.dhCross,3)} + ${f(+s.terrainDH,3)} − ${f(+s.hLP,3)} = ${f(R.c,3)} m`,
+    `D = (MEHT + c) / (tan φ + g) = (${f(R.meht,3)} + ${f(R.c,3)}) / (tan ${f(R.phi,4)}° + ${f(R.g,5)}) = <b>${f(R.Dexact,3)} m</b>`,
+    `Lichtpunkt rel. THR: z<sub>LP</sub> = g·D − c = ${f(R.zL,3)} m${R.lpElev!=null?` → ${f(R.lpElev,3)} m ü. NN`:''}`,
+    `Kontrolle: MEHT = D·tan φ + z<sub>LP</sub> = ${f(R.mehtAct,3)} m · Rad = MEHT − EWH = ${f(R.wthAct,3)} m`
+  ].join('<br>');
+  renderLegs(R); renderNorms(R); renderFiles();
+  if($('#view-maint').classList.contains('active')) renderMaint();
+  if($('#view-layout').classList.contains('active')) renderSheetPreview();
+  persist();
+}
+function renderLegs(R){
+  const L=state.legs, M=MAKERS[L.maker];
+  $('#maker-btns').innerHTML=Object.entries(MAKERS).map(([k,m])=>`<button class="np-btn${k===L.maker?' on':''}" data-maker="${k}"><b>${m.name}</b><span>${m.sub}</span></button>`).join('');
+  $('#maker-tag').textContent=M.name;
+  $('#maker-hint').innerHTML=M.verified?`<div class="info">Werte nach Innovence-Vorlage „Berechnung der Rohrlänge der Gerätebeine“ (−15 cm Gewinde + Fuß, −25 cm inkl. Lichtpunkt, PAPI-Platten +2 cm).</div>`:
+    `<div class="hint">Für ${M.name} sind noch keine geprüften Gerätemaße hinterlegt – Werte aus dem Hersteller-Datenblatt eintragen (Lichtpunkt über Rohroberkante, Fuß/Bruchkupplung, Einstecktiefe, zul. Rohrlängen).</div>`;
+  const P=L.params;
+  $('#maker-params').innerHTML=MAKER_FIELDS.map(([k,l])=>`<div class="field"><label>${l}</label><input type="number" step="0.001" data-mp="${k}" value="${P[k]??''}"></div>`).join('');
+  const lpRel=legLP(R), ref=legRef();
+  $('#lp-info').innerHTML=`Soll-Lichtpunkt aus Standortberechnung: <b>${(R.zL>=0?'+':'')+f(R.zL,3)} m</b> rel. Schwelle · <b>${(lpRel>=0?'+':'')+f(lpRel,3)} m</b> rel. Referenzpunkt${ref!=null?` · absolut <b>${f(ref+lpRel,3)} m ü. NN</b>`:''}. Alle Lichtpunkte in einer horizontalen Ebene.`;
+  const rows=legRows(R);
+  $('#tbl-legs').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellw.</th><th class="num">OK Fundament rel. Ref. (m)</th>${ref!=null?'<th class="num">OKF m ü. NN</th>':''}<th class="num">LP − OKF</th><th class="num">Rohrlänge</th><th class="num">vorne / hinten</th><th>Status</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num">${dms(r.deg)}</td><td class="num"><input type="number" step="0.001" data-okf="${r.n}" value="${r.has?r.okf:''}"></td>${ref!=null?`<td class="num">${r.has?f(ref+r.okf,3):'–'}</td>`:''}<td class="num">${r.has?f(r.diff*1000,0)+' mm':'–'}</td><td class="num"><b>${r.has?f(r.tube*1000,0)+' mm':'–'}</b></td><td class="num">${r.has&&P.len?f(r.front*1000,0)+' / '+f(r.rear*1000,0)+' mm':'–'}</td><td>${!r.has?'<span class="note">Nivellement eintragen</span>':r.ok?'<span class="ok">✓ im Bereich</span>':r.tube<P.tubeMin?'<span class="bad">Fundament zu hoch</span>':'<span class="bad">Fundament zu tief</span>'}</td></tr>`).join('')+'</tbody>';
+  $('#viz-legs').innerHTML=svgLegs(R,rows);
+}
+function renderNorms(R){
+  const th=R.th;
+  $('#norm-angles').innerHTML=`<table><thead><tr><th>Anlage</th><th>Einheit (von SLB nach außen)</th><th class="num">Einstellwinkel</th><th class="num">bei θ = ${f(th,2)}°</th></tr></thead><tbody>`+
+    Object.entries(UNITS).map(([t,us])=>us.map(([n,m],i)=>`<tr>${i===0?`<td rowspan="${us.length}"><b>${t==='PAPI'?'PAPI':'A-PAPI'}</b></td>`:''}<td>${n}</td><td class="num">θ ${m>0?'+':'−'} ${Math.abs(m)}′</td><td class="num">${dms(th+m/60)}</td></tr>`).join('')).join('')+
+    `</tbody></table><div class="info">MEHT-Winkel: PAPI = Winkel B − 2′ (dritte Einheit von der SLB), A-PAPI = Winkel A − 2′ (äußere Einheit) – Annex 14 Kap. 2.12 / 5.3.5, CS ADR-DSN.M.650.</div>`;
+  $('#norm-wth').innerHTML=`<table><thead><tr><th>Augen-Rad-Abstand EWH (Anflugkonfiguration)</th><th class="num">WTH gewünscht</th><th class="num">WTH Minimum</th></tr></thead><tbody>`+
+    WTH_TABLE.map(r=>`<tr${r===R.wr?' style="background:#fff8dc"':''}><td>${r.label}</td><td class="num">${r.desired} m</td><td class="num">${r.min} m</td></tr>`).join('')+
+    `</tbody></table><div class="info">Bei SLB, die überwiegend von Leichtflugzeugen ohne Strahlantrieb genutzt werden, darf der Radabstand auf nicht weniger als 1,5 m reduziert werden.</div>`;
+  $('#norm-ops').innerHTML=`<table><thead><tr><th>Betriebsart</th><th>Code</th><th class="num">Innenrand</th><th class="num">Abstand THR</th><th class="num">Divergenz je Seite</th><th class="num">Gesamtlänge</th></tr></thead><tbody>`+
+    Object.entries(OPS_TABLE).map(([k,o])=>Object.entries(o).map(([c,v],i)=>`<tr${k===state.site.ops&&c===state.site.code?' style="background:#fff8dc"':''}>${i===0?`<td rowspan="4">${OPS_NAMES[k]}</td>`:''}<td>${c}</td><td class="num">${v[0]} m</td><td class="num">${v[1]} m</td><td class="num">${v[2]} %</td><td class="num">${f(v[3],0)} m</td></tr>`).join('')).join('')+
+    `</tbody></table><div class="info">Neigung der OPS: PAPI = A − 0,57°, A-PAPI = A − 0,9° (A = Einstellwinkel der äußeren Einheit). Die Fläche darf nicht durchdrungen werden – sonst Hindernisbeseitigung, Erhöhung des Anflugwinkels oder Verschiebung der Anlage (Annex 14 5.3.5.42 ff.).</div>`;
+  $('#norm-lat').innerHTML=`<table><thead><tr><th>Anlage</th><th class="num">SLB-Rand → innerste Einheit</th><th class="num">Abstand der Einheiten</th></tr></thead><tbody>
+    <tr><td>PAPI</td><td class="num">15 m ± 1 m</td><td class="num">9 m ± 1 m</td></tr>
+    <tr><td>A-PAPI</td><td class="num">15 m ± 1 m</td><td class="num">9 m ± 1 m</td></tr>
+    <tr><td>A-PAPI, Codezahl 1 oder 2 (BMVI: SLB ≤ 1.200 m)</td><td class="num">10 m ± 1 m</td><td class="num">6 m ± 1 m</td></tr></tbody></table>
+    <div class="info">Alle Lichtpunkte in einer horizontalen Ebene, Einheiten auf einer Linie rechtwinklig zur SLB-Achse; Standard ist die linke Seite der SLB in Landerichtung. Bauhöhe möglichst gering (BMVI-Richtlinie ≤ 0,70 m), Geräte bruchsicher (frangible) gelagert.</div>`;
+}
+
+/* ================= Drucklayout ================= */
+function sheetHTML(){
+  const R=calc(),p=state.project,s=state.site, rows=legRows(R), L=state.legs, M=MAKERS[L.maker];
+  const ck=checks(R);
+  const li=logo.icon?`<img src="${logo.icon}" alt="">`:'';
+  return `<div class="sheet">
+   <div class="sh-head">${li}${logo.word?`<img src="${logo.word}" alt="INNOVENCE" style="height:6mm">`:'<b style="color:#fdd913;letter-spacing:.12em">INNOVENCE</b>'}
+     <div style="margin-left:6mm"><div class="t">Aufstellungsplan ${p.type==='PAPI'?'PAPI':'A-PAPI'} · ${esc(p.airport||'Flugplatz')} · Anflug ${esc(p.rwy||'–')}</div>
+     <div class="s">Standortberechnung nach ICAO Annex 14 Vol. I / Doc 9157 Teil 4 / EASA CS-ADR-DSN Kap. M · Anflugwinkel ${dms(R.th)} (${f(R.th,2)}°)</div></div>
+     <div class="code">${esc(p.icao||'')}${p.rwy?' · '+esc(p.rwy):''}</div></div>
+   <div class="sh-main">
+     <div class="sh-box"><h4>Lageplan (unmaßstäblich)</h4>${svgPlan(R,1000,420,false)}</div>
+     <div class="sh-box"><h4>Höhenprofil in Anflugrichtung (überhöht)</h4>${svgProfile(R,1000,330,false)}</div>
+   </div>
+   <div class="sh-side">
+     <div class="sh-box" style="flex:none"><h4>Eingangsdaten</h4><table>
+       <tr><td>Anlagentyp / Seite</td><td class="num"><b>${p.type==='PAPI'?'PAPI (4)':'A-PAPI (2)'} · ${p.side==='L'?'links':'rechts'}</b></td></tr>
+       <tr><td>Anflugwinkel θ</td><td class="num">${dms(R.th)} (${f(R.th,2)}°)</td></tr>
+       <tr><td>Bemessungsflugzeug · EWH</td><td class="num">${esc(s.aircraft||'–')} · ${f(+s.ewh,2)} m</td></tr>
+       <tr><td>Radabstand über THR (WTH)</td><td class="num">${f(+s.wth,2)} m</td></tr>
+       <tr><td>Längs- / Querneigung SLB</td><td class="num">${f(+s.grad,2)} % / ${f(+s.crossfall,2)} %</td></tr>
+       <tr><td>SLB-Breite · Gelände ΔH</td><td class="num">${f(+s.rwyWidth,0)} m · ${f(+s.terrainDH,2)} m</td></tr>
+       <tr><td>Lichtpunkt über Gelände</td><td class="num">${f(+s.hLP,2)} m</td></tr>
+       <tr><td>Schwellenhöhe THR</td><td class="num">${s.thrElev!=null&&s.thrElev!==''?f(+s.thrElev,2)+' m ü. NN':'–'}</td></tr>
+       <tr><td>Betriebsart / Codezahl</td><td class="num">${OPS_NAMES[s.ops]} / ${s.code}</td></tr></table></div>
+     <div class="sh-box" style="flex:none"><h4>Ergebnis</h4><table>
+       <tr><td><b>Abstand zur Schwelle D</b></td><td class="num"><b style="font-size:11pt">${f(R.D,2)} m</b></td></tr>
+       <tr><td>MEHT gefordert / erreicht</td><td class="num">${f(R.meht,2)} / ${f(R.mehtAct,2)} m</td></tr>
+       <tr><td>Radabstand über THR</td><td class="num">${f(R.wthAct,2)} m</td></tr>
+       <tr><td>Lichtpunkt</td><td class="num">${R.lpElev!=null?f(R.lpElev,3)+' m ü. NN':(R.zL>=0?'+':'')+f(R.zL,3)+' m rel. THR'}</td></tr>
+       <tr><td>OPS-Neigung</td><td class="num">${dms(R.opsSlope)} (${f(R.opsSlope,2)}°)</td></tr></table></div>
+     <div class="sh-box" style="flex:none"><h4>Geräteeinstellwinkel &amp; Beinlängen · ${esc(M.name)}</h4><table>
+       <tr><th>Einh.</th><th class="num">Winkel</th><th class="num">Rand SLB</th><th class="num">OK Fund.</th><th class="num">Rohr</th></tr>
+       ${R.lat.map((u,i)=>{const r=rows[i];return `<tr><td><b>${u.n}</b></td><td class="num"><b>${dms(u.deg)}</b> (${f(u.deg,2)}°)</td><td class="num">${f(u.edge,1)} m</td><td class="num">${r.has?f(r.okf,3):'–'}</td><td class="num">${r.has?f(r.tube*1000,0)+' mm':'–'}</td></tr>`}).join('')}
+     </table></div>
+     <div class="sh-box" style="flex:1"><h4>Prüfung</h4><div style="font-size:7.5pt;line-height:1.45">${ck.map(([c,t])=>`<div>${c==='ok'?'✓':c==='bad'?'✗':'!'} ${esc(t)}</div>`).join('')}</div></div>
+   </div>
+   <div class="tb">
+     <div class="logo">${li}<span>INNOVENCE<br><span style="font-size:6.5pt;font-weight:400;letter-spacing:0;color:#fff">Innovence Airport Systems GmbH</span></span></div>
+     <div><div class="k">Flugplatz</div><div class="v">${esc(p.airport||'–')}</div><div class="k">ICAO · Landerichtung</div><div class="v">${esc(p.icao||'–')} · ${esc(p.rwy||'–')}</div></div>
+     <div><div class="k">Bauvorhaben</div><div class="v">${esc(p.title||'Gleitwinkelbefeuerung '+(p.type==='PAPI'?'PAPI':'A-PAPI'))}</div><div class="k">Referenz / Kunde</div><div class="v">${esc(p.ref||'–')}</div></div>
+     <div><div class="k">Plan-Nr. · Status</div><div class="v">${esc(p.planNo||'–')} · ${esc(p.status||'')}</div><div class="k">Maßstab</div><div class="v">unmaßstäblich</div></div>
+     <div><div class="k">Bearbeitet · Datum</div><div class="v">${esc(p.by||'–')} · ${p.date?new Date(p.date).toLocaleDateString('de-DE'):''}</div><div class="k">geprüft / genehmigt</div><div class="v" style="height:5mm;border-bottom:.2mm solid #000"></div></div>
+   </div>
+  </div>`;
+}
+function renderSheetPreview(){
+  const el=$('#sheet-preview'); el.innerHTML=sheetHTML();
+  const avail=el.parentElement.clientWidth-24, w=420*3.7795; const k=Math.min(1,avail/w);
+  el.style.transform=`scale(${k})`; el.style.height=(297*3.7795*k)+'px'; el.style.width=(w*k)+'px';
+}
+function pageSize(css){ let s=$('#pg-style'); if(!s){ s=document.createElement('style'); s.id='pg-style'; document.head.appendChild(s); } s.textContent='@media print{@page{'+css+'}}'; }
+function doPrint(){ pageSize('size:A3 landscape;margin:0'); $('#print-area').innerHTML=sheetHTML(); setTimeout(()=>{ window.print(); setTimeout(()=>{ if(state.project.airport){ clearTimeout(autoT); autoSave(true); } },400); },50); }
+
+/* ================= Persistenz lokal ================= */
+function persist(){ try{ localStorage.setItem('papi-calc-state',JSON.stringify(state)); localStorage.setItem('papi-calc-name',openedName||''); }catch(e){} scheduleAutoSave(); }
+function restore(){ try{ openedName=localStorage.getItem('papi-calc-name')||null; const j=localStorage.getItem('papi-calc-state'); if(j){ const s=JSON.parse(j); if(s&&s.v===1) state=Object.assign(newState(),s,{project:Object.assign(newState().project,s.project),site:Object.assign(newState().site,s.site),legs:Object.assign(newState().legs,s.legs)}); } }catch(e){} }
+function toast(t,ms=3200){ const el=$('#toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display='none',ms); }
+function baseName(){ const p=state.project; return [p.icao||p.airport||'PAPI', 'RWY'+(p.rwy||''), p.type==='PAPI'?'PAPI':'APAPI', p.date||today()].filter(Boolean).join('_').replace(/[^\w\-äöüÄÖÜß]+/g,'_'); }
+function download(name,text){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:'application/json'})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+
+/* ================= SharePoint (Microsoft Graph, MSAL wie Sign Creator) ================= */
+const SP_SAVE={ clientId:'0c1648f7-5c72-4ffd-89a0-d45be74e0ac0', tenantId:'8a82f600-5e7a-4c00-8761-4a13d8e858e3',
+  host:'innovencede.sharepoint.com', sitePath:'/sites/IVTeamSharing', library:'PAPI Standort Projekte',
+  listUrl:'https://innovencede.sharepoint.com/sites/IVTeamSharing/PAPI%20Standort%20Projekte/Forms/AllItems.aspx' };
+// Redirect-URI: die im Entra-App registrierte Sign-Creator-Adresse (gleiche Origin) – Popup-Anmeldung
+const REDIRECT = /\/sign-creator\//.test(location.pathname) ? location.origin+'/sign-creator/' : location.origin+location.pathname;
+let msalApp=null, msalAccount=null, spDriveId=null;
+function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=()=>rej(new Error('Skript nicht ladbar: '+src)); document.head.appendChild(s); }); }
+async function msalInit(){ if(msalApp) return msalApp; if(!window.msal) await loadScript('https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js');
+  msalApp=new msal.PublicClientApplication({auth:{clientId:SP_SAVE.clientId,authority:'https://login.microsoftonline.com/'+SP_SAVE.tenantId,redirectUri:REDIRECT},cache:{cacheLocation:'localStorage'}});
+  await msalApp.initialize(); msalAccount=msalApp.getAllAccounts()[0]||null; return msalApp; }
+async function graphToken(interactive){ const app=await msalInit(), scopes=['Sites.ReadWrite.All'];
+  try{ if(!msalAccount) throw 0; return (await app.acquireTokenSilent({scopes,account:msalAccount})).accessToken; }
+  catch(e){ try{ const r=await app.ssoSilent({scopes,domainHint:'organizations'}); msalAccount=r.account; return r.accessToken; }catch(e2){}
+    if(!interactive) throw new Error('Anmeldung erforderlich'); const r=await app.acquireTokenPopup({scopes}); msalAccount=r.account; return r.accessToken; } }
+async function gfetch(tok,url,opt={}){ const r=await fetch(url.startsWith('http')?url:'https://graph.microsoft.com/v1.0'+url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok},opt.headers||{})}));
+  if(!r.ok) throw new Error('SharePoint '+r.status+': '+(await r.text()).slice(0,160)); return r.status===204?null:r.json(); }
+async function libDrive(tok){ if(spDriveId) return spDriveId; const site=await gfetch(tok,`/sites/${SP_SAVE.host}:${SP_SAVE.sitePath}?$select=id`);
+  const d=await gfetch(tok,`/sites/${site.id}/lists/${encodeURIComponent(SP_SAVE.library)}/drive?$select=id`).catch(()=>null); if(!d) throw new Error('Ablage „'+SP_SAVE.library+'“ nicht gefunden'); return spDriveId=d.id; }
+async function saveToSP(interactive,quiet){
+  const tok=await graphToken(interactive), dId=await libDrive(tok), R=calc(), p=state.project;
+  const name=openedName||baseName()+'.json';
+  if(!quiet) toast('Projekt wird in SharePoint gespeichert …');
+  await uploadPending(tok,dId);
+  const item=await gfetch(tok,`/drives/${dId}/root:/${encodeURIComponent(name)}:/content?@microsoft.graph.conflictBehavior=replace`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(state,null,2)});
+  await gfetch(tok,`/drives/${dId}/items/${item.id}/listItem/fields`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    Title:`${p.airport||''} ${p.rwy?'RWY '+p.rwy:''} ${p.type==='PAPI'?'PAPI':'A-PAPI'}`.trim(),
+    Flughafen:p.airport||'', ICAO:(p.icao||'').toUpperCase(), Landerichtung:p.rwy||'', Anflugwinkel:+R.th, Anlagentyp:p.type==='PAPI'?'PAPI':'A-PAPI',
+    Hersteller:MAKERS[state.legs.maker].name, AbstandD:Math.round(R.D*100)/100, MEHT:Math.round(R.mehtAct*100)/100,
+    RefKunde:p.ref||'', Bearbeiter:p.by||(msalAccount&&msalAccount.name)||'', Projektdatum:new Date((p.date||today())+'T12:00:00').toISOString(), Dateiart:'Projekt (JSON)'})});
+  openedName=name; try{ localStorage.setItem('papi-calc-name',name); }catch(e){} if(!quiet) toast('In SharePoint gespeichert: '+name);
+}
+function startSave(auto){
+  if(!state.project.airport){ openSaveDialog('Bitte zuerst den Flugplatz angeben.'); return; }
+  clearTimeout(autoT); autoSave(true);
+}
+function openSaveDialog(msg){
+  const p=state.project;
+  $('#save-body').innerHTML=`<p style="margin-top:0">Projekt in SharePoint ablegen (Liste unter „Projekte“) – mit Flugplatz, ICAO-Code, Landerichtung, Anflugwinkel, Anlagentyp, Abstand D und MEHT.</p>
+   <div class="row"><div class="field w2"><label>Flugplatz *</label><input type="text" id="sv-ap" value="${esc(p.airport)}"></div><div class="field w1"><label>ICAO</label><input type="text" class="code" id="sv-icao" value="${esc(p.icao)}"></div><div class="field w1"><label>Bearbeiter</label><input type="text" id="sv-by" value="${esc(p.by)}"></div></div>
+   ${msg?`<div class="hint">${esc(msg)}</div>`:''}`;
+  $('#save-go').textContent=msalAccount?'In SharePoint speichern':'Anmelden und in SharePoint speichern';
+  $('#save-modal').classList.add('open');
+}
+async function listProjects(){
+  try{ const tok=await graphToken(true), dId=await libDrive(tok);
+    const r=await gfetch(tok,`/drives/${dId}/root/children?$expand=listItem($expand=fields)&$top=200&$orderby=lastModifiedDateTime desc`);
+    const items=r.value.filter(x=>/\.json$/i.test(x.name));
+    $('#tbl-projects').innerHTML=`<thead><tr><th>Flugplatz</th><th>ICAO</th><th>RWY</th><th>Typ</th><th class="num">θ</th><th class="num">D</th><th>Bearbeiter</th><th>Geändert</th><th></th></tr></thead><tbody>`+
+      (items.map(x=>{const F=x.listItem?.fields||{};return `<tr><td><b>${esc(F.Flughafen||x.name)}</b><div class="note">${esc(x.name)}</div></td><td>${esc(F.ICAO||'')}</td><td>${esc(F.Landerichtung||'')}</td><td>${esc(F.Anlagentyp||'')}</td><td class="num">${F.Anflugwinkel!=null?f(F.Anflugwinkel,2)+'°':''}</td><td class="num">${F.AbstandD!=null?f(F.AbstandD,2)+' m':''}</td><td>${esc(F.Bearbeiter||'')}</td><td>${new Date(x.lastModifiedDateTime).toLocaleString('de-DE')}</td><td style="white-space:nowrap"><button class="btn small primary" data-open="${esc(x.id)}" data-name="${esc(x.name)}">Öffnen</button> <button class="btn small" data-del="${esc(x.id)}" data-name="${esc(x.name)}">Löschen</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Noch keine Projekte gespeichert.</td></tr>')+'</tbody>';
+  }catch(e){ $('#tbl-projects').innerHTML=`<tr><td class="bad">${esc(e.message)}</td></tr>`; }
+}
+async function openFromSP(id,name){ const tok=await graphToken(true), dId=await libDrive(tok);
+  const r=await fetch(`https://graph.microsoft.com/v1.0/drives/${dId}/items/${id}/content`,{headers:{Authorization:'Bearer '+tok}}); if(!r.ok) throw new Error('Öffnen fehlgeschlagen '+r.status);
+  loadState(await r.json(),name,true); toast('Geöffnet: '+name); showView('site'); }
+function loadState(s,name,fromSP){ if(!s||s.v!==1||s.type==='papi-wartung') throw new Error('Keine PAPI-Projektdatei'); const n=newState(); loadingState=true;
+  state=Object.assign(n,s,{project:Object.assign(n.project,s.project),site:Object.assign(n.site,s.site),legs:Object.assign(n.legs,s.legs)}); openedName=name||null; pendingUploads.length=0; maintHist=[];
+  bindInputs(); render(); loadingState=false; if(fromSP){ lastSaved=JSON.stringify(state); setSaveState('ok','Geöffnet aus SharePoint'); } else scheduleAutoSave(); }
+
+/* ================= Automatisches Speichern ================= */
+let lastSaved=null, autoT=null, saving=false, loadingState=false;
+const pendingUploads=[];            // {name, blob, kind}
+function setSaveState(cls,txt,btn){ const el=$('#save-state'); el.className='save-state '+(cls||''); $('#save-txt').innerHTML=txt+(btn?` · <button id="save-login">${btn}</button>`:''); const b=$('#save-login'); if(b) b.onclick=()=>autoSave(true); }
+function scheduleAutoSave(){
+  if(loadingState) return;
+  const j=JSON.stringify(state);
+  if(j===lastSaved && !pendingUploads.length) return;
+  if(!state.project.airport){ setSaveState('dirty','Flugplatz angeben – dann wird automatisch gespeichert'); return; }
+  setSaveState('dirty','Änderungen – wird gespeichert …');
+  clearTimeout(autoT); autoT=setTimeout(()=>autoSave(false),4000);
+}
+async function autoSave(interactive){
+  if(saving){ clearTimeout(autoT); autoT=setTimeout(()=>autoSave(interactive),1500); return; }
+  if(!state.project.airport) return;
+  saving=true; setSaveState('busy','Speichert …');
+  try{ await saveToSP(interactive,true); lastSaved=JSON.stringify(state); setSaveState('ok','Gespeichert '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' · SharePoint'); }
+  catch(e){ if(/Anmeldung/.test(e.message)) setSaveState('err','Nicht angemeldet – lokal gesichert','Anmelden');
+            else setSaveState('err','Speichern fehlgeschlagen: '+e.message.slice(0,80),'Erneut versuchen'); }
+  finally{ saving=false; }
+  if(state.maint && state.maint.customer && JSON.stringify(state.maint)!==lastMaintSaved) saveMaint(false,true).catch(()=>{});
+}
+async function uploadPending(tok,dId){
+  while(pendingUploads.length){ const u=pendingUploads[0], p=state.project;
+    const it=await gfetch(tok,`/drives/${dId}/root:/${encodeURIComponent(u.name)}:/content?@microsoft.graph.conflictBehavior=replace`,{method:'PUT',headers:{'Content-Type':u.blob.type||'application/octet-stream'},body:u.blob});
+    await gfetch(tok,`/drives/${dId}/items/${it.id}/listItem/fields`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({Title:u.orig,Flughafen:p.airport||'',ICAO:(p.icao||'').toUpperCase(),Landerichtung:p.rwy||'',RefKunde:p.ref||'',Dateiart:u.kind})});
+    const f=state.files.find(x=>x.name===u.name); if(f){ f.webUrl=it.webUrl; f.uploaded=true; }
+    pendingUploads.shift(); renderFiles(); }
+}
+
+/* ================= Plan / PDF / Protokoll einlesen ================= */
+let imp=null;   // {file, kind, pdf, page, pages, text, rwys, sel, rows}
+const num=s=>{ if(s==null) return null; s=String(s).trim().replace(/\s/g,''); if(/^-?\d{1,3}(\.\d{3})+,\d+$/.test(s)) s=s.replace(/\./g,''); s=s.replace(',','.').replace('−','-'); const v=parseFloat(s); return isFinite(v)?v:null; };
+async function pdfLib(){ if(!window.pdfjsLib){ await loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; } return pdfjsLib; }
+async function pdfText(pdf){ const out=[];
+  for(let i=1;i<=pdf.numPages;i++){ const pg=await pdf.getPage(i), tc=await pg.getTextContent(); const lines=[];
+    tc.items.forEach(it=>{ if(!it.str) return; const y=Math.round(it.transform[5]), x=it.transform[4]; let L=lines.find(l=>Math.abs(l.y-y)<=3); if(!L){ L={y,items:[]}; lines.push(L);} L.items.push({x,s:it.str}); });
+    lines.sort((a,b)=>b.y-a.y).forEach(l=>out.push(l.items.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ').replace(/\s+/g,' ').trim()));
+    out.push('\f'); }
+  return out.join('\n'); }
+async function xlsText(buf){ if(!window.XLSX) await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
+  const wb=XLSX.read(buf,{type:'array'}); return wb.SheetNames.map(n=>{ const sh=wb.Sheets[n]; const csv=XLSX.utils.sheet_to_csv(sh,{FS:'\t',blankrows:false}); return csv.split('\n').map(l=>l.replace(/\t+/g,'\t').trim()).filter(Boolean).join('\n'); }).join('\n\f\n'); }
+function findRwys(text){ const set=[]; const re=/(?:A-?PAPI|PAPI|Anflug(?:richtung)?|Landeschwelle|Schwelle|THR|RWY|SLB|Landerichtung)\s*(\d{2}[LRC]?)(?!\s*(?:m\b|%|°|,\d|\.\d|cm))/g; let m;
+  while((m=re.exec(text))){ const r=m[1]; if(+r.slice(0,2)>=1&&+r.slice(0,2)<=36&&!set.includes(r)) set.push(r); } return set; }
+function segment(text,rwy,all){ if(!rwy||all.length<2) return {seg:text,gen:text};
+  // Abschnittsanfänge: bevorzugt Überschriftenzeilen („1.2.1. APAPI 25“, „Flugplatz Worms Anflug 06“), sonst jede Nennung
+  const strong=r=>new RegExp('^[ \\t]*(?:\\d+(?:\\.\\d+)*\\.?\\s+)?(?:[^\\n]{0,40}\\s)?(?:A-?PAPI|PAPI|Anflug(?:richtung)?|Landerichtung|RWY|SLB)\\s*'+r+'\\b','gm');
+  const weak=r=>new RegExp('(?:A-?PAPI|PAPI|Anflug|Landeschwelle|THR|RWY)\\s*'+r+'\\b','g');
+  const collect=mk=>{ const st=[]; all.forEach(r=>{ let m; const re=mk(r); while((m=re.exec(text))) st.push({i:m.index,r}); }); return st.sort((a,b)=>a.i-b.i); };
+  let starts=collect(strong); if(new Set(starts.map(s=>s.r)).size<2) starts=collect(weak);
+  // alle Abschnitte dieser Landerichtung zusammenfügen
+  let seg=''; for(let k=0;k<starts.length;k++){ const s=starts[k]; if(s.r!==rwy) continue; const end=(starts.slice(k+1).find(x=>x.r!==rwy)||{i:text.length}).i; seg+=text.slice(s.i,end)+'\n'; k=starts.findIndex((x,j)=>j>k&&x.r!==rwy)-1; if(k<-1) break; }
+  const gen=starts.length?text.slice(0,starts[0].i):text; return {seg:seg||text,gen}; }
+function parseText(text,rwy,all){
+  text=text.replace(/\/\d{1,2}\//g,' ');
+  const {seg,gen}=segment(text,rwy,all), rows=[], seen=new Set();
+  const snip=(src,i,len)=>src.slice(Math.max(0,i-30),i+len+30).replace(/\s+/g,' ');
+  const add=(key,label,val,conf,src,m,disp)=>{ if(val==null||val===''||seen.has(key)) return; seen.add(key); rows.push({key,label,val,disp:disp??val,conf,src:m?snip(src,m.index,m[0].length):'',on:conf!=='x'}); };
+  const tryRe=(key,label,res,conv,conf='h',where=[seg,gen,text])=>{ for(const src of where){ for(const re of res){ const m=re.exec(src); if(m){ const v=conv(m); if(v!=null&&v!==''){ add(key,label,v,conf,src,m); return true; } } } } return false; };
+  const innov=/Flughafenspezifische Daten|Sollüberflughöhe|Rad-Augen-Abstand/.test(text);
+  // Flugplatz
+  tryRe('project.airport','Flugplatz',[/(?:Flugplatz|Flughafen|Verkehrslandeplatz|Sonderlandeplatz|VLP|FP)\s+(?:GmbH\s+)?([A-ZÄÖÜ][\wäöüßÄÖÜ\-]+(?:[ \-][A-ZÄÖÜ][\wäöüßÄÖÜ\-]+)?)/],m=>{ const n=m[1].replace(/\s+(Anflug|GmbH|Standort.*)$/,''); return /^(Flugplatz|Flughafen)/.test(m[0])?m[0].split(/\s+/)[0]+' '+n:'Flugplatz '+n; },'m',[text]);
+  tryRe('project.icao','ICAO-Code',[/\b(E[DT][A-Z]{2})\b/,/\b(L[OS][A-Z]{2})\b/],m=>m[1],'m',[text]);
+  if(rwy) add('project.rwy','Landerichtung',rwy,all.length>1?'h':'m',text,null);
+  add('project.type','Anlagentyp',/A-?PAPI|APAPI/.test(text)?'APAPI':'PAPI','m',text,null,/A-?PAPI|APAPI/.test(text)?'A-PAPI':'PAPI');
+  tryRe('project.theta','Anflugwinkel θ (°)',[/Anflug(?:gleit)?winkel[^\d\n]{0,25}?(\d[,.]\d{1,2})\s*(?:°|Grad|Angabe in °|\n|$)/i,/Anflug(?:gleit)?winkel\s+(?:Q\s*=\s*)?(\d[.,]\d+)/i,/Anflug\s+(\d[,.]\d)\s*Grad/i,/(\d[,.]\d{1,2})\s*°\s*\(\s*\d°\s*\d+['′]\s*\)/],m=>{const v=num(m[1]);return v>=2&&v<=8?v:null;});
+  tryRe('site.thrElev','Schwellenhöhe (m ü. NN)',[/(?:Landeschwelle|Schwelle|THR)[^\n]{0,60}?H\s*(?:ca\.?)?\s*=?\s*(\d{2,4}[,.]\d{1,3})\s*m\s*(?:ü\.?\s*)?N[HN]/i,/H\s*ca\.?\s*(\d{2,4}[,.]\d{1,3})\s*m\s*N[HN]/i,/(?:Schwellenhöhe|THR-Höhe|Höhe der Schwelle)[^\d]{0,20}(\d{2,4}[,.]\d{1,3})/i],m=>num(m[1]),'m',all.length>1?[seg]:[seg,gen,text]);
+  tryRe('site.code','Codezahl',[/Codezahl\s*(\d)/i,/Code\s*(?:number|Nr\.?)\s*(\d)/i],m=>m[1],'h',[text]);
+  tryRe('site.ewh','Augen-Rad-Abstand EWH (m)',[/(?:EWH|Auge-Rad-Abstand|Augen-Rad-Abstand|Rad-Augen-Abstand|Rad-Auge-Abstand|eye.to.wheel)[^\d\n]{0,25}?(\d+[,.]?\d*)\s*m?/i],m=>{const v=num(m[1]);return v>0&&v<15?v:null;},'h',[seg,gen,text]);
+  tryRe('site.wth','Radabstand über THR WTH (m)',[/Sollüberflughöhe Schwelle\s+(?:a\s*=\s*)?(\d+[,.]?\d*)/i,/Desired wheel clearance\s*:?\s*(\d+[,.]?\d*)\s*m/i,/WTH\s+(?:gem\.?\s*)?(\d+[,.]?\d*)\s*m/i,/(?:Desired wheel clearance|wheel clearance|WTH|Wheel-to-tre?shold)[^\d\n]{0,40}?(\d+[,.]?\d*)\s*m/i,/Radabstand[^\d\n]{0,40}?(\d+[,.]?\d*)\s*m/i],m=>{const v=num(m[1]);return v>0&&v<15?v:null;});
+  tryRe('site.aircraft','Bemessungsflugzeug',[/Bemessungsflugzeug(?:muster)?\s*:?\s*([A-Z][\w\- ]{1,14}?)(?:\s+u\.\s*ä\.|\s{2,}|\n|,|\.)/],m=>m[1].trim(),'m');
+  if(innov){
+    const B=/Neigung\s*\(\s*\+\s*\)\s*bzw\.?\s*Anstieg\s*\(\s*-\s*\)[^\n]*?(-?\d+[,.]?\d*)\s*(?:Angabe|\n|$)/i.exec(seg)||/Neigung\s*\(\s*\+\s*\)[^\n]*?(-?\d+[,.]?\d*)/i.exec(text);
+    const Q=/Geländequerneigung\s+(?:Q\s*=\s*)?(-?\d+[,.]?\d*)/i.exec(seg)||/Geländequerneigung\s+(?:Q\s*=\s*)?(-?\d+[,.]?\d*)/i.exec(text);
+    if(B||Q){ const bv=B?num(B[1]):0, qv=Q?num(Q[1]):0;
+      add('site.method','Rechenansatz','innov','h',text,null,'Innovence-Protokoll (θ − 0,17°)');
+      add('site.terrainDH','Höhendifferenz B + Q (m)',Math.round((bv+qv)*1000)/1000,'h',seg,B||Q,`${f(bv,3)} + ${f(qv,3)} = ${f(bv+qv,3)} m`);
+      add('site.grad','Längsneigung (%) – in B enthalten',0,'h',seg,null,'0 (in B enthalten)');
+      add('site.crossfall','Querneigung (%) – in Q enthalten',0,'h',seg,null,'0 (in Q enthalten)');
+      add('site.hLP','Lichtpunkt über Gelände – in Q enthalten',0,'h',seg,null,'0 (in Q enthalten)'); }
+  } else {
+    tryRe('site.grad','Längsneigung SLB (%)',[/(?:Gradiente|Längsneigung)[^%]{0,160}?(?:A\s*=\s*)?(\d+[,.]\d+)\s*%/i,/(?<!Quer|Gelände|Quer-)Neigung\s+von\s+(\d+[,.]\d+)\s*%/i],m=>{ const s=m[0]; let v=num(m[1]); if(/abfallend|fallend|fällt|Gefälle/i.test(s)) v=-v; return v; },'m',[seg,gen]);
+    tryRe('site.crossfall','Querneigung Achse→Rand (%)',[/Querneigung\s+von\s+(\d+[,.]\d+)\s*%/i,/Querneigung[\s\S]{0,30}?von\s+(\d+[,.]\d+)\s*%/i,/Querneigung[^%\n]{0,40}?(\d+[,.]\d+)\s*%/i],m=>num(m[1]),'m',[seg,gen]);
+    tryRe('site.rwyWidth','SLB-Breite (m)',[/Breite der Start-\s*und Landebahn[^\d]{0,30}(\d+(?:[,.]\d+)?)\s*m/i,/Breite[^\d\n]{0,40}?(\d{2}(?:[,.]\d+)?)\s*m/i,/SLB-Breite[^\d]{0,10}(\d{2})/i],m=>{const v=num(m[1]);return v>=10&&v<=80?v:null;},'m',[seg,gen,text]);
+    const dh=[...seg.matchAll(/(?:∆|Δ)H\s*=\s*(\d+[,.]\d+)\s*m/g)]; if(dh.length>=2) add('site.terrainDH','Gelände Rand→Gerät ΔH (m)',num(dh[1][1]),'m',seg,dh[1]);
+    tryRe('site.hLP','Lichtpunkt über Gelände (m)',[/(?:Optik|Lichtpunkt|Lichtaustritt)[^\d\n]{0,25}?(\d{2})\s*cm/i],m=>num(m[1])/100,'m',[seg,gen,text]);
+    tryRe('site.hLP','Lichtpunkt über Gelände (m)',[/(?:Optik|Lichtpunkt)[^\d\n]{0,25}?(0[,.]\d{1,2})\s*m/i],m=>num(m[1]),'m',[seg,gen,text]);
+  }
+  tryRe('site.edgeDist','Rand SLB → innerste Einheit (m)',[/des inneren (?:Projektors|Feuers|Gerätes)[\s\S]{0,40}?Rand[^\d]{0,50}(\d+(?:[,.]\d+)?)\s*m/i,/(?:Abstand|Entfernung)[^\n]{0,30}(?:SLB-)?Rand[^\d\n]{0,40}(\d{1,2}(?:[,.]\d+)?)\s*m/i],m=>{const v=num(m[1]);return v>=5&&v<=40?v:null;},'m',[gen,seg,text]);
+  tryRe('site.spacing','Abstand der Einheiten (m)',[/(?:Projektoren|Einheiten|Feuer)[^\n]{0,30}untereinander\s*(\d+(?:[,.]\d+)?)\s*m/i,/untereinander\s*(\d+(?:[,.]\d+)?)\s*m/i],m=>{const v=num(m[1]);return v>=3&&v<=15?v:null;},'m',[gen,seg,text]);
+  // Abstand D (empfohlen / berechnet) – als gewählter Wert und Vergleichswert
+  tryRe('site.Dsel','Abstand D zur Schwelle (m)',[/Abstand von\s+(\d+(?:[,.]\d+)?)\s*m\s*zur\s*Landeschwelle/i,/\bD1?\s*=\s*(\d{2,3}[,.]\d+)\s*m?\s*$/m],m=>num(m[1]),'m',[seg]);
+  if(!seen.has('site.Dsel')){ const mm=[...seg.matchAll(/\bD1?\s*=[^\n=]*=\s*(\d{2,3}[,.]\d{1,2})\s*m/g)].pop()||[...seg.matchAll(/\bD\s*=\s*(\d{2,3}[,.]\d{1,2})/g)].pop(); if(mm) add('site.Dsel','Abstand D zur Schwelle (m)',num(mm[1]),'m',seg,mm); }
+  // Lageplan-Bemaßung „10m“, „6m“, „98m“
+  if(!seen.has('site.Dsel')||!seen.has('site.edgeDist')){ const ms=[...seg.matchAll(/(?:^|\s)(\d{1,3})m(?=\s|$)/g)].map(m=>+m[1]);
+    if(ms.length>=2){ const big=Math.max(...ms); if(big>=40&&big<=400) add('site.Dsel','Abstand D zur Schwelle (m) – aus Bemaßung',big,'l',seg,null);
+      const e=ms.find(v=>v===10||v===15); if(e) add('site.edgeDist','Rand SLB → innerste Einheit (m) – aus Bemaßung',e,'l',seg,null);
+      const s=ms.find(v=>v===6||v===9); if(s) add('site.spacing','Abstand der Einheiten (m) – aus Bemaßung',s,'l',seg,null); } }
+  tryRe('project.planNo','Plan-Nr.',[/Plan-Nr\.?\s*:?\s*([A-Z]{0,4}\d[\w\-\/.]{0,14})/],m=>m[1],'l',[text]);
+  tryRe('project.ref','Referenz / Kunde (Auftraggeber)',[/Auftraggeber\s*:?\s*\n?\s*([^\n]{2,60}?(?:GmbH|mbH|AG|KG|e\.\s?V\.|Gesellschaft|Flughafen\s+\S+|Flugplatz\s+\S+))/],m=>m[1].trim(),'x',[text]);
+  return rows;
+}
+async function startImport(file){
+  const buf=await file.arrayBuffer(), isPdf=/\.pdf$/i.test(file.name)||file.type==='application/pdf';
+  imp={file,blob:new Blob([buf],{type:file.type||(isPdf?'application/pdf':'application/vnd.ms-excel')}),isPdf,page:1,pages:1,pdf:null,text:''};
+  $('#imp-title').textContent='Einlesen: '+file.name; $('#imp-file').textContent=file.name+' · '+f(file.size/1024,0)+' kB';
+  $('#imp-tbl').innerHTML='<tr><td class="note">Datei wird gelesen …</td></tr>'; $('#imp-msg').innerHTML=''; $('#imp-modal').classList.add('open');
+  try{
+    if(isPdf){ const L=await pdfLib(); imp.pdf=await L.getDocument({data:new Uint8Array(buf.slice(0))}).promise; imp.pages=imp.pdf.numPages; await drawPage(); imp.text=await pdfText(imp.pdf); }
+    else { $('#imp-canvas-wrap').innerHTML='<div class="note" style="padding:30px">Excel-Protokoll – keine Planvorschau</div>'; imp.text=await xlsText(buf); }
+  }catch(e){ $('#imp-tbl').innerHTML=`<tr><td class="bad">Datei konnte nicht gelesen werden: ${esc(e.message)}</td></tr>`; return; }
+  imp.rwys=findRwys(imp.text); imp.sel=(state.project.rwy&&imp.rwys.includes(state.project.rwy))?state.project.rwy:(imp.rwys[0]||'');
+  renderImport();
+}
+async function drawPage(){ if(!imp.pdf) return; const wrap=$('#imp-canvas-wrap'); if(!$('#imp-canvas')) wrap.innerHTML='<canvas id="imp-canvas"></canvas>';
+  const pg=await imp.pdf.getPage(imp.page), vp0=pg.getViewport({scale:1}); const scale=Math.min(2.2,Math.max(0.6,1400/vp0.width)); const vp=pg.getViewport({scale});
+  const c=$('#imp-canvas'); c.width=vp.width; c.height=vp.height; await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
+  $('#imp-page').textContent=`Seite ${imp.page} / ${imp.pages}`; }
+function renderImport(){
+  imp.rows=parseText(imp.text,imp.sel,imp.rwys);
+  $('#imp-rwy-row').innerHTML=imp.rwys.length>1?`<div class="field"><label>Landerichtung im Dokument</label><select id="imp-rwy">${imp.rwys.map(r=>`<option${r===imp.sel?' selected':''}>${r}</option>`).join('')}</select></div><span class="note" style="align-self:center">${imp.rwys.length} Landerichtungen gefunden – Werte gelten für die gewählte.</span>`:'';
+  const s=$('#imp-rwy'); if(s) s.onchange=()=>{ imp.sel=s.value; renderImport(); };
+  const noText=imp.text.replace(/[\f\s]/g,'').length<40;
+  $('#imp-msg').innerHTML=noText?`<div class="hint">Diese PDF enthält keinen lesbaren Text (Scan). Werte bitte aus der Vorschau links ablesen und im Projekt eintragen – die Datei wird trotzdem mit dem Projekt abgelegt.</div>`:
+    (!imp.rows.length?`<div class="hint">Keine Rechenwerte erkannt. Die Datei kann trotzdem als Plan angehängt werden.</div>`:'');
+  const cur=k=>{ const v=get(k); return v==null||v===''?'–':(k==='project.type'?(v==='PAPI'?'PAPI':'A-PAPI'):v); };
+  $('#imp-tbl').innerHTML=imp.rows.length?`<thead><tr><th></th><th>Feld</th><th>Erkannt</th><th>Aktuell</th><th>Fundstelle</th></tr></thead><tbody>`+
+    imp.rows.map((r,i)=>`<tr><td><input type="checkbox" data-ir="${i}" ${r.on?'checked':''}></td><td><span class="conf ${r.conf}" title="${r.conf==='h'?'sicher':r.conf==='m'?'wahrscheinlich':'unsicher – prüfen'}"></span>${esc(r.label)}</td><td>${typeof r.val==='number'||/^(project\.(theta|rwy|icao|airport|planNo|ref)|site\.(aircraft|code))$/.test(r.key)?`<input type="text" data-iv="${i}" value="${esc(String(r.val))}" style="width:130px">`:`<b>${esc(r.disp)}</b>`}</td><td class="note">${esc(String(cur(r.key)))}</td><td class="src" title="${esc(r.src)}">${esc(r.src)}</td></tr>`).join('')+'</tbody>':'';
+  $('#imp-prev-p').disabled=!imp.pdf||imp.page<=1; $('#imp-next-p').disabled=!imp.pdf||imp.page>=imp.pages;
+}
+function attachImported(){
+  const p=state.project, base=(p.icao||p.airport||'Projekt').replace(/[^\wäöüÄÖÜß\-]+/g,'_');
+  const name=`${base}_RWY${p.rwy||''}_${imp.file.name}`.replace(/[#%*:<>?\/\\|"]/g,'_');
+  const kind=imp.isPdf?'Plan (PDF)':'Protokoll (Excel)';
+  state.files=state.files||[]; if(!state.files.find(x=>x.name===name)) state.files.push({name,orig:imp.file.name,kind,size:imp.file.size,date:today()});
+  pendingUploads.push({name,orig:imp.file.name,blob:imp.blob,kind}); renderFiles();
+}
+function applyImport(){
+  const rows=imp.rows||[];
+  $$('[data-iv]').forEach(el=>{ const r=rows[+el.dataset.iv]; const v=el.value.trim(); r.val=(typeof r.val==='number')?num(v):v; });
+  $$('[data-ir]').forEach(el=>{ rows[+el.dataset.ir].on=el.checked; });
+  let n=0; rows.filter(r=>r.on&&r.val!=null).forEach(r=>{ set(r.key,r.key==='project.icao'?String(r.val).toUpperCase():r.val); n++; if(r.key==='site.Dsel') state.site.Dref={v:r.val,src:imp.file.name}; });
+  attachImported(); $('#imp-modal').classList.remove('open'); bindInputs(); render(); toast(`${n} Werte übernommen · ${imp.file.name} wird mit dem Projekt gespeichert`);
+}
+function renderFiles(){ const fl=state.files||[]; $('#files-card').style.display=fl.length?'':'none';
+  $('#files-list').innerHTML=fl.map((x,i)=>`<li><span class="badge ${x.kind.startsWith('Plan')?'y':''}">${esc(x.kind)}</span><span style="flex:1">${esc(x.orig||x.name)} <span class="note">· ${f((x.size||0)/1024,0)} kB · ${esc(x.date||'')}</span></span>${x.webUrl?`<a class="btn small" href="${esc(x.webUrl)}" target="_blank" rel="noopener">Öffnen</a>`:`<span class="note">${pendingUploads.find(u=>u.name===x.name)?'wird hochgeladen …':'nur lokal'}</span>`}<button class="btn small" data-rmfile="${i}">Entfernen</button></li>`).join(''); }
+
+/* ================= Wartung (je Kunde, mehrere Landerichtungen je Besuch) ================= */
+const MAINT_LIB={name:'PAPI Wartungsprotokolle'};
+const CHECKS2=[
+ ['Allgemeine Sichtkontrolle auf Vollständigkeit aller Einheiten',''],
+ ['Allgemeine optische Zustandsfeststellung','Farbe, Schäden etc.'],
+ ['Überprüfung aller Befestigungen','auf festen Sitz und Korrosion'],
+ ['Überprüfung der elektrischen Verbindungen','Zuleitung und Steckverbindung zum Leuchtmittel'],
+ ['Überprüfung Leuchtmittel','optischer Zustand und Funktion'],
+ ['Überprüfung Prismen, Filter, Reflektoren, Streulinse','Zustand, Verschmutzung, Defekt, Verschleiß'],
+ ['Überprüfung Winkeleinstellung','ggf. Nachjustierung – Messwerte siehe Einstell- und Messprotokoll'],
+ ['Neigungsabschalter (Tilt Switch)','ausgelöst und Funktion geprüft'],
+ ['Standbeine, Bruchkupplungen, Ausrichtung','frangible intakt, Gerät horizontal (Libelle), parallel zur SLB'],
+ ['Helligkeitsstufen, Schaltung, Isolationswiderstand','Funktion; Messwert in MΩ unter Bemerkungen'],
+ ['Umfeld und Hindernisschutzfläche (OPS)','Bewuchs am Gerät, OPS frei, Sicht aus Anflugrichtung']];
+const MODEL_OF={honeywell:'Honeywell PWF52',ocem:'OCEM',s4ga:'Airsafe S4GA'};
+let lastMaintSaved=null, maintHist=[], maintSys=0;
+function addMonths(d,m){ const x=new Date(d+'T12:00:00'); x.setMonth(x.getMonth()+(+m||0)); return x.toISOString().slice(0,10); }
+const custKey=c=>String(c||'').trim().replace(/[#%*:<>?\/\\|"~&{}]+/g,'_').replace(/\.+$/,'')||'Ohne Kunde';
+const recip=r=>{ const m=String(r||'').match(/^(\d{1,2})([LRC]?)$/); if(!m) return ''; let n=(+m[1]+18)%36; if(n===0) n=36; return String(n).padStart(2,'0')+({L:'R',R:'L',C:'C'}[m[2]]||''); };
+function newSys(fromProject){ const p=state.project; let D=null; try{ D=Math.round(calc().D*100)/100; }catch(e){}
+  return {rwy:fromProject?p.rwy||'':'',type:p.type,theta:+p.theta||3,model:MODEL_OF[state.legs.maker]||'',side:p.side||'L',D:fromProject?D:null,units:{},checks:CHECKS2.map(()=>({s:'',rep:'nein',mat:'',r:''})),other:'',hint:''}; }
+function newMaint(){ const d=today(), p=state.project; return {v:2,customer:p.ref||p.airport||'',site:p.airport||'',icao:p.icao||'',date:d,inspector:p.by||'',participants:'',order:'Wartung',interval:'12',next:addMonths(d,12),
+  device:'RION DMI820',serial:'',owner:'Gerät Innovence',calib:'',tol:2,result:'',findings:'',systems:[newSys(true)]}; }
+function upgradeMaint(m){ if(!m) return newMaint(); if(m.v===2&&m.systems) return m; const n=newMaint(); // v1 → v2
+  const s=newSys(true); s.units=Object.fromEntries(Object.entries(m.units||{}).map(([k,u])=>[k,{ist:u.ist||'',neu:u.adj||'',dqg:u.lp??''}]));
+  return Object.assign(n,{customer:m.customer||n.customer,date:m.date||n.date,inspector:m.inspector||'',interval:m.interval||'12',next:m.next||n.next,device:m.device||n.device,calib:m.calib||'',tol:m.tol??2,result:m.result||'',findings:m.findings||'',systems:[s]}); }
+function parseAngle(s){ if(s==null) return null; s=String(s).trim(); if(!s) return null;
+  const m=s.match(/^(-?\d+)\s*[°\s]\s*(\d+(?:[.,]\d+)?)\s*['′]?\s*(?:(\d+(?:[.,]\d+)?)\s*["″])?$/); if(m) return (+m[1])+num(m[2])/60+(m[3]?num(m[3])/3600:0); return num(s); }
+const sysKey=s=>`${s.rwy}|${s.type}`;
+function prevSys(s){ const M=state.maint; const h=maintHist.filter(x=>x.date<M.date&&(x.systems||[]).some(y=>sysKey(y)===sysKey(s))).sort((a,b)=>a.date<b.date?1:-1)[0]; return h?h.systems.find(y=>sysKey(y)===sysKey(s)):null; }
+function sysEval(s){ const tol=+state.maint.tol||2, th=+s.theta||3, pv=prevSys(s);
+  const rows=UNITS[s.type].slice().sort((x,y)=>x[0]<y[0]?-1:1).map(([n,m])=>{ const soll=th+m/60, e=s.units[n]||{}, ist=parseAngle(e.ist), neu=parseAngle(e.neu); const dev=ist!=null?(ist-soll)*60:null; const pIst=pv?parseAngle((pv.units[n]||{}).ist):null;
+    const out=dev!=null&&Math.abs(dev)>tol, fixed=out&&neu!=null&&Math.abs((neu-soll)*60)<=tol;
+    return {n,soll,ist,neu,dev,dqg:e.dqg??'',istTxt:e.ist||'',neuTxt:e.neu||'',out,fixed,prev:pIst,drift:(ist!=null&&pIst!=null)?(ist-pIst)*60:null,st:dev==null?'offen':!out?'i.O.':fixed?'nachjustiert':'außer Toleranz'}; });
+  const nio=s.checks.filter(c=>c.s==='n.i.O.').length, open=s.checks.filter(c=>!c.s).length;
+  return {rows,nio,open,maxDev:rows.reduce((a,r)=>r.dev!=null?Math.max(a,Math.abs(r.dev)):a,0),bad:rows.some(r=>r.out&&!r.fixed),adj:rows.some(r=>r.fixed)}; }
+function maintEval(){ const M=state.maint, ev=M.systems.map(sysEval);
+  const bad=ev.some(e=>e.bad), nio=ev.reduce((a,e)=>a+e.nio,0), adj=ev.some(e=>e.adj), open=ev.reduce((a,e)=>a+e.open,0);
+  const auto=bad?'Mängel – Nachjustage erforderlich':nio?'Mängel festgestellt – Betrieb möglich':adj?'Ohne Mängel – Winkel nachjustiert':'Ohne Mängel';
+  return {ev,bad,nio,adj,open,maxDev:Math.max(0,...ev.map(e=>e.maxDev)),result:M.result||auto,auto}; }
+const sel=(name,attrs,val,opts)=>`<select ${attrs}>${opts.map(o=>{const [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}"${String(v)===String(val??'')?' selected':''}>${esc(l)}</option>`}).join('')}</select>`;
+function renderMaint(){
+  state.maint=upgradeMaint(state.maint); const M=state.maint; if(maintSys>=M.systems.length) maintSys=0; const S=M.systems[maintSys], E=maintEval(), se=E.ev[maintSys];
+  $$('[data-m]').forEach(el=>{ if(document.activeElement!==el) el.value=M[el.dataset.m]??''; });
+  $('#m-sys-tabs').innerHTML=M.systems.map((s,i)=>`<button class="chip${i===maintSys?' active':''}" data-msys="${i}">Anflug ${esc(s.rwy||'?')} · ${s.type==='PAPI'?'PAPI':'A-PAPI'}${E.ev[i].bad?' ⚠':E.ev[i].open?'':' ✓'}</button>`).join('')+
+    `<button class="chip" id="m-sys-add">+ Landerichtung</button>${M.systems.length>1?`<button class="chip" id="m-sys-del">Diese entfernen</button>`:''}<button class="chip" id="m-sys-proj">Aus Projekt übernehmen</button>`;
+  $('#m-sys-fields').innerHTML=`<div class="field w1"><label>Landerichtung</label><input type="text" class="code" maxlength="4" data-ms="rwy" value="${esc(S.rwy)}"></div>
+    <div class="field w1"><label>Anlage</label>${sel('','data-ms="type"',S.type,[['APAPI','A-PAPI'],['PAPI','PAPI']])}</div>
+    <div class="field w1"><label>Anflugwinkel θ (°)</label><input type="number" step="0.05" data-ms="theta" value="${esc(S.theta)}"></div>
+    <div class="field"><label>Gerätetyp</label><input type="text" data-ms="model" value="${esc(S.model)}" style="text-transform:none"></div>
+    <div class="field w1"><label>Seite</label>${sel('','data-ms="side"',S.side,[['L','links'],['R','rechts']])}</div>
+    <div class="field w1"><label>Abstand THR D (m)</label><input type="number" step="0.1" data-ms="D" value="${esc(S.D??'')}"></div>`;
+  $('#m-meas').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Soll</th><th class="num">Ist</th><th class="num">Abweichung</th><th class="num">Neu (eingestellt)</th><th class="num">ΔQG (m)</th><th class="num">Vorher</th><th class="num">Drift</th><th>Status</th></tr></thead><tbody>`+
+    se.rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num"><b>${dms(r.soll)}</b> <span class="note">(${f(r.soll,2)}°)</span></td>
+      <td class="num"><input type="text" data-mu="${r.n}" data-f="ist" value="${esc(r.istTxt)}" placeholder="3°38′" style="width:90px;text-transform:none"></td>
+      <td class="num">${r.dev==null?'–':(r.dev>=0?'+':'−')+f(Math.abs(r.dev),1)+'′'}</td>
+      <td class="num"><input type="text" data-mu="${r.n}" data-f="neu" value="${esc(r.neuTxt)}" placeholder="${dms(r.soll)}" style="width:90px;text-transform:none"></td>
+      <td class="num"><input type="number" step="0.001" data-mu="${r.n}" data-f="dqg" value="${esc(r.dqg)}" style="width:90px"></td>
+      <td class="num">${r.prev!=null?dms(r.prev):'–'}</td><td class="num">${r.drift==null?'–':(r.drift>=0?'+':'−')+f(Math.abs(r.drift),1)+'′'}</td>
+      <td>${r.st==='offen'?'<span class="note">offen</span>':r.st==='i.O.'?'<span class="ok">✓ i.O.</span>':r.st==='nachjustiert'?'<span class="wrn">nachjustiert</span>':'<span class="bad">✗ außer Toleranz</span>'}</td></tr>`).join('')+'</tbody>';
+  $('#m-check').innerHTML=`<thead><tr><th style="width:28px">Nr.</th><th>Durchgeführte Arbeiten</th><th style="width:120px">Ergebnis</th><th style="width:110px">Instandsetzung</th><th style="width:150px">Material</th><th>Bemerkungen</th></tr></thead><tbody>`+
+    CHECKS2.map(([t,sub],i)=>{ const v=S.checks[i]||{}; return `<tr><td>${i+1})</td><td>${esc(t)}${sub?`<div class="note">${esc(sub)}</div>`:''}</td><td>${sel('',`data-mc="${i}" data-f="s"`,v.s,[['','–'],'i.O.','n.i.O.','n.a.'])}</td><td>${sel('',`data-mc="${i}" data-f="rep"`,v.rep,['nein','ja'])}</td><td><input type="text" data-mc="${i}" data-f="mat" value="${esc(v.mat||'')}" style="text-transform:none"></td><td><input type="text" data-mc="${i}" data-f="r" value="${esc(v.r||'')}" style="text-transform:none"></td></tr>`; }).join('')+
+    `<tr><td>${CHECKS2.length+1})</td><td>Sonstiges</td><td colspan="4"><input type="text" data-ms="other" value="${esc(S.other)}" style="text-transform:none"></td></tr></tbody>`;
+  $('#m-hint').value=S.hint||'';
+  $('#m-kpis').innerHTML=[[E.result.startsWith('Ohne')?'main':'', 'Gesamtergebnis', E.result.split(' – ')[0], M.result?'manuell festgelegt':'automatisch: '+E.auto],
+    ['','Max. Abweichung (Ist)',E.ev.some(e=>e.rows.some(r=>r.dev!=null))?f(E.maxDev,1)+'′':'–','Toleranz ± '+f(+M.tol,1)+'′'],
+    ['','Prüfpunkte n.i.O.',String(E.nio),E.open?E.open+' noch offen':'alle bewertet'],
+    ['','Nächste Prüfung',M.next?new Date(M.next+'T12:00:00').toLocaleDateString('de-DE'):'–','Intervall '+M.interval+' Monate']]
+    .map(([c,l,v,s])=>`<div class="kpi ${c}"><div class="l">${l}</div><div class="v" style="font-size:18px">${esc(v)}</div><div class="s">${esc(s)}</div></div>`).join('');
+  $('#m-hist-cust').textContent=custKey(M.customer);
+  renderMaintHist();
+}
+function renderMaintHist(){
+  const M=state.maint, S=M.systems[maintSys], H=maintHist.slice().sort((a,b)=>a.date<b.date?-1:1);
+  $('#m-chart').style.display=maintHist.length?'':'none';
+  if(!maintHist.length) return;
+  $('#m-hist').innerHTML=`<thead><tr><th>Datum</th><th>Landerichtungen</th><th>Auftrag</th><th>Prüfer</th><th class="num">max. Abw.</th><th>Ergebnis</th><th>Nächste</th><th></th></tr></thead><tbody>`+
+    H.slice().reverse().map(h=>`<tr><td><b>${new Date(h.date+'T12:00:00').toLocaleDateString('de-DE')}</b></td><td>${esc((h.systems||[]).map(s=>s.rwy+' '+(s.type==='PAPI'?'PAPI':'A-PAPI')).join(' / '))}</td><td>${esc(h.order||'')}</td><td>${esc(h.inspector||'')}</td><td class="num">${h.maxDev!=null?f(h.maxDev,1)+'′':'–'}</td><td>${/^Ohne/.test(h.result||'')?'<span class="ok">'+esc(h.result)+'</span>':'<span class="wrn">'+esc(h.result||'')+'</span>'}</td><td>${h.next?new Date(h.next+'T12:00:00').toLocaleDateString('de-DE'):''}</td><td style="white-space:nowrap">${h.webUrl?`<a class="btn small" href="${esc(h.webUrl)}" target="_blank" rel="noopener">Datei</a> `:''}<button class="btn small" data-mopen="${esc(h.id)}">Laden</button> <button class="btn small" data-mdel="${esc(h.id)}">Löschen</button></td></tr>`).join('')+'</tbody>';
+  const pts=H.map(h=>({h,s:(h.systems||[]).find(y=>sysKey(y)===sysKey(S))})).filter(x=>x.s);
+  if(!pts.length){ $('#m-chart').innerHTML=`<div class="note" style="padding:8px">Für Anflug ${esc(S.rwy)} liegen noch keine früheren Prüfungen vor.</div>`; return; }
+  const W=900,Ht=230, units=UNITS[S.type].map(u=>u[0]), cols={A:'#0d1112',B:'#e5c000',C:'#2563eb',D:'#dc2626'}, tol=+M.tol||2;
+  const dv=(s,u)=>{ const r=sysEval(s).rows.find(x=>x.n===u); return r?r.dev:null; };
+  const all=pts.flatMap(p=>units.map(u=>dv(p.s,u)).filter(v=>v!=null)); const lim=Math.max(tol*1.6,...all.map(Math.abs),1);
+  const X=i=>60+(pts.length===1?(W-90)/2:i*(W-90)/(pts.length-1)), Y=v=>Ht/2-v*(Ht/2-28)/lim;
+  let o=`<svg viewBox="0 0 ${W} ${Ht}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="11"><rect width="${W}" height="${Ht}" fill="#fafaf8" rx="8"/>`;
+  o+=`<rect x="50" y="${Y(tol)}" width="${W-70}" height="${Y(-tol)-Y(tol)}" fill="rgba(22,163,74,.10)"/><line x1="50" y1="${Y(0)}" x2="${W-20}" y2="${Y(0)}" stroke="#999"/>`;
+  o+=`<text x="46" y="${Y(tol)+4}" text-anchor="end">+${f(tol,1)}′</text><text x="46" y="${Y(-tol)+4}" text-anchor="end">−${f(tol,1)}′</text><text x="46" y="${Y(0)+4}" text-anchor="end">0</text>`;
+  pts.forEach((p,i)=>o+=`<text x="${X(i)}" y="${Ht-8}" text-anchor="middle" fill="#555">${new Date(p.h.date+'T12:00:00').toLocaleDateString('de-DE')}</text>`);
+  units.forEach((u,ui)=>{ const ps=pts.map((p,i)=>{const v=dv(p.s,u);return v!=null?[X(i),Y(v)]:null}).filter(Boolean); if(!ps.length) return;
+    o+=`<polyline points="${ps.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${cols[u]}" stroke-width="2"/>`+ps.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${cols[u]}"/>`).join('');
+    o+=`<text x="${W-24-ui*44}" y="18" text-anchor="end" fill="${cols[u]}" font-weight="700">● ${u}</text>`; });
+  o+=`<text x="60" y="18" font-weight="700">Gemessene Abweichung Ist − Soll (′) · Anflug ${esc(S.rwy)} vor Justage</text>`;
+  $('#m-chart').innerHTML=o+'</svg>';
+}
+function maintRecord(){ const E=maintEval(), M=state.maint;
+  return Object.assign(JSON.parse(JSON.stringify(M)),{type:'papi-wartung',result:E.result,maxDev:E.ev.some(e=>e.rows.some(r=>r.dev!=null))?Math.round(E.maxDev*10)/10:null}); }
+let maintDrive=null;
+async function maintDriveId(tok){ if(maintDrive) return maintDrive; const site=await gfetch(tok,`/sites/${SP_SAVE.host}:${SP_SAVE.sitePath}?$select=id`);
+  const d=await gfetch(tok,`/sites/${site.id}/lists/${encodeURIComponent(MAINT_LIB.name)}/drive?$select=id`).catch(()=>null); if(!d) throw new Error('Ablage „'+MAINT_LIB.name+'“ nicht gefunden'); return maintDrive=d.id; }
+function maintFile(){ const M=state.maint; return `${custKey(M.customer)}/${(M.icao||M.site||'Anlage').replace(/[^\wäöüÄÖÜß\-]+/g,'_')}_Wartung_${M.date}.json`; }
+async function saveMaint(interactive,quiet){
+  const M=state.maint; if(!M||!M.customer) throw new Error('Bitte Kunde angeben');
+  const tok=await graphToken(interactive), dId=await maintDriveId(tok), rec=maintRecord(), path=maintFile(), s0=M.systems[0]||{};
+  const it=await gfetch(tok,`/drives/${dId}/root:/${path.split('/').map(encodeURIComponent).join('/')}:/content?@microsoft.graph.conflictBehavior=replace`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec,null,2)});
+  await gfetch(tok,`/drives/${dId}/items/${it.id}/listItem/fields`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    Title:`Wartung ${M.site||''} ${new Date(M.date+'T12:00:00').toLocaleDateString('de-DE')}`,Kunde:M.customer,Flughafen:M.site||'',ICAO:(M.icao||'').toUpperCase(),Landerichtung:M.systems.map(s=>s.rwy).join(' / '),Anlagentyp:s0.type==='PAPI'?'PAPI':'A-PAPI',
+    Pruefdatum:new Date(M.date+'T12:00:00').toISOString(),NaechstePruefung:M.next?new Date(M.next+'T12:00:00').toISOString():null,Ergebnis:rec.result,Pruefer:M.inspector||'',MaxAbweichung:rec.maxDev,Pruefart:M.order||''})});
+  lastMaintSaved=JSON.stringify(state.maint); if(!quiet) toast('Wartungsprotokoll gespeichert: '+path);
+  const i=maintHist.findIndex(h=>h.path===path); const h=Object.assign(rec,{id:it.id,webUrl:it.webUrl,path}); if(i>=0) maintHist[i]=h; else maintHist.push(h);
+  return it;
+}
+async function loadMaintHist(interactive){
+  const M=state.maint; if(!M||!M.customer){ toast('Bitte Kunde angeben'); return; }
+  try{ const tok=await graphToken(interactive), dId=await maintDriveId(tok), folder=custKey(M.customer);
+    let r; try{ r=await gfetch(tok,`/drives/${dId}/root:/${encodeURIComponent(folder)}:/children?$top=500`); }catch(e){ if(/404/.test(e.message)){ maintHist=[]; $('#m-hist').innerHTML='<tr><td class="note">Für diesen Kunden sind noch keine Prüfungen gespeichert.</td></tr>'; renderMaintHist(); return; } throw e; }
+    const files=r.value.filter(x=>/\.json$/i.test(x.name));
+    maintHist=(await Promise.all(files.map(async x=>{ try{ const rr=await fetch(`https://graph.microsoft.com/v1.0/drives/${dId}/items/${x.id}/content`,{headers:{Authorization:'Bearer '+tok}}); const j=await rr.json(); if(j.type!=='papi-wartung') return null; const u=upgradeMaint(j); return Object.assign(u,{type:j.type,result:j.result,maxDev:j.maxDev,id:x.id,webUrl:x.webUrl,path:folder+'/'+x.name}); }catch(e){ return null; } }))).filter(Boolean);
+    renderMaint(); if(interactive) toast(maintHist.length+' Prüfungen geladen');
+  }catch(e){ $('#m-hist').innerHTML=`<tr><td class="bad">${esc(e.message)}</td></tr>`; }
+}
+/* ---- Druck: je Landerichtung Einstell-/Messprotokoll (hoch) + Wartungsprotokoll (quer) ---- */
+function maintSketch(M,cur){
+  const W=700,H=250, s0=M.systems[0], left=s0.rwy, right=recip(left)||'';
+  const Ds=M.systems.map(s=>+s.D||0), L=Math.max(300,...Ds.map(d=>d*3.2)), sc=(W-80)/L, X=x=>40+x*sc, cy=125, hw=16;
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Arial,sans-serif" font-size="11"><defs><marker id="mk" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs>`;
+  o+=`<rect x="${X(0)}" y="${cy-hw}" width="${X(L)-X(0)}" height="${2*hw}" fill="#fff" stroke="#000"/><line x1="${X(0)+30}" y1="${cy}" x2="${X(L)-30}" y2="${cy}" stroke="#000" stroke-dasharray="3 3" stroke-width=".7"/>`;
+  o+=`<rect x="${X(0)+3}" y="${cy-9}" width="16" height="18" fill="#fff" stroke="#000"/><text x="${X(0)+11}" y="${cy+4}" text-anchor="middle" font-weight="700" transform="rotate(90 ${X(0)+11} ${cy})">${esc(left)}</text>`;
+  o+=`<rect x="${X(L)-19}" y="${cy-9}" width="16" height="18" fill="#fff" stroke="#000"/><text x="${X(L)-11}" y="${cy+4}" text-anchor="middle" font-weight="700" transform="rotate(-90 ${X(L)-11} ${cy})">${esc(right)}</text>`;
+  o+=`<ellipse cx="${X(0)+8}" cy="${cy-hw-24}" rx="16" ry="8" fill="#fff" stroke="#000"/><text x="${X(0)+8}" y="${cy-hw-20}" text-anchor="middle" font-size="9">THR</text>`;
+  M.systems.forEach((s,i)=>{ if(!s.D) return; const fromLeft=s.rwy===left||!right||s.rwy!==right; const x=fromLeft?X(+s.D):X(L-(+s.D));
+    const pilotLeftUp=fromLeft?(s.side!=='R'):(s.side==='R'); const dir=pilotLeftUp?-1:1; const us=UNITS[s.type].map(u=>u[0]); const hl=s===cur;
+    us.forEach((u,k)=>{ const y=cy+dir*(hw+20+k*22); o+=`<rect x="${x-13}" y="${y-8}" width="26" height="16" fill="${hl?'#fdd913':'#fff'}" stroke="#000"/><text x="${x}" y="${y+4}" text-anchor="middle" font-weight="700">${u}${i+1}</text>`; });
+    const yd=cy+dir*(hw+14); o+=`<line x1="${x}" y1="${cy+dir*hw}" x2="${x}" y2="${cy+dir*(hw+10)}" stroke="#000"/>`;
+    const yy=cy-dir*(hw+30); const x0=fromLeft?X(0):X(L); o+=`<line x1="${x0}" y1="${yy}" x2="${x}" y2="${yy}" stroke="#000" marker-start="url(#mk)" marker-end="url(#mk)"/><line x1="${x}" y1="${cy-dir*hw}" x2="${x}" y2="${yy}" stroke="#000" stroke-width=".5" stroke-dasharray="2 2"/>`;
+    o+=`<rect x="${(x0+x)/2-36}" y="${yy-17}" width="72" height="14" fill="#fff"/><text x="${(x0+x)/2}" y="${yy-6}" text-anchor="middle" font-weight="700">D = ${f(+s.D,2)} m</text>`; });
+  return o+'</svg>';
+}
+function maintPages(){
+  const M=state.maint, E=maintEval(), d=s=>s?new Date(s+'T12:00:00').toLocaleDateString('de-DE'):'–';
+  const logoBox=logo.icon?`<div class="mlogo"><img src="${logo.icon}" alt="">${logo.word?`<img src="${logo.word}" alt="INNOVENCE" class="w">`:'<b>INNOVENCE</b>'}</div>`:'<div class="mlogo"><b>INNOVENCE</b></div>';
+  return M.systems.map((s,i)=>{ const se=E.ev[i], tname=s.type==='PAPI'?'PAPI':'A-PAPI';
+    const p1=`<div class="mp port"><div class="mh"><div><div class="mt1">Einstell- und Messprotokoll</div><div class="mt2">für die Anfluggleitwinkelbefeuerung</div>
+        <div class="mt3">${tname} Typ ${esc(s.model||'–')} · Anflug ${esc(s.rwy||'–')}</div><div class="mt3">${esc(M.site||'')}${M.icao?' ('+esc(M.icao)+')':''}</div></div>${logoBox}</div>
+      <table class="kv"><tr><td>Anfluggleitwinkel</td><td><b>${f(+s.theta,2)}° = ${dms(+s.theta)}</b></td></tr><tr><td>Tag der Einstellung</td><td>${d(M.date)}</td></tr><tr><td>Auftrag</td><td>${esc(M.order)}</td></tr></table>
+      <p class="txt">Von Seiten der Flughafenverwaltung haben während der Einstellarbeiten folgende Personen teilgenommen. Sie wurden in der Handhabung und Justage der Geräte eingewiesen: <b>${esc(M.participants||'–')}</b></p>
+      <p class="txt">Folgende Geräteeinstellwinkel und Gerätehöhen wurden vorgenommen (Toleranz ± ${f(+M.tol,1)}′):</p>
+      <div class="meas"><div class="dev">Gerät: ${esc(M.device||'–')}<br>S-Nr.: ${esc(M.serial||'–')}<br>(${esc(M.owner||'')})${M.calib?'<br>kalibriert: '+d(M.calib):''}</div>
+      <table class="mtb"><tr><th>${tname}</th><th>Soll</th><th>Ist</th><th>Abw.</th><th>Neu</th><th>ΔQG</th>${maintHist.length?'<th>Vorher</th>':''}</tr>
+        ${se.rows.map(r=>`<tr><td><b>${r.n}${i+1}</b></td><td>${dms(r.soll)}</td><td>${r.ist!=null?dms(r.ist):''}</td><td>${r.dev==null?'':(r.dev>=0?'+':'−')+f(Math.abs(r.dev),1)+'′'}</td><td>${r.neu!=null?dms(r.neu):''}</td><td>${r.dqg!==''?f(+r.dqg,3)+' m':''}</td>${maintHist.length?`<td>${r.prev!=null?dms(r.prev):'–'}</td>`:''}</tr>`).join('')}</table></div>
+      <div class="sk">${maintSketch(M,s)}</div>
+      <table class="sig"><tr><th>Für die Richtigkeit des Protokolls:</th><th style="width:28%">Datum</th><th style="width:30%">Unterschrift</th></tr>
+        <tr><td><b>Innovence Airport Systems GmbH</b><div class="note2">${esc(M.inspector||'')}</div></td><td>${d(M.date)}</td><td></td></tr>
+        <tr><td><b>${esc(M.site||'Flugplatz')}</b></td><td></td><td></td></tr>
+        <tr><td colspan="3"><b>Hinweis:</b> ${esc(s.hint||'')}</td></tr></table>
+      <div class="pf">Seite ${i*2+1} · ${esc(custKey(M.customer))}</div></div>`;
+    const p2=`<div class="mp land"><div class="mh"><div><div class="mt1">Wartungsprotokoll</div>
+        <table class="kv2"><tr><td>Standort:</td><td><b>${esc(M.site||'–')}</b>${M.icao?' ('+esc(M.icao)+')':''}</td><td>Kunde:</td><td>${esc(M.customer)}</td></tr>
+        <tr><td>Anlage:</td><td>${tname}</td><td>Typ:</td><td>${esc(s.model||'–')}</td></tr>
+        <tr><td>Landerichtung:</td><td>${esc(s.rwy||'–')}</td><td>Auftrag:</td><td>${esc(M.order)}</td></tr>
+        <tr><td>Arbeiten durchgeführt am:</td><td>${d(M.date)}</td><td>Nächste Prüfung:</td><td><b>${d(M.next)}</b> (${esc(M.interval)} Monate)</td></tr></table></div>
+        <div style="text-align:right"><div class="note2">Datum</div><b>${d(M.date)}</b>${logoBox}</div></div>
+      <table class="wt"><tr><th style="width:7mm"></th><th>Durchgeführte Arbeiten</th><th style="width:22mm">Ergebnis</th><th style="width:24mm">Instandsetzung</th><th style="width:38mm">Material</th><th style="width:70mm">Bemerkungen</th></tr>
+        ${CHECKS2.map(([t,sub],k)=>{const v=s.checks[k]||{};return `<tr><td>${k+1})</td><td>${esc(t)}${sub?`<br><span class="note2">(${esc(sub)})</span>`:''}</td><td class="c">${esc(v.s||'')}</td><td class="c">${esc(v.rep||'')}</td><td class="c">${esc(v.mat||'–')}</td><td>${esc(v.r||'')}</td></tr>`}).join('')}
+        <tr><td>${CHECKS2.length+1})</td><td colspan="5">sonstiges: ${esc(s.other||'')}</td></tr>
+        <tr><td></td><td><b>Winkelmessung</b></td><td colspan="4">${se.rows.map(r=>`${r.n}${i+1}: Ist ${r.ist!=null?dms(r.ist):'–'} → ${r.st}${r.neu!=null?' (neu '+dms(r.neu)+')':''}`).join(' · ')}</td></tr>
+        <tr><td></td><td><b>Gesamtergebnis</b></td><td colspan="4"><b>${esc(E.result)}</b>${M.findings?' – '+esc(M.findings):''}</td></tr></table>
+      <div class="sig2"><div>Mitarbeiter Innovence<br><b>${esc(M.inspector||'')}</b></div><div>Kunde / Flugplatzbetreiber</div></div>
+      <div class="pf">Seite ${i*2+2} · ${esc(custKey(M.customer))}</div></div>`;
+    return p1+p2; }).join('');
+}
+function doPrintMaint(){ let s=$('#pg-style'); if(!s){ s=document.createElement('style'); s.id='pg-style'; document.head.appendChild(s); }
+  s.textContent='@media print{@page{size:A4 portrait;margin:0}@page port{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}}';
+  $('#print-area').innerHTML=maintPages(); setTimeout(()=>{ window.print(); if(state.maint.customer) saveMaint(false,true).catch(e=>toast('Protokoll nicht gespeichert: '+e.message,5000)); },50); }
+
+/* ================= Events ================= */
+function showView(v){ $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v)); $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v)); if(v==='layout') renderSheetPreview();
+  if(v==='maint'){ state.maint=upgradeMaint(state.maint); if(!state.maint.customer) state.maint.customer=state.project.ref||state.project.airport||''; renderMaint(); if(state.maint.customer&&!maintHist.length&&msalAccount) loadMaintHist(false); }
+  if(v==='projects'&&msalAccount) listProjects(); window.scrollTo({top:0}); }
+$$('nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
+document.addEventListener('input',e=>{ const el=e.target;
+  if(el.dataset.k){ const k=el.dataset.k; let v=el.value; if(el.type==='number') v=(v===''?null:+v); if(el.classList.contains('code')) v=v.toUpperCase(); set(k,v);
+    if(k==='project.type') {} render(); }
+  else if(el.dataset.mp){ state.legs.params[el.dataset.mp]=el.value===''?0:+el.value; renderAfterLegs(); }
+  else if(el.dataset.m){ if(!state.maint) state.maint=newMaint(); const k=el.dataset.m; state.maint[k]=el.type==='number'?(el.value===''?null:+el.value):el.value;
+    if(k==='date'||k==='interval') state.maint.next=addMonths(state.maint.date,state.maint.interval); renderAfterLegs(); }
+  else if(el.dataset.ms){ const S=state.maint.systems[maintSys], k=el.dataset.ms; S[k]=el.type==='number'?(el.value===''?null:+el.value):(el.classList.contains('code')?el.value.toUpperCase():el.value); renderAfterLegs(); }
+  else if(el.id==='m-hint'){ state.maint.systems[maintSys].hint=el.value; persist(); }
+  else if(el.dataset.mu){ const S=state.maint.systems[maintSys]; const u=(S.units[el.dataset.mu]=S.units[el.dataset.mu]||{}); u[el.dataset.f]=el.value; renderAfterLegs(); }
+  else if(el.dataset.mc){ state.maint.systems[maintSys].checks[+el.dataset.mc][el.dataset.f]=el.value; renderAfterLegs(); }
+  else if(el.dataset.okf){ (state.legs.units[el.dataset.okf]=state.legs.units[el.dataset.okf]||{}).okf=el.value===''?null:+el.value; renderAfterLegs(); }
+});
+document.addEventListener('change',e=>{ if(e.target.tagName==='SELECT'&&e.target.dataset.k){ set(e.target.dataset.k,e.target.value); render(); } });
+$('#btn-import').addEventListener('click',()=>$('#imp-in').click());
+const impQueue=[];
+$('#imp-in').addEventListener('change',e=>{ impQueue.push(...e.target.files); e.target.value=''; if(!$('#imp-modal').classList.contains('open')) nextImport(); });
+function nextImport(){ const fl=impQueue.shift(); if(fl) startImport(fl); }
+$('#imp-close').addEventListener('click',()=>{ $('#imp-modal').classList.remove('open'); nextImport(); });
+$('#imp-apply').addEventListener('click',()=>{ applyImport(); nextImport(); });
+$('#imp-skip').addEventListener('click',()=>{ attachImported(); $('#imp-modal').classList.remove('open'); render(); toast(imp.file.name+' wird mit dem Projekt gespeichert'); nextImport(); });
+$('#imp-prev-p').addEventListener('click',()=>{ if(imp&&imp.page>1){ imp.page--; drawPage().then(renderImportNav); } });
+$('#imp-next-p').addEventListener('click',()=>{ if(imp&&imp.page<imp.pages){ imp.page++; drawPage().then(renderImportNav); } });
+function renderImportNav(){ $('#imp-prev-p').disabled=imp.page<=1; $('#imp-next-p').disabled=imp.page>=imp.pages; }
+document.addEventListener('dragover',e=>{ if([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop',e=>{ const fl=[...e.dataTransfer.files].filter(x=>/\.(pdf|xlsx?)$/i.test(x.name)); if(!fl.length) return; e.preventDefault(); impQueue.push(...fl); if(!$('#imp-modal').classList.contains('open')) nextImport(); });
+$('#files-list').addEventListener('click',e=>{ const b=e.target.closest('[data-rmfile]'); if(!b) return; const x=state.files.splice(+b.dataset.rmfile,1)[0]; const i=pendingUploads.findIndex(u=>u.name===x.name); if(i>=0) pendingUploads.splice(i,1); render(); });
+$('#m-new').addEventListener('click',()=>{ const old=state.maint; state.maint=newMaint(); if(old&&old.systems){ // Stammdaten der Anlagen übernehmen, Messwerte leeren
+    state.maint.customer=old.customer; state.maint.site=old.site; state.maint.icao=old.icao; state.maint.device=old.device; state.maint.serial=old.serial; state.maint.owner=old.owner; state.maint.calib=old.calib; state.maint.interval=old.interval; state.maint.next=addMonths(state.maint.date,old.interval);
+    state.maint.systems=old.systems.map(s=>Object.assign(JSON.parse(JSON.stringify(s)),{units:{},checks:CHECKS2.map(()=>({s:'',rep:'nein',mat:'',r:''})),other:'',hint:''})); }
+  maintSys=0; renderMaint(); persist(); });
+$('#m-sys-tabs').addEventListener('click',e=>{ const M=state.maint; const b=e.target.closest('[data-msys]');
+  if(b){ maintSys=+b.dataset.msys; renderMaint(); return; }
+  if(e.target.id==='m-sys-add'){ const last=M.systems[M.systems.length-1]; const s=Object.assign(JSON.parse(JSON.stringify(last)),{rwy:recip(last.rwy)||'',D:null,units:{},checks:CHECKS2.map(()=>({s:'',rep:'nein',mat:'',r:''})),other:'',hint:''}); M.systems.push(s); maintSys=M.systems.length-1; renderMaint(); persist(); }
+  if(e.target.id==='m-sys-del'&&M.systems.length>1&&window.confirm('Landerichtung '+M.systems[maintSys].rwy+' aus dem Protokoll entfernen?')){ M.systems.splice(maintSys,1); maintSys=0; renderMaint(); persist(); }
+  if(e.target.id==='m-sys-proj'){ const s=newSys(true); const S=M.systems[maintSys]; Object.assign(S,{rwy:s.rwy,type:s.type,theta:s.theta,model:s.model,side:s.side,D:s.D}); M.site=M.site||state.project.airport; M.icao=M.icao||state.project.icao; renderMaint(); persist(); } });
+$('#m-print').addEventListener('click',doPrintMaint);
+$('#m-finish').addEventListener('click',async()=>{ if(!state.maint.customer){ toast('Bitte Kunde angeben'); $('[data-m="customer"]').focus(); return; }
+  const E=maintEval(); if(E.open&&!window.confirm(E.open+' Prüfpunkte sind noch nicht bewertet. Trotzdem abschließen?')) return;
+  try{ await saveMaint(true,false); renderMaint(); }catch(e){ toast('Speichern fehlgeschlagen: '+e.message,6000); } });
+$('#m-hist-load').addEventListener('click',()=>loadMaintHist(true));
+$('#m-hist').addEventListener('click',async e=>{ const d=e.target.closest('[data-mdel]');
+  if(d){ const h=maintHist.find(x=>x.id===d.dataset.mdel); if(!h||!window.confirm('Prüfung vom '+new Date(h.date+'T12:00:00').toLocaleDateString('de-DE')+' löschen? (Papierkorb der Website)')) return;
+    try{ const tok=await graphToken(true), dId=await maintDriveId(tok); await gfetch(tok,`/drives/${dId}/items/${h.id}`,{method:'DELETE'}); maintHist=maintHist.filter(x=>x!==h); renderMaint(); toast('Prüfung gelöscht'); }catch(x){ toast(x.message,6000); } return; }
+  const b=e.target.closest('[data-mopen]'); if(!b) return; const h=maintHist.find(x=>x.id===b.dataset.mopen); if(!h) return;
+  const keys=Object.keys(newMaint()); state.maint=Object.fromEntries(keys.map(k=>[k,JSON.parse(JSON.stringify(h[k]??newMaint()[k]))])); maintSys=0; lastMaintSaved=JSON.stringify(state.maint); renderMaint(); toast('Prüfung vom '+new Date(h.date+'T12:00:00').toLocaleDateString('de-DE')+' geladen'); });
+function renderAfterLegs(){ // Eingabefokus in der Tabelle erhalten
+  const a=document.activeElement; let sel=null;
+  if(a&&a.dataset){ if(a.dataset.okf) sel=`[data-okf="${a.dataset.okf}"]`; else if(a.dataset.mp) sel=`[data-mp="${a.dataset.mp}"]`; else if(a.dataset.mu) sel=`[data-mu="${a.dataset.mu}"][data-f="${a.dataset.f}"]`; else if(a.dataset.mc) sel=`[data-mc="${a.dataset.mc}"][data-f="${a.dataset.f}"]`; else if(a.dataset.ms) sel=`[data-ms="${a.dataset.ms}"]`; }
+  let pos=null; try{ pos=a.selectionStart; }catch(x){}
+  render(); if($('#view-maint').classList.contains('active')) renderMaint();
+  if(sel){ const el=$(sel); if(el){ el.focus(); try{ if(pos!=null) el.setSelectionRange(pos,pos);}catch(x){} } }
+}
+$('#type-btns').addEventListener('click',e=>{ const b=e.target.closest('.np-btn'); if(!b) return; state.project.type=b.dataset.type; const L=latNorm(); state.site.edgeDist=L.edge; state.site.spacing=L.spacing; bindInputs(); render(); });
+$('#maker-btns').addEventListener('click',e=>{ const b=e.target.closest('.np-btn'); if(!b) return; state.legs.maker=b.dataset.maker; state.legs.params=JSON.parse(JSON.stringify(MAKERS[b.dataset.maker].p)); render(); });
+$('#maker-reset').addEventListener('click',()=>{ state.legs.params=JSON.parse(JSON.stringify(MAKERS[state.legs.maker].p)); render(); });
+$('#wth-desired').addEventListener('click',()=>{ state.site.wth=wthRow(+state.site.ewh).desired; bindInputs(); render(); });
+$('#wth-min').addEventListener('click',()=>{ state.site.wth=wthRow(+state.site.ewh).min; bindInputs(); render(); });
+$('#wth-light').addEventListener('click',()=>{ state.site.wth=1.5; bindInputs(); render(); });
+$('#lat-norm').addEventListener('click',()=>{ const L=latNorm(); state.site.edgeDist=L.edge; state.site.spacing=L.spacing; bindInputs(); render(); });
+$('#btn-legs-go').addEventListener('click',()=>showView('legs'));
+$('#btn-print').addEventListener('click',doPrint); $('#btn-print2').addEventListener('click',doPrint);
+$('#btn-save').addEventListener('click',()=>startSave(false));
+$('#btn-new').addEventListener('click',()=>{ if(!confirmNew()) return; state=newState(); openedName=null; bindInputs(); render(); toast('Neues Projekt'); });
+function confirmNew(){ return !state.project.airport || window.confirm('Aktuelles Projekt verwerfen und neu beginnen?'); }
+$('#btn-open-local').addEventListener('click',()=>$('#file-in').click());
+$('#file-in').addEventListener('change',async e=>{ const fl=e.target.files[0]; if(!fl) return; try{ loadState(JSON.parse(await fl.text()),fl.name); toast('Geöffnet: '+fl.name);}catch(x){ toast(x.message);} e.target.value=''; });
+$('#save-close').addEventListener('click',()=>$('#save-modal').classList.remove('open'));
+$('#save-dl').addEventListener('click',()=>{ download(openedName||baseName()+'.json',JSON.stringify(state,null,2)); });
+$('#save-go').addEventListener('click',async()=>{ const ap=$('#sv-ap').value.trim(); if(!ap){ $('#sv-ap').focus(); return; }
+  state.project.airport=ap; state.project.icao=$('#sv-icao').value.trim().toUpperCase(); state.project.by=$('#sv-by').value.trim(); bindInputs(); render();
+  try{ await saveToSP(true); lastSaved=JSON.stringify(state); setSaveState('ok','Gespeichert · SharePoint'); $('#save-modal').classList.remove('open'); }catch(e){ openSaveDialog(e.message); } });
+$('#btn-list').addEventListener('click',listProjects);
+$('#tbl-projects').addEventListener('click',async e=>{ const d=e.target.closest('[data-del]');
+  if(d){ if(!window.confirm('Projekt „'+d.dataset.name+'“ löschen? Es landet im Papierkorb der Website und kann dort wiederhergestellt werden.')) return;
+    try{ const tok=await graphToken(true), dId=await libDrive(tok); await gfetch(tok,`/drives/${dId}/items/${d.dataset.del}`,{method:'DELETE'}); if(openedName===d.dataset.name){ openedName=null; lastSaved=null; } toast('Gelöscht: '+d.dataset.name); listProjects(); }catch(x){ toast(x.message,6000); } return; }
+  const b=e.target.closest('[data-open]'); if(!b) return; try{ await openFromSP(b.dataset.open,b.dataset.name);}catch(x){ toast(x.message);} });
+
+window.addEventListener('resize',()=>{ if($('#view-layout').classList.contains('active')) renderSheetPreview(); });
+
+/* Innovence-Logo & Schrift aus dem Sign Creator übernehmen (gleiche Herkunft), sonst Text-Logo */
+async function loadBrand(){
+  try{ const r=await fetch('../?brand=1',{cache:'force-cache'}); if(!r.ok) return; const t=await r.text();
+    const hd=t.slice(t.indexOf('<header'),t.indexOf('</header>'));
+    const ic=hd.match(/class="brand-icon"[^>]*src="([^"]+)"/), wd=hd.match(/class="brand-word"[^>]*src="([^"]+)"/);
+    if(ic) logo.icon=ic[1]; if(wd) logo.word=wd[1];
+    if(logo.icon) $('#brand').innerHTML=`<img class="bi" alt="" src="${logo.icon}">${logo.word?`<img class="bw" alt="INNOVENCE" src="${logo.word}">`:''}`;
+    const ff=t.match(/@font-face\{[^}]*Neo Sans Std[^}]*\}/g); if(ff){ const st=document.createElement('style'); st.textContent=ff.join('\n'); document.head.appendChild(st); }
+  }catch(e){}
+}
+
+/* Start: Projekt per ?open=<Dateiname> aus der Bibliothek */
+restore(); loadingState=true; bindInputs(); render(); loadingState=false; loadBrand();
+msalInit().then(()=>{ if(msalAccount) setSaveState('','Angemeldet · automatisches Speichern aktiv'); else setSaveState('','Automatisches Speichern','Anmelden'); scheduleAutoSave(); }).catch(()=>setSaveState('err','SharePoint nicht erreichbar – lokal gesichert'));
+const OPEN=new URLSearchParams(location.search).get('open');
+if(OPEN){ (async()=>{ try{ const tok=await graphToken(true), dId=await libDrive(tok); const it=await gfetch(tok,`/drives/${dId}/root:/${encodeURIComponent(OPEN.split('/').pop())}`); await openFromSP(it.id,it.name);}catch(e){ toast('Öffnen: '+e.message,6000);} })(); }
+</script>
+</body>
+</html>

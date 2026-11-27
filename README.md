@@ -13,3 +13,9 @@ Webanwendung zum Entwerfen und Bemaßen von Rollverkehrszeichen (Airfield Guidan
 Die Anwendung ist eine einzelne HTML-Datei (`index.html`) ohne Build-Schritt und läuft auch lokal per Doppelklick. Eingebettet in SharePoint (IV TeamSharing › Sign Creator).
 
 *Prototyp – Maße vor Fertigung gegen die gültige Norm prüfen.*
+
+## PAPI / A-PAPI Standortberechnung (`papi/`)
+
+Standort- und Beinlängenberechnung für PAPI/A-PAPI nach ICAO Annex 14 / Doc 9157 / EASA CS-ADR-DSN, Lageplan und Höhenprofil, Aufstellungsplan A3, Plan-/PDF-Import, Wartungsprotokolle je Kunde. Projekte und Protokolle werden automatisch in SharePoint (IV TeamSharing) gespeichert.
+
+**Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/papi/
