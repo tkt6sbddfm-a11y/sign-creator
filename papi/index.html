@@ -465,13 +465,23 @@ const LAT={PAPI:{edge:15,spacing:9,tolE:1,tolS:1}, APAPI:{edge:15,spacing:9,tolE
 
 /* Hersteller – Gerätemaße (Vorgabewerte, editierbar) */
 const MAKERS={
-  honeywell:{name:'Honeywell',sub:'PAPI PWF52 · Innovence-Vorlage',verified:true,
-    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.02, len:0.80, tubeMin:0.05, tubeMax:1.00}},
-  ocem:{name:'OCEM',sub:'PAPI-Einheit OCEM Airfield',verified:false,
-    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.90, tubeMin:0.05, tubeMax:1.00}},
-  s4ga:{name:'Airsafe S4GA',sub:'Solar-/Netz-PAPI S4GA',verified:false,
-    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.70, tubeMin:0.05, tubeMax:1.00}}};
-const MAKER_FIELDS=[['lpTop','Lichtpunkt über Rohroberkante (m)'],['foot','Fuß + Bruchkupplung + Gewinde (m)'],['insert','Einstecktiefe Rohr (m)'],['plate','Ausgleichs-/PAPI-Platte (m)'],['len','Gerätelänge vorne–hinten L (m)'],['tubeMin','Rohrlänge min. (m)'],['tubeMax','Rohrlänge max. (m)']];
+  honeywell:{name:'Honeywell',sub:'PAPI PWF52 · Innovence-Vorlage',verified:true,out:'Rohrlänge',
+    note:'Werte aus der Innovence-Vorlage „Berechnung der Rohrlänge der Gerätebeine“ (PWF52): −15 cm Gewinde + Fuß, −25 cm inkl. Lichtpunkt, PAPI-Platten +2 cm. Ein öffentliches Handbuch zur PWF52 wurde nicht gefunden.',
+    docs:[],
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.02, len:0.80, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:null}},
+  adb:{name:'ADB Safegate',sub:'PU3L · 3 Beine, Ø 60 mm',verified:true,out:'Beinlänge H (montiert)',
+    note:'Nach Benutzerhandbuch UM-0054 PU3L Rev. 1.9: Bein = Dreifuß + Bruchkupplung + Alu-Rohr Ø 60 mm (Lieferlänge 400 mm, Einstecktiefe 62 mm zur gemessenen Länge addieren). Montierte Beinlänge H 200–570 mm, Gewindestangen max. 60 mm. Strahlachse min. ca. 337 mm (hinteres Bein 200 mm, ≤ 3°), max. ca. 685 mm. Strahlbezugspunkt 500 mm vor Mitte des hinteren Beins. Ergebnis hier = montierte Beinlänge H; Rohr-Schnittmaß = H − Dreifuß/Kupplung lt. Abb. 3 + 62 mm.',
+    docs:[{t:'PU3L Benutzerhandbuch (im Projektordner: de-de_UM-0054-PAPI-PU3L v1.9.pdf)',u:''},{t:'ADB Safegate PU3L Produktseite',u:'https://adbsafegate.com/products/airfield/approach-lighting/PU3L-PAPI-precision-approach-path-indicator'}],
+    p:{lpTop:0.137, foot:0, insert:0, plate:0, len:0.50, tubeMin:0.200, tubeMax:0.570, lpMin:0.337, lpMax:0.685, adj:0.060}},
+  ocem:{name:'OCEM',sub:'PAPI · 4 Stützen, Alu-Bein mit Sollbruchstelle',verified:false,out:'Rohrlänge',
+    note:'Laut OCEM: 4 Stützen je Gerät, Alu-Bein mit Bruchkupplung/Sollbruchrille, oben Edelstahl-Gewindestange zur Höhenjustage ±30 mm; Beine werden auf Länge geschnitten. Lichtpunkthöhe und Fuß-/Kupplungsmaße stehen im OCEM-Handbuch (Download auf der Produktseite) – Werte unten bitte daraus übernehmen.',
+    docs:[{t:'OCEM PAPI – Produktseite mit Handbuch-Download (EN/IT)',u:'https://ocem.com/en/products/papi/'},{t:'OCEM PAPI Katalog (EN)',u:'https://approachnavigation.com/wp-content/uploads/2019/12/PAPI-catalogue-english.pdf'}],
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.90, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:0.030}},
+  s4ga:{name:'Airsafe S4GA',sub:'LED-PAPI · Edelstahlrahmen, 3 Beine',verified:false,out:'Rohrlänge',
+    note:'Laut Datenblatt S4GA LED-PAPI (L-880/L-881): Grundrahmen Edelstahl, Bruchkupplung Aluminium, 3 verstellbare Beine je Gerät mit Bruchverbinder und Fußplatte, Gesamthöhe 680–1000 mm (verstellbar), 1055 × 980 mm, 47 kg. Lichtpunkthöhe nicht angegeben – Wert aus dem S4GA-Handbuch eintragen (wird mit dem System geliefert).',
+    docs:[{t:'S4GA LED-PAPI Datenblatt (24 V DC)',u:'https://solutions4ga.com/wp-content/uploads/2022/04/10131-S4GA-LED-PAPI-Precision-Approach-Path-Indicator-24-VDC-Power-Supply.pdf'},{t:'S4GA LED-PAPI Datenblatt (230 V)',u:'https://approachnavigation.com/wp-content/uploads/2024/07/S4GA-LED-PAPI-230V-Datasheet.pdf'}],
+    p:{lpTop:0.10, foot:0.15, insert:0.00, plate:0.00, len:0.90, tubeMin:0.05, tubeMax:1.00, lpMin:null, lpMax:null, adj:null}}};
+const MAKER_FIELDS=[['lpMin','Lichtpunkt über Fundament min. (m)'],['lpMax','Lichtpunkt über Fundament max. (m)'],['adj','Justage Gewindestange ± (m)'],['lpTop','Lichtpunkt über Rohroberkante (m)'],['foot','Fuß + Bruchkupplung + Gewinde (m)'],['insert','Einstecktiefe Rohr (m)'],['plate','Ausgleichs-/PAPI-Platte (m)'],['len','Gerätelänge vorne–hinten L (m)'],['tubeMin','Rohrlänge min. (m)'],['tubeMax','Rohrlänge max. (m)']];
 
 /* ================= Zustand ================= */
 const today=()=>new Date().toISOString().slice(0,10);
@@ -643,7 +653,8 @@ function legRows(R){
     const ok_=has?+okf:null; const diff=has?lpRel-ok_:NaN;
     const tube=diff-P.lpTop-P.foot+P.insert-P.plate;
     const dLeg=(P.len||0)*tan(u.deg)/2;
-    return {n:u.n,deg:u.deg,okf:ok_,lp:lpRel,diff,tube,front:tube+dLeg,rear:tube-dLeg,ok:has&&tube>=P.tubeMin&&tube<=P.tubeMax,has,
+    const lpOk=!has||((P.lpMin==null||diff>=P.lpMin-1e-6)&&(P.lpMax==null||diff<=P.lpMax+1e-6));
+    return {n:u.n,deg:u.deg,okf:ok_,lp:lpRel,diff,tube,front:tube+dLeg,rear:tube-dLeg,ok:has&&tube>=P.tubeMin&&tube<=P.tubeMax&&lpOk,lpOk,has,
       lpTop:P.lpTop,foot:P.foot,plate:P.plate}; });
 }
 
@@ -689,15 +700,14 @@ function renderLegs(R){
   const L=state.legs, M=MAKERS[L.maker];
   $('#maker-btns').innerHTML=Object.entries(MAKERS).map(([k,m])=>`<button class="np-btn${k===L.maker?' on':''}" data-maker="${k}"><b>${m.name}</b><span>${m.sub}</span></button>`).join('');
   $('#maker-tag').textContent=M.name;
-  $('#maker-hint').innerHTML=M.verified?`<div class="info">Werte nach Innovence-Vorlage „Berechnung der Rohrlänge der Gerätebeine“ (−15 cm Gewinde + Fuß, −25 cm inkl. Lichtpunkt, PAPI-Platten +2 cm).</div>`:
-    `<div class="hint">Für ${M.name} sind noch keine geprüften Gerätemaße hinterlegt – Werte aus dem Hersteller-Datenblatt eintragen (Lichtpunkt über Rohroberkante, Fuß/Bruchkupplung, Einstecktiefe, zul. Rohrlängen).</div>`;
+  $('#maker-hint').innerHTML=`<div class="${M.verified?'info':'hint'}">${esc(M.note)}${M.docs.length?'<div style="margin-top:6px">'+M.docs.map(d=>d.u?`<a href="${esc(d.u)}" target="_blank" rel="noopener">${esc(d.t)}</a>`:esc(d.t)).join(' · ')+'</div>':''}${M.verified?'':'<div style="margin-top:4px"><b>Fuß-/Lichtpunktmaße noch Platzhalter.</b></div>'}</div>`;
   const P=L.params;
-  $('#maker-params').innerHTML=MAKER_FIELDS.map(([k,l])=>`<div class="field"><label>${l}</label><input type="number" step="0.001" data-mp="${k}" value="${P[k]??''}"></div>`).join('');
+  $('#maker-params').innerHTML=MAKER_FIELDS.map(([k,l])=>`<div class="field"><label>${l}</label><input type="number" step="0.001" data-mp="${k}" value="${P[k]??''}" placeholder="–"></div>`).join('');
   const lpRel=legLP(R), ref=legRef();
   $('#lp-info').innerHTML=`Soll-Lichtpunkt aus Standortberechnung: <b>${(R.zL>=0?'+':'')+f(R.zL,3)} m</b> rel. Schwelle · <b>${(lpRel>=0?'+':'')+f(lpRel,3)} m</b> rel. Referenzpunkt${ref!=null?` · absolut <b>${f(ref+lpRel,3)} m ü. NN</b>`:''}. Alle Lichtpunkte in einer horizontalen Ebene.`;
   const rows=legRows(R);
-  $('#tbl-legs').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellw.</th><th class="num">OK Fundament rel. Ref. (m)</th>${ref!=null?'<th class="num">OKF m ü. NN</th>':''}<th class="num">LP − OKF</th><th class="num">Rohrlänge</th><th class="num">vorne / hinten</th><th>Status</th></tr></thead><tbody>`+
-    rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num">${dms(r.deg)}</td><td class="num"><input type="number" step="0.001" data-okf="${r.n}" value="${r.has?r.okf:''}"></td>${ref!=null?`<td class="num">${r.has?f(ref+r.okf,3):'–'}</td>`:''}<td class="num">${r.has?f(r.diff*1000,0)+' mm':'–'}</td><td class="num"><b>${r.has?f(r.tube*1000,0)+' mm':'–'}</b></td><td class="num">${r.has&&P.len?f(r.front*1000,0)+' / '+f(r.rear*1000,0)+' mm':'–'}</td><td>${!r.has?'<span class="note">Nivellement eintragen</span>':r.ok?'<span class="ok">✓ im Bereich</span>':r.tube<P.tubeMin?'<span class="bad">Fundament zu hoch</span>':'<span class="bad">Fundament zu tief</span>'}</td></tr>`).join('')+'</tbody>';
+  $('#tbl-legs').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellw.</th><th class="num">OK Fundament rel. Ref. (m)</th>${ref!=null?'<th class="num">OKF m ü. NN</th>':''}<th class="num">LP − OKF</th><th class="num">${esc(M.out)}</th><th class="num">vorne / hinten</th><th>Status</th></tr></thead><tbody>`+
+    rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num">${dms(r.deg)}</td><td class="num"><input type="number" step="0.001" data-okf="${r.n}" value="${r.has?r.okf:''}"></td>${ref!=null?`<td class="num">${r.has?f(ref+r.okf,3):'–'}</td>`:''}<td class="num">${r.has?f(r.diff*1000,0)+' mm':'–'}</td><td class="num"><b>${r.has?f(r.tube*1000,0)+' mm':'–'}</b></td><td class="num">${r.has&&P.len?f(r.front*1000,0)+' / '+f(r.rear*1000,0)+' mm':'–'}</td><td>${!r.has?'<span class="note">Nivellement eintragen</span>':r.ok?'<span class="ok">✓ im Bereich</span>':(r.tube<P.tubeMin||(P.lpMin!=null&&r.diff<P.lpMin))?'<span class="bad">Fundament zu hoch</span>':'<span class="bad">Fundament zu tief</span>'}${r.has&&P.adj?`<div class="note">Justage ±${f(P.adj*1000,0)} mm</div>`:''}</td></tr>`).join('')+'</tbody>';
   $('#viz-legs').innerHTML=svgLegs(R,rows);
 }
 function renderNorms(R){
@@ -999,7 +1009,7 @@ const CHECKS2=[
  ['Standbeine, Bruchkupplungen, Ausrichtung','frangible intakt, Gerät horizontal (Libelle), parallel zur SLB'],
  ['Helligkeitsstufen, Schaltung, Isolationswiderstand','Funktion; Messwert in MΩ unter Bemerkungen'],
  ['Umfeld und Hindernisschutzfläche (OPS)','Bewuchs am Gerät, OPS frei, Sicht aus Anflugrichtung']];
-const MODEL_OF={honeywell:'Honeywell PWF52',ocem:'OCEM',s4ga:'Airsafe S4GA'};
+const MODEL_OF={honeywell:'Honeywell PWF52',adb:'ADB Safegate PU3L',ocem:'OCEM',s4ga:'Airsafe S4GA'};
 let lastMaintSaved=null, maintHist=[], maintSys=0;
 function addMonths(d,m){ const x=new Date(d+'T12:00:00'); x.setMonth(x.getMonth()+(+m||0)); return x.toISOString().slice(0,10); }
 const custKey=c=>String(c||'').trim().replace(/[#%*:<>?\/\\|"~&{}]+/g,'_').replace(/\.+$/,'')||'Ohne Kunde';
@@ -1167,7 +1177,7 @@ $$('nav button').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.vi
 document.addEventListener('input',e=>{ const el=e.target;
   if(el.dataset.k){ const k=el.dataset.k; let v=el.value; if(el.type==='number') v=(v===''?null:+v); if(el.classList.contains('code')) v=v.toUpperCase(); set(k,v);
     if(k==='project.type') {} render(); }
-  else if(el.dataset.mp){ state.legs.params[el.dataset.mp]=el.value===''?0:+el.value; renderAfterLegs(); }
+  else if(el.dataset.mp){ state.legs.params[el.dataset.mp]=el.value===''?(/^(lpMin|lpMax|adj)$/.test(el.dataset.mp)?null:0):+el.value; renderAfterLegs(); }
   else if(el.dataset.m){ if(!state.maint) state.maint=newMaint(); const k=el.dataset.m; state.maint[k]=el.type==='number'?(el.value===''?null:+el.value):el.value;
     if(k==='date'||k==='interval') state.maint.next=addMonths(state.maint.date,state.maint.interval); renderAfterLegs(); }
   else if(el.dataset.ms){ const S=state.maint.systems[maintSys], k=el.dataset.ms; S[k]=el.type==='number'?(el.value===''?null:+el.value):(el.classList.contains('code')?el.value.toUpperCase():el.value); renderAfterLegs(); }
