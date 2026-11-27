@@ -1614,6 +1614,13 @@ restore(); loadingState=true; bindInputs(); render(); loadingState=false; loadBr
 loadAirfields().then(()=>{ const a=AF&&state.project.icao?AF.find(x=>x.i===state.project.icao):null; if(a){ const dl=document.getElementById('rwy-list'); if(dl) dl.innerHTML=a.r.flatMap(r=>[r.a,r.b]).filter(x=>/^\d{2}[LRC]?$/.test(x)).map(x=>`<option value="${x}">`).join(''); } render(); });
 msalInit().then(()=>{ if(msalAccount) setSaveState('','Angemeldet · automatisches Speichern aktiv'); else setSaveState('','Automatisches Speichern','Anmelden'); scheduleAutoSave(); }).catch(()=>setSaveState('err','SharePoint nicht erreichbar – lokal gesichert'));
 const OPEN=new URLSearchParams(location.search).get('open');
+const OPEN_M=new URLSearchParams(location.search).get('wartung');
+if(OPEN_M){ (async()=>{ try{ const tok=await graphToken(true), dId=await maintDriveId(tok); const rel=decodeURIComponent(OPEN_M).replace(/^\/+/,'');
+  const it=await gfetch(tok,`/drives/${dId}/root:/${rel.split('/').map(encodeURIComponent).join('/')}`);
+  const r=await fetch(`https://graph.microsoft.com/v1.0/drives/${dId}/items/${it.id}/content`,{headers:{Authorization:'Bearer '+tok}}); const j=await r.json();
+  if(j.project){ loadingState=true; Object.assign(state.project,j.project); bindInputs(); render(); loadingState=false; }
+  const keys=Object.keys(newMaint()); state.maint=upgradeMaint(Object.fromEntries(keys.map(k=>[k,j[k]??newMaint()[k]]))); maintSys=0; lastMaintSaved=JSON.stringify(state.maint);
+  showView('maint'); loadMaintHist(false); toast('Wartungsprotokoll geöffnet: '+it.name,5000); }catch(e){ toast('Öffnen: '+e.message,6000); } })(); }
 if(OPEN){ (async()=>{ try{ const tok=await graphToken(true), dId=await libDrive(tok); const it=await gfetch(tok,`/drives/${dId}/root:/${encodeURIComponent(OPEN.split('/').pop())}`); await openFromSP(it.id,it.name);}catch(e){ toast('Öffnen: '+e.message,6000);} })(); }
 </script>
 </body>
