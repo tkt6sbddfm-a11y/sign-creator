@@ -229,15 +229,16 @@ Kreisleistung      P_KR = (P_L + P_K + P_Master) · (1 + Reserve)
 Kreisspannung      U_KR = P_KR / I
 berechnete Leist.  P_B  = P_KR · Gleichzeitigkeit · (1 + Reserve)      → Auswahl CCR-Baugröße ≥ P_B
 Auslastung CCR         = P_KR / CCR-Nennleistung
-Verluste Station   P_V  = 80 + 1,2 · P_KR / 196 + 0,05 · P_KR   (P_KR &lt; 7,5 kVA; darüber /340)
+Verluste Station   P_V  = 80 + 1,2 · P_KR / 196 + 0,05 · P_KR   (Thyristor; P_KR &lt; 7,5 kVA; darüber /340)
+                   P_V  = P_KR · (1/η − 1)   (IGBT/PWM-Sinus η 0,93 · Ferroresonant η 0,90)
 Netzleistung       P_N  = P_KR + P_V
-Netzstrom          I_N  = P_N / 0,85 / 230 V (CCR ≤ 7,5 kVA)  bzw. / 400 V (darüber)
+Netzstrom          I_N  = P_N / cos φ / 230 V (CCR ≤ 7,5 kVA)  bzw. / 400 V (darüber)   cos φ: Thyristor 0,85 · Sinus-CCR 0,99
 Sek.-Prüfung       P_Lampe + Sek.-Kabelverlust (2-Kanal: 4·L) + Modul ≤ R_max(Trafo) · I²   (EN 61823 / FAA 150/5345-47)
 SCROLL III         Lampentrafo ≥ max(200 W; 2 × Lampenleistung)   (ADB L9 Circuit Calculation)
 SELV/PELV          U_KR ≤ 1000 V · CCR-Nennspannung ≤ 1000 V · U_KR ≤ validierte Kreisspannung des Sicherheitstrafos
                    je Feuertyp: Trafotyp der gewählten Serie (z. B. 65 W → EFLA KR636.1), U0 (Datenblatt) ≤ 50 V,
                    U_KR ≤ nachgewiesene Kreisspannung U_val · Ausführung mit Erdung nur PELV
-                   U_sek = P_T / I ≤ 50 V (nass 25 V) · Drossel bei Phasenanschnitt</div>
+                   U_sek = P_T / I ≤ 50 V (nass 25 V) · Thyristor: Nachweis U_val + Drossel · Sinus-CCR: Datenblatt-U0 maßgeblich, Bestätigungsmessung</div>
     <b style="font-size:15px;display:block;margin-top:14px">Rechenweg Methode B (Kurzverfahren)</b>
 <div class="formula">Lampentrafo-Leistung  P_LT = P_Lampe + P_Remote + I² · 2 · L_sek / (γ · q_sek)
 Verlust Prim.-Kabel   P_VP = I² · L_prim / (γ · q_prim)
@@ -270,7 +271,7 @@ Prim.-Spannung        U_ist = S / 6,6 A · U_max = S_Norm / 6,6 A → FLYCY 1/2 
       <li>Eaton Crouse-Hinds bzw. Hughey &amp; Phillips: Integro L-830/L-831 (Teilenummern 117xx/116xx).</li>
       <li>ATG airports „Series Circuit Toroidal Isolating Transformers“ (10–500 W); OCEM TSE (abgekündigt, 45–200 VA).</li>
       <li>Max. ohmsche Sekundärlast Lampentrafo: IEC/EN 61823 und FAA AC 150/5345-47 (Series Circuit Isolation Transformers).</li>
-      <li>Constant Current Regulators: IEC 61822 / FAA AC 150/5345-10.</li>
+      <li>Constant Current Regulators: IEC 61822 / FAA AC 150/5345-10. Thyristor: ADB MCR³ (η 90–92 %, cos φ &gt; 0,9/0,95, Leerlauf &lt; 1,4 × U<sub>N</sub>), ATG Micro 100. IGBT/PWM-Sinus: CCR-2100S (η ≥ 92 %, PF ≥ 0,99, Leerlauf &lt; 1,3 × U<sub>N</sub>), OCEM DIAM4200/UR3000 (η &gt; 90–94 %, PF ≈ 1), ATG Micro 200. Ferroresonant: L-828 (η &gt; 90 %, PF 0,99).</li>
     </ul>
     <p class="note">Prototyp – Ergebnisse vor Ausführung fachlich prüfen. Herstellerdaten (Feuer, Trafo, CCR) haben Vorrang vor Pauschalwerten.</p>
   </div>
@@ -299,6 +300,12 @@ const KB = (() => {
       aglas:      { name: 'ADB AGLAS Remote',           p1: 15, p2: 15, pmax: 0,   scroll: false, ok: true,  src: 'Datenblatt AGLAS: Verbrauch Remote typ. < 15 W' },
       atg:        { name: 'ATG SmartSwitch / LMSU',     p1: 2,  p2: 2,  pmax: 0,   scroll: false, ok: true,  src: 'atg airports SmartSwitch: Leistungsaufnahme < 2 W' },
       other:      { name: 'sonstiges Modul',            p1: 5,  p2: 8,  pmax: 0,   scroll: false, ok: false, src: 'frei – Herstellerwert eintragen' }
+    },
+    // CCR-Technik: Thyristor = Excel-Verlustformel; Sinus-Regler über Wirkungsgrad
+    ccrTech: {
+      thy:   { name: 'Thyristor (Phasenanschnitt)', eta: 0,    cos: 0.85, voc: 1.4, phase: true,  src: 'Innovence-Excel (Verlustformel, cos φ 0,85); ADB MCR³: η 90–92 %, cos φ > 0,9 (≤ 10 kVA) / > 0,95 (≥ 15 kVA), Leerlauf < 1,4 × U_N' },
+      igbt:  { name: 'IGBT / PWM (Sinusausgang)',   eta: 0.93, cos: 0.99, voc: 1.3, phase: false, src: 'CCR-2100S: η ≥ 92 %, PF ≥ 0,99, Leerlauf < 1,3 × U_N; OCEM DIAM4200/UR3000: η > 90–94 %, PF ≈ 1; ATG Micro 200: η ≥ 90 %, PF ≥ 0,95' },
+      ferro: { name: 'Ferroresonant (Sinus)',       eta: 0.90, cos: 0.99, voc: 0,   phase: false, src: 'L-828 Ferroresonant (Airport Lighting Co.): η > 90 %, PF 0,99, sinusförmiger Ausgang' }
     },
     cable2K: true,     // 2-Kanal-Module: zweites Sekundärkabel (Adernpaar) je Feuer berücksichtigen
     // SELV/PELV nach DIN EN IEC 61820-3-4 (VDE 0161-120-3-4)
@@ -452,10 +459,13 @@ const KB = (() => {
     const sugg = P.ccrSizes.find(s => ber <= s * 1000) || null; // Vorschlag
     const ccr = num(c.ccr) || sugg || 0;                        // AK
     const ausl = ccr ? kreis / (ccr * 1000) : 0;                // AL
-    const vst = kreis ? r0(kreis < P.lossSplit ? 80 + 1.2 * kreis / 196 + 0.05 * kreis : 80 + 1.2 * kreis / 340 + 0.05 * kreis) : 0; // AR
+    const tech = techOf(c, P);
+    const vst = !kreis ? 0 : tech.eta > 0 ? r0(kreis * (1 / tech.eta - 1))
+      : r0(kreis < P.lossSplit ? 80 + 1.2 * kreis / 196 + 0.05 * kreis : 80 + 1.2 * kreis / 340 + 0.05 * kreis); // AR
     const netz = kreis + vst;                                   // AS
     const big = ber > 7500;
-    const inet = ber > 0 ? netz / P.netCos / (big ? P.u3 : P.u1) : 0; // AT
+    const cosN = tech.key === 'thy' ? P.netCos : tech.cos;
+    const inet = ber > 0 ? netz / cosN / (big ? P.u3 : P.u1) : 0; // AT
     // Prüfung Sekundärlast je Trafotyp (Lampe + Sek.-Kabel einer Leuchte + Modul) gegen Pmax des Trafos
     const k2 = m2 > 0 && P.cable2K ? 4 : 2;                     // 2-Kanal: zwei Kabel → 4·L
     const pMod = m2 > 0 ? mod.p2 : m1 > 0 ? mod.p1 : 0;
@@ -468,11 +478,12 @@ const KB = (() => {
       return { scrollMin, scrollOk: !scrollMin || t >= scrollMin, t, p, pc, load: Math.round(load), u: load / P.I, pmax: pmax ? Math.round(pmax) : null, ok: pmax == null ? null : load <= pmax, modOk };
     });
     const flycy = uk < 1000 ? '1/2 kV' : uk < 3000 ? '3/6 kV' : '5/10 kV';
-    const selv = selvCheck(c, P, { uk, ccr, secChecks, types, mod, m1, m2 });
-    return { selv, mod, modP, k2, nCable, lamp, nTrafo, lsTot, cable, secLoss, priLoss, base, kreis, uk, ber, sugg, ccr, ausl, vst, netz, inet, big,
+    const selv = selvCheck(c, P, { uk, ccr, secChecks, types, mod, m1, m2, tech });
+    return { tech, cosN, selv, mod, modP, k2, nCable, lamp, nTrafo, lsTot, cable, secLoss, priLoss, base, kreis, uk, ber, sugg, ccr, ausl, vst, netz, inet, big,
       reg10: ber > 0 && !big ? 0.5 : 0, reg25: big ? 1 : 0, secChecks, flycy, over: ccr && ber > ccr * 1000 };
   }
 
+  function techOf(c, P) { const k = c.tech || 'thy'; return Object.assign({ key: k }, (P.ccrTech && P.ccrTech[k]) || DEF.ccrTech.thy); }
   function modOf(c, P) { const k = c.mod || 'asd'; return Object.assign({ key: k }, (P.modules && P.modules[k]) || DEF.modules.asd); }
 
   // SELV/PELV-Prüfung nach DIN EN IEC 61820-3-4 – läuft immer mit; „aktiv“ nur, wenn der Kreis als SELV/PELV markiert ist
@@ -496,13 +507,21 @@ const KB = (() => {
       if (!ty) { add(false, `${st.name}: kein Typ für ${t} W vorhanden`); return; }
       assigned.push({ t, code: ty.code });
       if (ty.uoc > 0) add(ty.uoc <= uMax, ty.bound ? `${ty.code}: Leerlaufspannung lt. Hersteller nur als Obergrenze < ${ty.uoc} V (3 × Nennspannung) ${ty.uoc <= uMax ? '≤' : '>'} ${uMax} V` : `${ty.code}: Leerlaufspannung Datenblatt < ${ty.uoc} V ${ty.uoc <= uMax ? '≤' : '>'} ${uMax} V`, ty.bound && ty.uoc > uMax);
-      if (ty.uVal > 0) add(r.uk <= ty.uVal, `${ty.code}: Kreisspannung ${Math.round(r.uk)} V ${r.uk <= ty.uVal ? '≤' : '>'} nachgewiesen ${ty.uVal} V`);
-      else add(false, `${ty.code}: keine SELV-Messung mit Phasenanschnitt-CCR – Nachweis nach 5.4 / 6.2.2 nötig`, true);
-      if (ty.uVal > 0 && !ty.valid) add(false, `${ty.code}: ${ty.uVal} V nur aus Einzel-/Vergleichsmessung – Systemvalidierung (6.2.2) für das Projekt nötig`, true);
-      if (ty.uVal > 0 && ccrU > ty.uVal) add(false, `${ty.code}: CCR kann bis ${Math.round(ccrU)} V liefern – über dem Nachweis von ${ty.uVal} V (Stufe/Anzapfung begrenzen)`, true);
+      if (r.tech.phase) {
+        if (ty.uVal > 0) add(r.uk <= ty.uVal, `${ty.code}: Kreisspannung ${Math.round(r.uk)} V ${r.uk <= ty.uVal ? '≤' : '>'} nachgewiesen ${ty.uVal} V (Phasenanschnitt)`);
+        else add(false, `${ty.code}: keine SELV-Messung mit Phasenanschnitt-CCR – Nachweis nach 5.4 / 6.2.2 nötig`, true);
+        if (ty.uVal > 0 && !ty.valid) add(false, `${ty.code}: ${ty.uVal} V nur aus Einzel-/Vergleichsmessung – Systemvalidierung (6.2.2) für das Projekt nötig`, true);
+        if (ty.uVal > 0 && ccrU > ty.uVal) add(false, `${ty.code}: CCR kann bis ${Math.round(ccrU)} V liefern – über dem Nachweis von ${ty.uVal} V (Stufe/Anzapfung begrenzen)`, true);
+      } else {
+        if (ty.uoc > 0 && !ty.bound && ty.uoc <= uMax) add(true, `${ty.code}: Sinus-CCR – Leerlaufspannung lt. Datenblatt (sinusförmig) maßgeblich`);
+        else if (!(ty.uVal > 0 && ty.valid)) add(false, `${ty.code}: Sinus-CCR – keine gesicherte Leerlaufspannung, Bestätigungsmessung nach 6.2.2 nötig`, true);
+        if (ty.uVal > 0 && ty.valid) add(true, `${ty.code}: Nachweis ${ty.uVal} V mit Phasenanschnitt liegt vor (Sinus-CCR unkritischer)`);
+      }
     });
     r.secChecks.forEach(x => add(x.u <= uMax, `Ausgangsspannung ${x.t} W (Last): ${f0(x.u)} V ${x.u <= uMax ? '≤' : '>'} ${uMax} V ${wet ? '(nass)' : '(trocken)'} (4.7.3.2)`));
-    if (st.drossel) add(!!c.drossel, 'Sättigungsdrossel am Speisetrafo vorgesehen', true);
+    if (st.drossel && r.tech.phase) add(!!c.drossel, 'Sättigungsdrossel am Speisetrafo vorgesehen (Thyristor-CCR)', true);
+    if (!r.tech.phase) add(true, `${r.tech.name}: kein steiler Stromanstieg – Drossel nicht erforderlich`);
+    add(true, 'Hinweis: Abnahmemessung Leerlaufspannung nach 6.1 / 6.2.2 vorsehen (Effektivwert und Spitze, Messgerät Crestfaktor > 20)');
     const fail = L.some(x => !x.ok && !x.warn), warn = L.some(x => !x.ok && x.warn);
     return { active: !!c.selv, mode: c.selv || '', st, uMax, list: L, assigned, status: fail ? 'fail' : warn ? 'warn' : 'ok' };
   }
@@ -539,13 +558,13 @@ const LS_KEY = 'innovence-kreisleistung-v1';
 let state = blank();
 function blank(){ return { p:{projekt:'',ort:'',station:'',status:'Ausführungsplanung',datum:new Date().toISOString().slice(0,10),bearb:'',rev:''}, params:JSON.parse(JSON.stringify(KB.DEF)), kreise:[], sek:sekDef() }; }
 function sekDef(){ return {mod:'asd',selvMark:0,asd:'oh. ASD',asdp:8,gamma:56,I:6.6,q:[2.5,4,6],l0:5,l1:240,dl:5,lamp:{15:10,25:20,45:34,65:100,100:100,150:100,200:100,300:200,500:315}}; }
-function newKreis(o={}){ return Object.assign({sys:'',kreis:'',types:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],asd1:0,asd2:0,qp:6,lp:0,qs:2.5,ls:0,master:0,res:0.1,gf:1,ccr:0,bem:'',fold:false,mod:'asd',selv:'',selvTrafo:'amerace65',wet:false,drossel:false}, o); }
+function newKreis(o={}){ return Object.assign({sys:'',kreis:'',types:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],asd1:0,asd2:0,qp:6,lp:0,qs:2.5,ls:0,master:0,res:0.1,gf:1,ccr:0,bem:'',fold:false,tech:'thy',mod:'asd',selv:'',selvTrafo:'amerace65',wet:false,drossel:false}, o); }
 const $ = s => document.querySelector(s);
 const fmt = (v,d=0) => (v==null||!isFinite(v)) ? '–' : Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',3200); }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
-function mergeParams(o){ const p=Object.assign(JSON.parse(JSON.stringify(KB.DEF)),o||{}); p.modules=Object.assign(JSON.parse(JSON.stringify(KB.DEF.modules)),(o||{}).modules||{}); if(!Array.isArray(p.trafoSeries)||!p.trafoSeries.length) p.trafoSeries=JSON.parse(JSON.stringify(KB.DEF.trafoSeries)); delete p.selvTypes; p.trafoR=Object.assign({},KB.DEF.trafoR,p.trafoR||{}); return p; }
+function mergeParams(o){ const p=Object.assign(JSON.parse(JSON.stringify(KB.DEF)),o||{}); p.modules=Object.assign(JSON.parse(JSON.stringify(KB.DEF.modules)),(o||{}).modules||{}); p.ccrTech=Object.assign(JSON.parse(JSON.stringify(KB.DEF.ccrTech)),(o||{}).ccrTech||{}); if(!Array.isArray(p.trafoSeries)||!p.trafoSeries.length) p.trafoSeries=JSON.parse(JSON.stringify(KB.DEF.trafoSeries)); delete p.selvTypes; p.trafoR=Object.assign({},KB.DEF.trafoR,p.trafoR||{}); return p; }
 function load(){ try{ const s=localStorage.getItem(LS_KEY); if(s){ const o=JSON.parse(s); state=Object.assign(blank(),o); state.params=mergeParams(o.params); state.sek=Object.assign(sekDef(),o.sek||{}); } }catch(e){} }
 
 /* ---------- Projektkopf ---------- */
@@ -575,6 +594,7 @@ function cardHTML(k,i){
     <div class="field" style="flex:1 1 200px"><label>System / Bezeichnung</label><input type="text" data-i="${i}" data-k="sys" value="${esc(k.sys)}" placeholder="z. B. APH Kreis 1"></div>
     <div class="field" style="flex:0 1 150px"><label>Kreis-Nr.</label><input type="text" data-i="${i}" data-k="kreis" value="${esc(k.kreis)}" placeholder="APH 09L/1"></div>
     <div class="field"><label>CCR gewählt</label><select data-i="${i}" data-k="ccr">${ccrOpts}</select></div>
+    <div class="field"><label>CCR-Technik</label><select data-i="${i}" data-k="tech">${Object.entries(state.params.ccrTech).map(([key,t])=>`<option value="${key}" ${(k.tech||'thy')===key?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
     <div id="sum${i}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:5px"></div>
     <span class="spacer"></span>
     <button class="btn small" data-act="fold" data-i="${i}">${k.fold?'Aufklappen':'Einklappen'}</button>
@@ -632,7 +652,7 @@ function updateResult(i){
     <span>CCR ${(+k.ccr)?'gewählt':'Vorschlag'}</span><b>${fmt(a.ccr,1)} kVA</b>
     <span>Auslastung CCR</span><b>${fmt(pct,1)} %</b></div>
     <div class="bar"><i class="${cls}" style="width:${Math.min(pct,100)}%"></i></div>
-    <div class="res" style="margin-top:6px"><span>Verluste Station</span><b>${fmt(a.vst)} W</b><span>Netzleistung</span><b>${fmt(a.netz)} W</b><span>Netzstrom (${a.big?'400':'230'} V)</span><b>${fmt(a.inet,1)} A</b>
+    <div class="res" style="margin-top:6px"><span>Verluste Station (${a.tech.eta?'η '+fmt(a.tech.eta*100,0)+' %':'Thyristor-Formel'})</span><b>${fmt(a.vst)} W</b><span>Netzleistung</span><b>${fmt(a.netz)} W</b><span>Netzstrom (${a.big?'400':'230'} V, cos φ ${fmt(a.cosN,2)})</span><b>${fmt(a.inet,1)} A</b>
     <span>Methode B: Speisetrafo / Norm</span><b>${fmt(b.kva,2)} / ${b.norm?fmt(b.norm,1):'–'} kVA</b></div>`
     : '<span class="note">Feuer und Leistungen eintragen.</span>';
   const badges=[];
@@ -659,7 +679,7 @@ function onInput(e){
   if(el.dataset.t!=null){ k.types[+el.dataset.t][+el.dataset.c]=KB.num(el.value); }
   else { const key=el.dataset.k; if(!key) return;
     if(key==='resp') k.res=KB.num(el.value)/100;
-    else if(['sys','kreis','bem','mod','selv','selvTrafo'].includes(key)) k[key]=el.value;
+    else if(['sys','kreis','bem','mod','selv','selvTrafo','tech'].includes(key)) k[key]=el.value;
     else if(key==='wet') k.wet=el.value==='1';
     else if(key==='drossel') k.drossel=el.checked;
     else k[key]=KB.num(el.value); }
@@ -692,11 +712,11 @@ function renderOverview(){
     ['SELV/PELV-Kreise',(()=>{const s=act.filter(r=>r.a.selv.active);return s.length?s.filter(r=>r.a.selv.status==='ok').length+' / '+s.length+' konform':'–'})(),(()=>{const f=act.filter(r=>r.a.selv.active&&r.a.selv.status==='fail').length;return f?f+' Kreis(e) NICHT konform':act.filter(r=>!r.a.selv.active&&r.a.selv.status!=='fail').length+' weitere wären SELV-fähig'})()],
     ['Σ Netzstrom',fmt(S(r=>r.a.inet),0)+' A',`230 V: ${fmt(n1/1000,1)} kW · 400 V: ${fmt(n3/1000,1)} kW`]
   ].map(([l,v,s])=>`<div class="kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join('');
-  const H=['#','System','Kreis-Nr.','Feuer','Lampenlast VA','Kabelverl. VA','Kreisleist. VA','Spannung V','ber. Leist. VA','CCR kVA','Ausl. %','Verl. Stat. W','Netzleist. W','Netzstrom A','FLYCY','B: Speisetrafo kVA','B: Norm kVA','B: Reglerstr. A','SELV/PELV','Modul','Bemerkung'];
+  const H=['#','System','Kreis-Nr.','Feuer','Lampenlast VA','Kabelverl. VA','Kreisleist. VA','Spannung V','ber. Leist. VA','CCR kVA','Ausl. %','Verl. Stat. W','Netzleist. W','Netzstrom A','FLYCY','B: Speisetrafo kVA','B: Norm kVA','B: Reglerstr. A','SELV/PELV','CCR-Technik','Modul','Bemerkung'];
   const num=[0,3,4,5,6,7,8,9,10,11,12,13,15,16,17];
   $('#ov').innerHTML='<thead><tr>'+H.map((h,j)=>`<th class="${num.includes(j)?'num':''}">${h}</th>`).join('')+'</tr></thead><tbody>'+
-    rows.map((r,i)=>{const a=r.a,b=r.b;return `<tr class="${a.over?'over':''}"><td class="num">${i+1}</td><td>${esc(r.k.sys)}</td><td>${esc(r.k.kreis)}</td><td class="num">${fmt(a.nTrafo)}</td><td class="num">${fmt(a.lamp)}</td><td class="num">${fmt(a.cable)}</td><td class="num"><b>${fmt(a.kreis)}</b></td><td class="num">${fmt(a.uk)}</td><td class="num">${fmt(a.ber)}</td><td class="num">${a.kreis?fmt(a.ccr,1):'–'}</td><td class="num">${a.kreis?fmt(a.ausl*100,1):'–'}</td><td class="num">${fmt(a.vst)}</td><td class="num">${fmt(a.netz)}</td><td class="num">${a.kreis?fmt(a.inet,1):'–'}</td><td>${a.kreis?a.flycy:''}</td><td class="num">${b.kva?fmt(b.kva,2):'–'}</td><td class="num">${b.kva&&b.norm?fmt(b.norm,1):'–'}</td><td class="num">${b.kva?fmt(b.ireg):'–'}</td><td>${a.selv.status==='none'?'':a.selv.active?`<span class="badge selv ${a.selv.status}">${a.selv.mode} ${a.selv.status==='ok'?'✓':a.selv.status==='warn'?'⚠':'✗'}</span>`:`<span class="badge selv info">${a.selv.status==='fail'?'nicht fähig':'fähig'}</span>`}</td><td>${(KB.num(r.k.asd1)+KB.num(r.k.asd2))?esc(a.mod.name)+' '+fmt(KB.num(r.k.asd1))+'/'+fmt(KB.num(r.k.asd2)):''}</td><td>${esc(r.k.bem)}</td></tr>`}).join('')+
-    `</tbody><tfoot><tr><td></td><td colspan="2">Summe</td><td class="num">${fmt(S(r=>r.a.nTrafo))}</td><td class="num">${fmt(S(r=>r.a.lamp))}</td><td class="num">${fmt(S(r=>r.a.cable))}</td><td class="num">${fmt(S(r=>r.a.kreis))}</td><td></td><td class="num">${fmt(S(r=>r.a.ber))}</td><td class="num">${fmt(S(r=>r.a.kreis?r.a.ccr:0),1)}</td><td></td><td class="num">${fmt(S(r=>r.a.vst))}</td><td class="num">${fmt(S(r=>r.a.netz))}</td><td class="num">${fmt(S(r=>r.a.inet),1)}</td><td></td><td class="num">${fmt(S(r=>r.b.kva),2)}</td><td class="num">${fmt(S(r=>r.b.kva?r.b.norm:0),1)}</td><td></td><td></td><td></td><td></td></tr></tfoot>`;
+    rows.map((r,i)=>{const a=r.a,b=r.b;return `<tr class="${a.over?'over':''}"><td class="num">${i+1}</td><td>${esc(r.k.sys)}</td><td>${esc(r.k.kreis)}</td><td class="num">${fmt(a.nTrafo)}</td><td class="num">${fmt(a.lamp)}</td><td class="num">${fmt(a.cable)}</td><td class="num"><b>${fmt(a.kreis)}</b></td><td class="num">${fmt(a.uk)}</td><td class="num">${fmt(a.ber)}</td><td class="num">${a.kreis?fmt(a.ccr,1):'–'}</td><td class="num">${a.kreis?fmt(a.ausl*100,1):'–'}</td><td class="num">${fmt(a.vst)}</td><td class="num">${fmt(a.netz)}</td><td class="num">${a.kreis?fmt(a.inet,1):'–'}</td><td>${a.kreis?a.flycy:''}</td><td class="num">${b.kva?fmt(b.kva,2):'–'}</td><td class="num">${b.kva&&b.norm?fmt(b.norm,1):'–'}</td><td class="num">${b.kva?fmt(b.ireg):'–'}</td><td>${a.selv.status==='none'?'':a.selv.active?`<span class="badge selv ${a.selv.status}">${a.selv.mode} ${a.selv.status==='ok'?'✓':a.selv.status==='warn'?'⚠':'✗'}</span>`:`<span class="badge selv info">${a.selv.status==='fail'?'nicht fähig':'fähig'}</span>`}</td><td>${a.kreis?esc(a.tech.name):''}</td><td>${(KB.num(r.k.asd1)+KB.num(r.k.asd2))?esc(a.mod.name)+' '+fmt(KB.num(r.k.asd1))+'/'+fmt(KB.num(r.k.asd2)):''}</td><td>${esc(r.k.bem)}</td></tr>`}).join('')+
+    `</tbody><tfoot><tr><td></td><td colspan="2">Summe</td><td class="num">${fmt(S(r=>r.a.nTrafo))}</td><td class="num">${fmt(S(r=>r.a.lamp))}</td><td class="num">${fmt(S(r=>r.a.cable))}</td><td class="num">${fmt(S(r=>r.a.kreis))}</td><td></td><td class="num">${fmt(S(r=>r.a.ber))}</td><td class="num">${fmt(S(r=>r.a.kreis?r.a.ccr:0),1)}</td><td></td><td class="num">${fmt(S(r=>r.a.vst))}</td><td class="num">${fmt(S(r=>r.a.netz))}</td><td class="num">${fmt(S(r=>r.a.inet),1)}</td><td></td><td class="num">${fmt(S(r=>r.b.kva),2)}</td><td class="num">${fmt(S(r=>r.b.kva?r.b.norm:0),1)}</td><td></td><td></td><td></td><td></td><td></td></tr></tfoot>`;
   const sizes=P.ccrSizes.map(s=>({s,n:act.filter(r=>r.a.ccr===s).length,res:Math.ceil(act.filter(r=>r.a.ccr===s).length*0.2)}));
   $('#ccrsum').innerHTML='<thead><tr><th>Baugröße</th>'+sizes.map(x=>`<th class="num">${fmt(x.s,1)} kVA</th>`).join('')+'<th class="num">Summe</th></tr></thead><tbody><tr><td>Anzahl</td>'+sizes.map(x=>`<td class="num">${x.n}</td>`).join('')+`<td class="num"><b>${act.length}</b></td></tr><tr><td>Reserve (20 %)</td>`+sizes.map(x=>`<td class="num">${x.res}</td>`).join('')+`<td class="num">${sizes.reduce((s,x)=>s+x.res,0)}</td></tr></tbody>`;
 }
@@ -710,6 +730,7 @@ function renderParams(){
    `<tr><td>2-Kanal: zweites Sek.-Kabel</td><td colspan="2"><label class="chk"><input type="checkbox" data-p2="cable2K" ${P.cable2K?'checked':''}> berücksichtigen (Excel-Original: nein)</label></td></tr>`+
    `<tr><td>SELV U<sub>max</sub> trocken</td><td><input type="number" step="any" data-p="selvU" value="${P.selvU}"></td><td class="note">V eff (nass: Hälfte)</td></tr>`+
    `<tr><td>SELV max. Kreisspannung</td><td><input type="number" step="any" data-p="selvUprim" value="${P.selvUprim}"></td><td class="note">V eff (4.7.4)</td></tr>`+
+   `<tr><td colspan="3"><b>CCR-Technik</b> <span class="note">η = 0 → Verlustformel der Innovence-Excel (Thyristor)</span><table class="param-table" style="margin-top:4px"><tr><td></td><td class="note">η</td><td class="note">cos φ Netz</td><td class="note">Leerlauf × U<sub>N</sub></td><td class="note">Phasenanschnitt</td><td class="note">Quelle</td></tr>${Object.entries(P.ccrTech).map(([key,t])=>`<tr><td>${esc(t.name)}</td><td><input type="number" step="any" data-ct="${key}" data-f="eta" value="${t.eta}" style="width:70px"></td><td><input type="number" step="any" data-ct="${key}" data-f="cos" value="${t.cos}" style="width:70px"></td><td>${t.voc?fmt(t.voc,1):'–'}</td><td>${t.phase?'ja':'nein'}</td><td class="note" style="max-width:420px;white-space:normal">${esc(t.src)}</td></tr>`).join('')}</table></td></tr>`+
    `<tr><td colspan="3"><b>Einzellampenmodule</b> <span class="note">Eigenverbrauch je Modul, max. Schaltleistung sekundär (0 = keine Prüfung)</span><table class="param-table" style="margin-top:4px"><tr><td></td><td class="note">1-Kanal VA</td><td class="note">2-Kanal VA</td><td class="note">P<sub>max</sub> W</td><td class="note">SCROLL-Traforegel</td><td class="note">geprüft</td><td class="note">Quelle</td></tr>${Object.entries(P.modules).map(([key,m])=>`<tr><td>${esc(m.name)}</td><td><input type="number" step="any" data-m="${key}" data-f="p1" value="${m.p1}" style="width:70px"></td><td><input type="number" step="any" data-m="${key}" data-f="p2" value="${m.p2}" style="width:70px"></td><td><input type="number" step="any" data-m="${key}" data-f="pmax" value="${m.pmax}" style="width:70px"></td><td><input type="checkbox" data-m="${key}" data-f="scroll" ${m.scroll?'checked':''}></td><td><input type="checkbox" data-m="${key}" data-f="ok" ${m.ok?'checked':''}></td><td class="note" style="max-width:380px;white-space:normal">${esc(m.src)}</td></tr>`).join('')}</table></td></tr>`+
    `<tr><td colspan="3"><b>Lampentrafo-Serien für SELV/PELV</b> <span class="note">U<sub>0</sub> = Leerlaufspannung lt. Datenblatt (sinusförmig), U<sub>val</sub> = mit Phasenanschnitt-CCR nachgewiesene max. Kreisspannung (0 = kein Nachweis)</span>${P.trafoSeries.map((s,j)=>`<div style="margin:8px 0 4px"><b>${esc(s.name)}</b> ${s.earth?'<span class="badge w">mit Erdung – nur PELV</span>':'<span class="badge ok">ohne Erdung</span>'} <span class="note">${esc(s.src)}</span></div><table class="param-table"><tr><td class="note">Trafo</td>${Object.keys(s.types).map(w=>`<td class="note">${w} W</td>`).join('')||'<td class="note">keine Typen hinterlegt</td>'}</tr><tr><td class="note">Typ</td>${Object.values(s.types).map(t=>`<td>${esc(t.code)}</td>`).join('')}</tr><tr><td class="note">U<sub>0</sub> V</td>${Object.values(s.types).map(t=>`<td>${t.uoc?'&lt; '+t.uoc:'–'}</td>`).join('')}</tr><tr><td class="note">U<sub>val</sub> V</td>${Object.entries(s.types).map(([w,t])=>`<td><input type="number" data-ts="${j}" data-tw="${w}" value="${t.uVal}" style="width:64px" title="${esc(t.src)}"></td>`).join('')}</tr></table>`).join('')}</td></tr>`+
    `<tr><td>R<sub>max</sub> Lampentrafo [Ω]</td><td colspan="2">${Object.entries(P.trafoR).map(([t,r])=>`${t} W <input type="number" step="any" data-tr="${t}" value="${r}" style="width:64px">`).join(' ')}</td></tr>`;
@@ -723,6 +744,7 @@ document.addEventListener('change',e=>{
   if(el.dataset.tr){ state.params.trafoR[el.dataset.tr]=KB.num(el.value); save(); renderKreise(); }
   if(el.dataset.p2){ state.params[el.dataset.p2]=el.checked; save(); renderKreise(); toast('Parameter übernommen'); }
   if(el.dataset.m){ const m=state.params.modules[el.dataset.m]; m[el.dataset.f]=el.type==='checkbox'?el.checked:KB.num(el.value); save(); renderKreise(); }
+  if(el.dataset.ct){ state.params.ccrTech[el.dataset.ct][el.dataset.f]=KB.num(el.value); save(); renderKreise(); toast('Parameter übernommen'); }
   if(el.dataset.ts!=null){ const t=state.params.trafoSeries[+el.dataset.ts].types[el.dataset.tw]; t.uVal=KB.num(el.value); t.src=(t.src||'')+' · U_val manuell gesetzt'; save(); renderKreise(); toast('Nachweisgrenze übernommen'); }
 });
 
