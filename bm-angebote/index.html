@@ -169,9 +169,9 @@ function toast(m,bad){const t=document.createElement("div");t.className="toast"+
 
 // ===== Auth (MSAL, Lesen + Schreiben über SharePoint REST) =====
 let _msal=null,ME=null;
-function msal(){if(_msal)return _msal;_msal=new window.msal.PublicClientApplication({auth:{clientId:AUTH.cid,authority:"https://login.microsoftonline.com/"+AUTH.tid,redirectUri:AUTH.redirect},cache:{cacheLocation:"localStorage"}});return _msal}
+function getMsal(){if(_msal)return _msal;_msal=new window.msal.PublicClientApplication({auth:{clientId:AUTH.cid,authority:"https://login.microsoftonline.com/"+AUTH.tid,redirectUri:AUTH.redirect},cache:{cacheLocation:"localStorage"}});return _msal}
 async function token(scope,interactive=true){
-  const m=msal();await m.initialize();await m.handleRedirectPromise().catch(()=>{});
+  const m=getMsal();await m.initialize();await m.handleRedirectPromise().catch(()=>{});
   const req={scopes:[SP.host+"/"+scope]};let a=m.getAllAccounts()[0];
   if(a){try{const r=await m.acquireTokenSilent({...req,account:a});ME=r.account;return r.accessToken}catch(e){if(!interactive)return null}}
   else if(!interactive)return null;
