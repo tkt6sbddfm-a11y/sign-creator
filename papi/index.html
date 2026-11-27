@@ -117,7 +117,8 @@
   .sh-head{grid-column:1/3;display:flex;align-items:center;gap:5mm;background:#0d1112;color:#fff;border-bottom:1.6mm solid #fdd913;padding:3mm 5mm}
   .sh-head img{height:11mm}.sh-head .t{font-size:15pt;font-weight:700}.sh-head .s{font-size:8.5pt;color:#ccc}
   .sh-head .code{margin-left:auto;font-size:26pt;font-weight:800;letter-spacing:.08em;color:#fdd913}
-  .sh-main{display:grid;grid-template-rows:1.25fr 1fr;gap:3mm;min-height:0}
+  .sh-main{display:grid;grid-template-rows:1.15fr .95fr .9fr;gap:3mm;min-height:0}
+  .sh-row{display:grid;grid-template-columns:1fr 1fr;gap:3mm;min-height:0}
   .sh-box{border:.3mm solid #000;padding:2mm 3mm;min-height:0;overflow:hidden;position:relative}
   .sh-box h4{margin:0 0 1mm;font-size:9pt;text-transform:uppercase;letter-spacing:.05em;border-bottom:.3mm solid #000;padding-bottom:.8mm}
   .sh-box svg{width:100%;height:calc(100% - 6mm)}
@@ -272,6 +273,17 @@
     <div class="card">
       <h3>Lageplan (unmaßstäblich)</h3>
       <div class="viz" id="viz-plan"></div>
+    </div>
+    <div class="card">
+      <h3>Querschnitt an der Anlage (rechtwinklig zur SLB)</h3>
+      <div class="viz" id="viz-section"></div>
+      <div class="note" style="margin-top:6px">Fundamente aus dem Nivellement (Reiter Beinlängen), sonst Gelände + 5 cm. ΔQG = Höhe Lichtpunktebene über SLB-Achse (PP).</div>
+    </div>
+    <div class="card">
+      <h3>Lichtsektoren &amp; was der Pilot sieht</h3>
+      <div class="viz" id="viz-sectors"></div>
+      <div class="row" style="margin-top:10px;align-items:center"><label class="note" for="eye-range" style="min-width:170px">Anflugwinkel des Piloten</label><input type="range" id="eye-range" min="-1.2" max="1.2" step="0.01" value="0" style="flex:1;accent-color:#e5c000"><button class="btn small" id="eye-reset">auf θ</button></div>
+      <div id="pilot-view" style="margin-top:10px"></div>
     </div>
     <div class="card" id="files-card" style="display:none">
       <h3>Eingelesene Pläne &amp; Unterlagen</h3>
@@ -698,6 +710,8 @@ function render(){
   $('#checks').innerHTML=checks(R).map(([c,t])=>`<li class="${c}">${esc(t)}</li>`).join('');
   $('#viz-profile').innerHTML=svgProfile(R);
   $('#viz-plan').innerHTML=svgPlan(R);
+  $('#viz-section').innerHTML=svgSection(R,1000,300,legRows(R));
+  const eye=R.th+(+$('#eye-range').value||0); $('#viz-sectors').innerHTML=svgSectors(R,1000,400,eye); $('#pilot-view').innerHTML=pilotLights(R,eye).html;
   $('#formula').innerHTML=[
     `MEHT<sub>gef</sub> = WTH + EWH = ${f(+s.wth,2)} + ${f(+s.ewh,2)} = <b>${f(R.meht,3)} m</b>`,
     `φ (MEHT-Winkel) = ${R.phiTxt} = ${f(R.phi,4)}°`,
@@ -724,7 +738,7 @@ function renderLegs(R){
   const rows=legRows(R);
   $('#tbl-legs').innerHTML=`<thead><tr><th>Einheit</th><th class="num">Einstellw.</th><th class="num">OK Fundament rel. Ref. (m)</th>${ref!=null?'<th class="num">OKF m ü. NN</th>':''}<th class="num">LP − OKF</th><th class="num">${esc(M.out)}</th><th class="num">vorne / hinten</th><th>Status</th></tr></thead><tbody>`+
     rows.map(r=>`<tr><td><b>${r.n}</b></td><td class="num">${dms(r.deg)}</td><td class="num"><input type="number" step="0.001" data-okf="${r.n}" value="${r.has?r.okf:''}"></td>${ref!=null?`<td class="num">${r.has?f(ref+r.okf,3):'–'}</td>`:''}<td class="num">${r.has?f(r.diff*1000,0)+' mm':'–'}</td><td class="num"><b>${r.has?f(r.tube*1000,0)+' mm':'–'}</b></td><td class="num">${r.has&&P.len?f(r.front*1000,0)+' / '+f(r.rear*1000,0)+' mm':'–'}</td><td>${!r.has?'<span class="note">Nivellement eintragen</span>':r.ok?'<span class="ok">✓ im Bereich</span>':(r.tube<P.tubeMin||(P.lpMin!=null&&r.diff<P.lpMin))?'<span class="bad">Fundament zu hoch</span>':'<span class="bad">Fundament zu tief</span>'}${r.has&&P.adj?`<div class="note">Justage ±${f(P.adj*1000,0)} mm</div>`:''}</td></tr>`).join('')+'</tbody>';
-  $('#viz-legs').innerHTML=svgLegs(R,rows);
+  $('#viz-legs').innerHTML=svgSection(R,1000,280,rows)+`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:10px">${rows.map(r=>svgUnitSide(r,P,M)).join('')}</div>`;
 }
 function renderNorms(R){
   const th=R.th;
@@ -757,6 +771,7 @@ function sheetHTML(){
    <div class="sh-main">
      <div class="sh-box"><h4>Lageplan (unmaßstäblich)</h4>${svgPlan(R,1000,420,false)}</div>
      <div class="sh-box"><h4>Höhenprofil in Anflugrichtung (überhöht)</h4>${svgProfile(R,1000,330,false)}</div>
+     <div class="sh-row"><div class="sh-box"><h4>Querschnitt an der Anlage</h4>${svgSection(R,1000,330,rows)}</div><div class="sh-box"><h4>Lichtsektoren / Einstellwinkel</h4>${svgSectors(R,1000,330,null)}</div></div>
    </div>
    <div class="sh-side">
      <div class="sh-box" style="flex:none"><h4>Eingangsdaten</h4><table>
@@ -1188,6 +1203,94 @@ function doPrintMaint(){ let s=$('#pg-style'); if(!s){ s=document.createElement(
   s.textContent='@media print{@page{size:A4 portrait;margin:0}@page port{size:A4 portrait;margin:0}@page land{size:A4 landscape;margin:0}}';
   $('#print-area').innerHTML=maintPages(); setTimeout(()=>{ window.print(); if(state.maint.customer) saveMaint(false,true).catch(e=>toast('Protokoll nicht gespeichert: '+e.message,5000)); },50); }
 
+/* ================= Zusatzgrafiken: Querschnitt, Lichtsektoren, Pilotensicht, Geräteseitenansicht ================= */
+// Querschnitt rechtwinklig zur SLB im Abstand D (Blick in Landerichtung) – wie „Aufnahme der topographischen Daten“
+function svgSection(R,W=1000,H=300,rows){
+  const s=state.site,p=state.project, half=R.half, g=R.g, D=R.D, zc=g*D, zEdge=zc-(+s.crossfall||0)/100*half;
+  const dhL=+s.terrainDH||0, dhR=(s.terrainDH2!=null&&s.terrainDH2!=='')?+s.terrainDH2:dhL, e0=+s.edgeDist||15;
+  const sides=R.both?[1,-1]:[p.side==='R'?-1:1];
+  const ext=half+R.maxEdge+8, xMin=R.both||sides[0]===1?-ext:-half-6, xMax=R.both||sides[0]===-1?ext:half+6;
+  const terr=(x)=>{ const ax=Math.abs(x); if(ax<=half) return zc-(+s.crossfall||0)/100*ax; const sd=x<0?1:-1, dh=(sd===1?dhL:dhR); return zEdge-dh*(ax-half)/e0; };
+  const lpRel=rows?null:null;
+  const unitZ=R.lat.map(u=>{ const r=rows&&rows.find(x=>x.n===u.n); const zf=(r&&r.has)?(u.zL-r.diff):(terr(-u.s*(half+u.edge))+0.05); return {u,x:-u.s*(half+u.edge),zf,lp:u.zL,real:!!(r&&r.has)}; });
+  const zs=[...unitZ.flatMap(o=>[o.zf,o.lp]),zc,terr(xMin),terr(xMax)]; const zMin=Math.min(...zs)-0.35, zMax=Math.max(...zs)+0.45;
+  const sx=(W-80)/(xMax-xMin), sz=(H-90)/(zMax-zMin), X=x=>40+(x-xMin)*sx, Y=z=>H-40-(z-zMin)*sz;
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="11"><defs><marker id="aq" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z"/></marker></defs><rect width="${W}" height="${H}" fill="#fafaf8" rx="8"/>`;
+  // Gelände
+  const pts=[]; for(let x=xMin;x<=xMax+0.01;x+=(xMax-xMin)/120) pts.push(`${X(x)},${Y(terr(x))}`);
+  o+=`<polygon points="${X(xMin)},${H-12} ${pts.join(' ')} ${X(xMax)},${H-12}" fill="#d6d3c8"/>`;
+  o+=`<line x1="${X(-half)}" y1="${Y(zEdge)}" x2="${X(0)}" y2="${Y(zc)}" stroke="#333" stroke-width="5"/><line x1="${X(0)}" y1="${Y(zc)}" x2="${X(half)}" y2="${Y(zEdge)}" stroke="#333" stroke-width="5"/>`;
+  o+=`<line x1="${X(0)}" y1="${Y(zc)+4}" x2="${X(0)}" y2="${Y(zMax)}" stroke="#666" stroke-dasharray="3 3"/><text x="${X(0)}" y="${Y(zMax)-4+14}" text-anchor="middle" font-weight="700">PP / SLB-Achse</text>`;
+  o+=`<text x="${X(0)}" y="${Y(zEdge)+24}" text-anchor="middle" fill="#333">SLB ${f(2*half,0)} m · Querneigung ${f(+s.crossfall,2)} %</text>`;
+  sides.forEach(sd=>{ const us=unitZ.filter(o2=>o2.u.s===sd); if(!us.length) return; const lp=us[0].lp, xs=us.map(o2=>o2.x);
+    o+=`<line x1="${X(Math.min(...xs))-20}" y1="${Y(lp)}" x2="${X(Math.max(...xs))+20}" y2="${Y(lp)}" stroke="#e5c000" stroke-width="2" stroke-dasharray="8 4"/>`;
+    // ΔQG = Lichtpunkt − SLB-Achse
+    const xi=sd===1?X(-half)+(X(Math.max(...xs))-X(-half))/2:X(half)+(X(Math.min(...xs))-X(half))/2, dq=lp-zc;
+    o+=`<line x1="${xi}" y1="${Y(zc)}" x2="${xi}" y2="${Y(lp)}" stroke="#0d1112" marker-start="url(#aq)" marker-end="url(#aq)"/><line x1="${X(0)}" y1="${Y(zc)}" x2="${xi}" y2="${Y(zc)}" stroke="#0d1112" stroke-width=".5" stroke-dasharray="2 2"/>`;
+    o+=`<text x="${xi+(sd===1?6:-6)}" y="${(Y(zc)+Y(lp))/2+4}" text-anchor="${sd===1?'start':'end'}" font-weight="700">ΔQG ${dq>=0?'+':'−'}${f(Math.abs(dq),3)} m</text>`;
+    const dh=sd===1?dhL:dhR; o+=`<text x="${sd===1?X(xMin)+6:X(xMax)-6}" y="${H-18}" text-anchor="${sd===1?'start':'end'}" fill="#444">Gelände ΔH ${f(dh,2)} m · ${sd===1?'links':'rechts'}</text>`;
+    us.forEach(o2=>{ const x=X(o2.x); o+=`<rect x="${x-14}" y="${Y(o2.zf)}" width="28" height="${Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))}" fill="${o2.real?'#a8a39a':'#c9c6bb'}" stroke="#777"/>`;
+      o+=`<line x1="${x-6}" y1="${Y(o2.zf)}" x2="${x-6}" y2="${Y(o2.lp)+5}" stroke="#555" stroke-width="2"/><line x1="${x+6}" y1="${Y(o2.zf)}" x2="${x+6}" y2="${Y(o2.lp)+5}" stroke="#555" stroke-width="2"/>`;
+      o+=`<rect x="${x-15}" y="${Y(o2.lp)-7}" width="30" height="13" rx="2" fill="#fdd913" stroke="#0d1112"/><text x="${x}" y="${Y(o2.lp)-12}" text-anchor="middle" font-weight="700">${o2.u.n}</text>`;
+      o+=`<text x="${x}" y="${Y(o2.zf)+Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))+12}" text-anchor="middle" fill="#555" font-size="9.5">${o2.real?'OKF':'Gel.+5 cm'} ${(o2.zf>=0?'+':'')+f(o2.zf,2)}</text>`; }); });
+  o+=`<text x="${W-10}" y="16" text-anchor="end" fill="#6c6f73" font-size="10">Querschnitt bei D = ${f(D,1)} m · Blick in Landerichtung ${esc(p.rwy||'')} · Höhen rel. THR, ${f(sz/sx,0)}-fach überhöht</text>`;
+  return o+'</svg>';
+}
+// Lichtsektoren wie ICAO-Abb. „PAPI-Aufstellung und sich ergebende Anzeige“
+function svgSectors(R,W=1000,H=300,eye){
+  const k=9, th=R.th, x0=60, y0=H-50; const ang=a=>a*k*RAD; const topA=th+0.9; const L=Math.min(W-240,(y0-24)/Math.sin(ang(topA)));
+  const P=a=>[x0+L*Math.cos(ang(a)), y0-L*Math.sin(ang(a))];
+  const us=unitList(state.project.type,'L').map(u=>({n:u.n,deg:th+u.m/60})).sort((a,b)=>a.deg-b.deg);
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="11"><rect width="${W}" height="${H}" fill="#fafaf8" rx="8"/>`;
+  o+=`<line x1="20" y1="${y0}" x2="${W-20}" y2="${y0}" stroke="#333" stroke-width="2"/><text x="${x0}" y="${y0+18}" text-anchor="middle" font-weight="700">${state.project.type==='PAPI'?'PAPI':'A-PAPI'}-Flügel</text><text x="${x0+L*0.45}" y="${y0+18}" text-anchor="middle" fill="#555">→ Anflugrichtung (Schwelle bei D = ${f(R.D,1)} m)</text>`;
+  // farbige Sektoren: unter tiefstem Übergang rot, darüber stufenweise
+  const top=topA, bot=Math.max(0.3,us[0].deg-0.9);
+  const wedge=(a1,a2,fill)=>{ const [ax,ay]=P(a1),[bx,by]=P(a2); return `<path d="M${x0} ${y0} L${ax} ${ay} A${L} ${L} 0 0 0 ${bx} ${by} Z" fill="${fill}"/>`; };
+  const bands=[bot,...us.map(u=>u.deg),top];
+  for(let i=0;i<bands.length-1;i++){ const nW=i, nR=us.length-i; const t=us.length===4?['#fde2e2','#fbe6dc','#eef7ee','#e6efff','#eef2ff']:['#fde2e2','#eef7ee','#eef2ff']; o+=wedge(bands[i],bands[i+1],t[i]||'#fff'); const mid=(bands[i]+bands[i+1])/2; const rr=L*0.62; const mx=x0+rr*Math.cos(ang(mid)), my=y0-rr*Math.sin(ang(mid)); o+=`<text x="${mx}" y="${my+4}" fill="#333" font-size="11" font-weight="600" text-anchor="middle" transform="rotate(${-mid*k} ${mx} ${my})">${nW} weiß / ${nR} rot</text>`; }
+  us.forEach((u,i)=>{ const [x,y]=P(u.deg); o+=`<line x1="${x0}" y1="${y0}" x2="${x}" y2="${y}" stroke="#0d1112" stroke-width="1.6"/><text x="${x+8}" y="${y+4}" font-weight="700" paint-order="stroke" stroke="#fafaf8" stroke-width="3">${u.n} ${dms(u.deg)}</text>`;
+  });
+  const lab=(a,r,txt,col,dy,w)=>{ const x=x0+L*r*Math.cos(ang(a)), y=y0-L*r*Math.sin(ang(a)); return `<text x="${x}" y="${y+dy}" fill="${col}" font-weight="${w||700}" text-anchor="middle" transform="rotate(${-a*k} ${x} ${y})" paint-order="stroke" stroke="#fafaf8" stroke-width="3">${txt}</text>`; };
+  const [tx,ty]=P(th); o+=`<line x1="${x0}" y1="${y0}" x2="${tx}" y2="${ty}" stroke="#16a34a" stroke-width="2.2" stroke-dasharray="10 5"/>`;
+  const [fx,fy]=P(R.phi); o+=`<line x1="${x0}" y1="${y0}" x2="${fx}" y2="${fy}" stroke="#d11" stroke-width="1.4" stroke-dasharray="4 4"/>`;
+  if(eye!=null){ const [ex,ey]=P(eye); o+=`<line x1="${x0}" y1="${y0}" x2="${ex}" y2="${ey}" stroke="#2563eb" stroke-width="2.5"/>`; }
+  o+=lab(th,0.86,'Anflugwinkel θ '+dms(th),'#15803d',-6)+lab(R.phi,0.36,'MEHT-Winkel '+dms(R.phi),'#d11',12,600);
+  if(eye!=null) o+=lab(eye,0.66,'Pilot '+dms(eye),'#2563eb',14);
+  o+=`<text x="${W-10}" y="16" text-anchor="end" fill="#6c6f73" font-size="10">Winkel ${k}-fach überhöht · Übergang rot/weiß je Einheit</text>`;
+  return o+'</svg>';
+}
+// Was der Pilot sieht (linker Flügel: außen A … innen an der SLB)
+function pilotLights(R,eye){
+  const us=unitList(state.project.type,'L').map(u=>({n:u.n,deg:R.th+u.m/60})); // Reihenfolge von SLB nach außen
+  const seen=us.slice().reverse(); // von links (außen) nach rechts (SLB)
+  const reds=us.filter(u=>eye<u.deg).length, n=us.length;
+  const txt=n===4?(['zu hoch','etwas zu hoch','auf Gleitweg','etwas zu tief','zu tief'][reds]):(['zu hoch','auf Gleitweg','zu tief'][reds]);
+  const circ=seen.map(u=>`<span title="${u.n} ${dms(u.deg)}" style="display:inline-block;width:34px;height:34px;border-radius:50%;margin:0 6px;background:${eye>=u.deg?'#fff':'#e11d1d'};box-shadow:0 0 0 2px #0d1112,0 0 14px ${eye>=u.deg?'rgba(255,255,255,.9)':'rgba(225,29,29,.8)'}"></span>`).join('');
+  const sideRw='<span style="display:inline-block;width:70px;height:12px;background:#5b5f63;margin-left:14px;vertical-align:middle;border-radius:2px"></span>';
+  const both=R.both?`${sideRw}<span style="display:inline-block;width:70px"></span>${seen.slice().reverse().map(u=>`<span style="display:inline-block;width:34px;height:34px;border-radius:50%;margin:0 6px;background:${eye>=u.deg?'#fff':'#e11d1d'};box-shadow:0 0 0 2px #0d1112"></span>`).join('')}`:sideRw;
+  const hD=Math.tan(eye*RAD)*1852; // Augenhöhe über THR bei 1 NM vor der Schwelle (ca.)
+  return {html:`<div style="background:#0d1112;border-radius:12px;padding:18px;text-align:center;white-space:nowrap;overflow-x:auto">${circ}${both}</div>
+    <div style="margin-top:8px;font-size:14px"><b>${reds} rot / ${n-reds} weiß</b> – ${txt} · Anflugwinkel des Piloten ${dms(eye)} (${f(eye,2)}°) · Augenhöhe ca. ${f(hD,0)} m über THR bei 1 NM</div>`};
+}
+// Seitenansicht eines Geräts auf den Beinen – wie „Skizzen zum Verständnis“
+function svgUnitSide(r,P,M,W=300,H=230){
+  const ang=r.deg*RAD*4, Lm=Math.max(0.4,P.len||0.6), sc=170/Lm, bx=70, base=H-40;
+  const has=r.has, tube=has?r.tube:null, front=has?r.front:null, rear=has?r.rear:null;
+  const legH=m=>Math.max(34,Math.min(120,(m??0.3)*260));
+  const hr=legH(rear), hf=legH(front);
+  const xr=bx, xf=bx+Lm*sc; const yr=base-hr, yf=base-hf;
+  let o=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,Arial,sans-serif" font-size="10.5"><rect width="${W}" height="${H}" fill="#fafaf8" rx="8"/>`;
+  o+=`<rect x="20" y="${base}" width="${W-40}" height="14" fill="#c9c6bb"/><text x="${W-24}" y="${base+11}" text-anchor="end" fill="#555" font-size="9">OK Fundament</text>`;
+  [[xr,hr,rear,'hinten'],[xf,hf,front,'vorne']].forEach(([x,h,v,l])=>{ o+=`<rect x="${x-9}" y="${base-6}" width="18" height="6" fill="#555"/><rect x="${x-5}" y="${base-h}" width="10" height="${h-6}" fill="${has&&!r.ok?'#ef4444':'#94a3b8'}" stroke="#555"/>`;
+    o+=`<text x="${x+(l==='vorne'?14:-14)}" y="${base-h/2}" text-anchor="${l==='vorne'?'start':'end'}" font-weight="700">${v!=null?f(v*1000,0)+' mm':'–'}</text><text x="${x+(l==='vorne'?14:-14)}" y="${base-h/2+12}" text-anchor="${l==='vorne'?'start':'end'}" fill="#666" font-size="9">${l}</text>`; });
+  // Gehäuse geneigt
+  const cx=(xr+xf)/2, cy=(yr+yf)/2-18; const tilt=-Math.atan2(yf-yr,xf-xr)/RAD;
+  o+=`<g transform="rotate(${-tilt} ${cx} ${cy+18})"><rect x="${xr-14}" y="${cy-4}" width="${xf-xr+40}" height="34" rx="5" fill="#fdd913" stroke="#0d1112"/><circle cx="${xf+18}" cy="${cy+13}" r="9" fill="#fff" stroke="#0d1112"/></g>`;
+  o+=`<line x1="${xf+26}" y1="${cy+13}" x2="${W-14}" y2="${cy+13-(W-14-xf-26)*Math.tan(ang)}" stroke="#e11d1d" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  o+=`<text x="${W/2}" y="16" text-anchor="middle" font-weight="700" font-size="12">${r.n} · ${dms(r.deg)}</text><text x="${W/2}" y="30" text-anchor="middle" fill="${has&&!r.ok?'#b91c1c':'#555'}">${esc(M.out)}: ${tube!=null?f(tube*1000,0)+' mm':'Nivellement fehlt'}${has&&!r.ok?(tube<P.tubeMin?' · Fundament zu hoch':' · Fundament zu tief'):''}</text>`;
+  return o+'</svg>';
+}
+
 /* ================= Events ================= */
 function showView(v){ $$('nav button').forEach(b=>b.classList.toggle('active',b.dataset.view===v)); $$('.view').forEach(x=>x.classList.toggle('active',x.id==='view-'+v)); if(v==='layout') renderSheetPreview();
   if(v==='maint'){ state.maint=upgradeMaint(state.maint); if(!state.maint.customer) state.maint.customer=state.project.ref||state.project.airport||''; renderMaint(); if(state.maint.customer&&!maintHist.length&&msalAccount) loadMaintHist(false); }
@@ -1256,6 +1359,8 @@ $('#wth-min').addEventListener('click',()=>{ state.site.wth=wthRow(+state.site.e
 $('#wth-light').addEventListener('click',()=>{ state.site.wth=1.5; bindInputs(); render(); });
 $('#lat-norm').addEventListener('click',()=>{ const L=latNorm(); state.site.edgeDist=L.edge; state.site.spacing=L.spacing; bindInputs(); render(); });
 $('#btn-legs-go').addEventListener('click',()=>showView('legs'));
+$('#eye-range').addEventListener('input',()=>{ const R=calc(), eye=R.th+(+$('#eye-range').value||0); $('#viz-sectors').innerHTML=svgSectors(R,1000,400,eye); $('#pilot-view').innerHTML=pilotLights(R,eye).html; });
+$('#eye-reset').addEventListener('click',()=>{ $('#eye-range').value=0; $('#eye-range').dispatchEvent(new Event('input')); });
 $('#btn-print').addEventListener('click',doPrint); $('#btn-print2').addEventListener('click',doPrint);
 $('#btn-save').addEventListener('click',()=>startSave(false));
 $('#btn-new').addEventListener('click',()=>{ if(!confirmNew()) return; state=newState(); openedName=null; bindInputs(); render(); toast('Neues Projekt'); });
