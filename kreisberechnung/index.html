@@ -97,6 +97,22 @@ footer.site{background:#0d1112;color:#fff;padding:14px 24px;font-size:13px;displ
 footer.site b{color:var(--y);letter-spacing:.08em}
 footer.site .f-icon{height:22px;width:auto;display:block}
 .collapsed .groups{display:none}
+.sek-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px 12px;margin-top:8px}
+.sek-in .field{min-width:0}.sek-in input,.sek-in select{width:100%}
+.trafo-in{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+.trafo-in th,.trafo-in td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:center}
+.trafo-in th:first-child,.trafo-in td:first-child{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap}
+.trafo-in input{width:72px;padding:4px 6px;text-align:right;background:#fff8dc;border-color:#e8d48f}
+.tab.sek td,.tab.sek th{padding:4px 6px;text-align:right}
+.tab.sek th{text-align:center}
+.tab.sek td.x{color:#c4c4c0;background:#fafaf8}
+.tab.sek td.hi{background:#fff3c4}
+.tab.sek td.ln{font-weight:700;text-align:right;background:#f6f6f4;position:sticky;left:0}
+.tab.sek th.grp{background:#0d1112;color:var(--y);border-left:2px solid #fff}
+.tab.sek .bl{border-left:2px solid var(--line)}
+.tab.sek tr.lmax td{background:#fff8dc;font-weight:700}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:4px;border:1px solid var(--line)}
 @media print{header nav,.sticky-bar,.no-print,footer.site,.ktop button{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}main{max-width:none;padding:0}.view{display:block!important}.view[data-noprint]{display:none!important}.scroll{max-height:none;overflow:visible}@page{size:A4 landscape;margin:10mm}}
 </style>
 </head>
@@ -111,6 +127,7 @@ footer.site .f-icon{height:22px;width:auto;display:block}
   <nav>
     <button class="active" data-view="kreise">Kreise</button>
     <button data-view="overview">Gesamtübersicht</button>
+    <button data-view="sek">Sekundärkabel</button>
     <button data-view="params">Parameter / Methode</button>
     <button data-view="sources">Quellen</button>
   </nav>
@@ -125,7 +142,7 @@ footer.site .f-icon{height:22px;width:auto;display:block}
       <div class="field" style="flex:1 1 140px"><label>Station</label><input type="text" id="p-station" placeholder="z. B. 09L (NW)"></div>
       <div class="field"><label>Planstatus</label><select id="p-status"><option>Entwurfsplanung</option><option>Ausführungsplanung</option><option>Angebot</option><option>Bestand</option><option>Revision</option></select></div>
       <div class="field"><label>Datum</label><input type="date" id="p-datum"></div>
-      <div class="field"><label>Bearbeiter</label><input type="text" id="p-bearb" placeholder="Name"></div>
+      <div class="field" style="min-width:190px"><label>Bearbeiter</label><select id="p-bearb"><option value="">– bitte wählen –</option><option>Benjamin Dembski</option><option>Markus Müller</option><option>Bastian Müller</option></select></div>
       <div class="field"><label>Revision</label><input type="text" id="p-rev" placeholder="Rev01" style="width:90px"></div>
     </div>
   </div>
@@ -156,6 +173,31 @@ footer.site .f-icon{height:22px;width:auto;display:block}
     <p class="note">Methode A = Innovence-Stromkreisberechnung (Lampenlast ÷ η<sub>Trafo</sub> + Kabelverluste + Reserve). Methode B = Kurzverfahren mit cos φ / η (Heringsdorf, Nordbereich) inkl. Normtrafo, Reglerstrom und FLYCY-Spannungsklasse – zur Gegenprüfung.</p>
   </div>
   <div class="card"><b style="font-size:15px">CCR-/Trafomodule je Baugröße</b><div class="scroll" style="margin-top:8px"><table class="tab" id="ccrsum"></table></div></div>
+</section>
+
+<section class="view" id="v-sek">
+  <div class="card sek-card" style="margin-bottom:14px;background:#fff8dc;border:1px solid #f3dc8a;border-left:6px solid var(--y)">
+    <h3 style="font-size:18px;margin:0 0 6px">Sekundärkabel-Berechnung</h3>
+    <p class="note" style="margin:0">Last am Lampentrafo = Lampenleistung + Verlust Sekundärkabel (+ ASD) je Kabellänge und Querschnitt. Grau = zulässige Last des Trafos überschritten (max. ohmsche Last gem. EN 61823 / FAA AC 150/5345-47B). Eingaben im gelben Bereich.</p>
+    <div class="sek-in">
+      <div class="field"><label>ASD / ELST</label><select id="s-asd"><option>oh. ASD</option><option>ASD, 1 Kanal</option><option>ASD, 2 Kanal</option></select></div>
+      <div class="field"><label>Zuschlag ASD [VA]</label><input type="number" step="any" id="s-asdp"></div>
+      <div class="field"><label>γ Cu hart [m/(Ω·mm²)]</label><input type="number" step="any" id="s-gamma"></div>
+      <div class="field"><label>Strom I [A]</label><input type="number" step="any" id="s-i"></div>
+      <div class="field"><label>Querschnitte [mm²]</label><input type="text" id="s-q" style="text-transform:none"></div>
+      <div class="field"><label>Länge von / bis / Schritt [m]</label><input type="text" id="s-l" style="text-transform:none"></div>
+    </div>
+    <table class="trafo-in" id="s-trafo"></table>
+    <div class="toolbar no-print" style="margin-top:10px"><button class="btn small" id="s-fromproj">Lampenleistungen aus den Kreisen übernehmen</button><button class="btn small" id="s-def">Werte wie Excel 27R</button><button class="btn small" id="s-csv">CSV</button></div>
+  </div>
+  <div class="card">
+    <div class="toolbar" style="margin-bottom:8px"><b style="font-size:15px">Max. Sekundärkabellänge je Trafo und Querschnitt</b></div>
+    <div class="scroll" style="max-height:none"><table class="tab sek" id="s-lmax"></table></div>
+  </div>
+  <div class="card">
+    <div class="toolbar" style="margin-bottom:8px"><b style="font-size:15px">Tabelle Pv / P<sub>T</sub> [VA] je Kabellänge</b><span style="flex:1"></span><span class="legend"><span><i style="background:#fff3c4"></i>&gt; 90 % von P<sub>max</sub></span><span><i style="background:#fafaf8"></i>unzulässig</span></span></div>
+    <div class="scroll"><table class="tab sek" id="s-tab"></table></div>
+  </div>
 </section>
 
 <section class="view" id="v-params" data-noprint>
@@ -198,6 +240,7 @@ Prim.-Spannung        U_ist = S / 6,6 A · U_max = S_Norm / 6,6 A → FLYCY 1/2 
       <li>Kreisberechnung Station 09L / 27R BP1 Rev02 – Bauprogramm Sanierung Nordbahn Flughafen Hannover-Langenhagen (Leitfabrikat ADB Reliance).</li>
       <li>Stromkreisberechnung Flughafen Heringsdorf (EDAH) 22.02.2021 und Kreisberechnungen Nordbereich (Station Nord-Ost / Nord-West, Schilderkreise) – Methode B.</li>
       <li>Fraport Kreisberechnung RWY C (REH L1–L3), Memmingen 2019, ADB L9 Circuit Calculation 2024 – Vergleich.</li>
+      <li>Sekundärkabel-Berechnung: Blatt „Sek Kabel Ber“ der Innovence-Stromkreisberechnung 27R (NO) – Pv = 2 · L / γ / q · I² (ASD 2-Kanal: 4 · L), P<sub>T</sub> = P<sub>Lampe</sub> + Pv (+ 8 VA ASD) &lt; R<sub>max</sub> · I².</li>
       <li>Max. ohmsche Sekundärlast Lampentrafo: IEC/EN 61823 und FAA AC 150/5345-47 (Series Circuit Isolation Transformers).</li>
       <li>Constant Current Regulators: IEC 61822 / FAA AC 150/5345-10.</li>
     </ul>
@@ -302,18 +345,25 @@ const DEMO = {"09L":{"projekt":"Hannover, Nordbahn ETA","station":"09L (NW)","ro
 const TRAFOS = [0,45,65,100,150,200,300,500];
 const LS_KEY = 'innovence-kreisleistung-v1';
 let state = blank();
-function blank(){ return { p:{projekt:'',ort:'',station:'',status:'Ausführungsplanung',datum:new Date().toISOString().slice(0,10),bearb:'',rev:''}, params:JSON.parse(JSON.stringify(KB.DEF)), kreise:[] }; }
+function blank(){ return { p:{projekt:'',ort:'',station:'',status:'Ausführungsplanung',datum:new Date().toISOString().slice(0,10),bearb:'',rev:''}, params:JSON.parse(JSON.stringify(KB.DEF)), kreise:[], sek:sekDef() }; }
+function sekDef(){ return {asd:'oh. ASD',asdp:8,gamma:56,I:6.6,q:[2.5,4,6],l0:5,l1:240,dl:5,lamp:{45:34,65:100,100:100,150:100,200:100,300:200,500:315}}; }
 function newKreis(o={}){ return Object.assign({sys:'',kreis:'',types:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],asd1:0,asd2:0,qp:6,lp:0,qs:2.5,ls:0,master:0,res:0.1,gf:1,ccr:0,bem:'',fold:false}, o); }
 const $ = s => document.querySelector(s);
 const fmt = (v,d=0) => (v==null||!isFinite(v)) ? '–' : Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(t){ const e=$('#toast'); e.textContent=t; e.style.display='block'; clearTimeout(toast.t); toast.t=setTimeout(()=>e.style.display='none',3200); }
 function save(){ try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }catch(e){} }
-function load(){ try{ const s=localStorage.getItem(LS_KEY); if(s){ const o=JSON.parse(s); state=Object.assign(blank(),o); state.params=Object.assign(JSON.parse(JSON.stringify(KB.DEF)),o.params||{}); } }catch(e){} }
+function load(){ try{ const s=localStorage.getItem(LS_KEY); if(s){ const o=JSON.parse(s); state=Object.assign(blank(),o); state.params=Object.assign(JSON.parse(JSON.stringify(KB.DEF)),o.params||{}); state.sek=Object.assign(sekDef(),o.sek||{}); } }catch(e){} }
 
 /* ---------- Projektkopf ---------- */
 const PF=['projekt','ort','station','status','datum','bearb','rev'];
-function bindProject(){ PF.forEach(k=>{ const el=$('#p-'+k); el.value=state.p[k]||''; el.oninput=()=>{state.p[k]=el.value; save();}; }); }
+const BEARB_KEY='innovence-bearbeiter';
+function bindProject(){
+  const sel=$('#p-bearb');
+  if(!state.p.bearb){ try{ state.p.bearb=localStorage.getItem(BEARB_KEY)||''; }catch(e){} }
+  if(state.p.bearb && ![...sel.options].some(o=>o.value===state.p.bearb)) sel.add(new Option(state.p.bearb,state.p.bearb));
+  PF.forEach(k=>{ const el=$('#p-'+k); el.value=state.p[k]||''; el.oninput=el.onchange=()=>{ state.p[k]=el.value; if(k==='bearb'){ try{ localStorage.setItem(BEARB_KEY,el.value); }catch(e){} } save(); }; });
+}
 
 /* ---------- Kreiskarten ---------- */
 function renderKreise(){
@@ -483,13 +533,80 @@ function demoMenu(){
   state.kreise=d.rows.map(r=>newKreis(JSON.parse(JSON.stringify(r)))); state.p.projekt=d.projekt; state.p.station=d.station; bindProject(); renderKreise(); save(); toast('Beispiel '+d.station+' geladen ('+d.rows.length+' Kreise)');
 }
 
+
+/* ---------- Sekundärkabel (Blatt „Sek Kabel Ber“) ---------- */
+const STR=[45,65,100,150,200,300,500];
+function sekCalc(S,R){
+  const k=S.asd==='ASD, 2 Kanal'?4:2, add=S.asd==='oh. ASD'?0:KB.num(S.asdp), I2=S.I*S.I, rows=[];
+  for(let L=S.l0;L<=S.l1+1e-9;L+=S.dl){
+    const pv=S.q.map(q=>Math.round(k*L/S.gamma/q*I2*10)/10);
+    const pt=STR.map(t=>{ const pmax=(R[t]||0)*I2; return S.q.map((q,j)=>{ const v=Math.round((KB.num(S.lamp[t])+pv[j]+add)*10)/10; return {v,ok:v<pmax,hi:v>=0.9*pmax&&v<pmax}; }); });
+    rows.push({L,pv,pt});
+  }
+  const lmax=STR.map(t=>S.q.map(q=>{ const pmax=(R[t]||0)*I2, rest=pmax-KB.num(S.lamp[t])-add; return rest<=0?0:Math.floor(rest*S.gamma*q/(k*I2)); }));
+  return {rows,lmax,add,k};
+}
+function bindSek(){
+  const S=state.sek;
+  $('#s-asd').value=S.asd; $('#s-asdp').value=S.asdp; $('#s-gamma').value=S.gamma; $('#s-i').value=S.I;
+  $('#s-q').value=S.q.join('; '); $('#s-l').value=S.l0+' / '+S.l1+' / '+S.dl;
+  renderSek();
+}
+function renderSek(){
+  const S=state.sek, R=state.params.trafoR, I2=S.I*S.I, c=sekCalc(S,R), nq=S.q.length;
+  $('#s-trafo').innerHTML='<tr><th>Trafo</th>'+STR.map(t=>`<th>${t} W</th>`).join('')+'</tr>'+
+    '<tr><td>P Lampe [VA]</td>'+STR.map(t=>`<td><input type="number" step="any" data-sl="${t}" value="${S.lamp[t]??''}"></td>`).join('')+'</tr>'+
+    '<tr><td>R<sub>max</sub> [Ω]</td>'+STR.map(t=>`<td>${fmt(R[t],2)}</td>`).join('')+'</tr>'+
+    '<tr><td>P<sub>max</sub> [VA]</td>'+STR.map(t=>`<td>${fmt((R[t]||0)*I2,1)}</td>`).join('')+'</tr>'+
+    '<tr><td>Zuschlag ASD [VA]</td>'+STR.map(()=>`<td>${fmt(c.add)}</td>`).join('')+'</tr>';
+  $('#s-lmax').innerHTML='<thead><tr><th style="text-align:left">Querschnitt</th>'+STR.map(t=>`<th class="grp">${t} W · ${fmt(S.lamp[t],0)} VA</th>`).join('')+'</tr></thead><tbody>'+
+    S.q.map((q,j)=>`<tr><td class="ln">${fmt(q,1)} mm²</td>`+STR.map((t,i)=>{const m=c.lmax[i][j];return `<td class="${m?'':'x'}">${m?fmt(m)+' m':'unzulässig'}</td>`}).join('')+'</tr>').join('')+
+    `</tbody>`;
+  const head1='<tr><th rowspan="2">L [m]</th><th class="grp" colspan="'+nq+'">Pv Kabel</th>'+STR.map(t=>`<th class="grp" colspan="${nq}">P<sub>T</sub> ${t} W</th>`).join('')+'</tr>';
+  const head2='<tr>'+S.q.map((q,j)=>`<th class="${j?'':'bl'}">${fmt(q,1)}</th>`).join('')+STR.map(()=>S.q.map((q,j)=>`<th class="${j?'':'bl'}">${fmt(q,1)}</th>`).join('')).join('')+'</tr>';
+  $('#s-tab').innerHTML='<thead>'+head1+head2+'</thead><tbody>'+c.rows.map(r=>`<tr><td class="ln">${fmt(r.L)}</td>`+r.pv.map((v,j)=>`<td class="${j?'':'bl'}">${fmt(v,1)}</td>`).join('')+r.pt.map(g=>g.map((x,j)=>`<td class="${j?'':'bl'} ${x.ok?(x.hi?'hi':''):'x'}">${x.ok?fmt(x.v,1):'–'}</td>`).join('')).join('')+'</tr>').join('')+'</tbody>';
+}
+function sekInput(e){
+  const S=state.sek, el=e.target;
+  if(el.dataset.sl){ S.lamp[el.dataset.sl]=KB.num(el.value); }
+  else switch(el.id){
+    case 's-asd': S.asd=el.value; break; case 's-asdp': S.asdp=KB.num(el.value); break;
+    case 's-gamma': S.gamma=KB.num(el.value)||56; break; case 's-i': S.I=KB.num(el.value)||6.6; break;
+    case 's-q': { const q=el.value.split(/[;\s]+/).map(KB.num).filter(v=>v>0); if(q.length) S.q=q; break; }
+    case 's-l': { const [a,b,d]=el.value.split(/[\/;\s]+/).map(KB.num); if(a>0&&b>=a&&d>0&&(b-a)/d<=400){S.l0=a;S.l1=b;S.dl=d;} break; }
+    default: return;
+  }
+  save(); renderSek();
+}
+function sekFromProject(){
+  const S=state.sek, found={};
+  state.kreise.forEach(k=>k.types.forEach(([n,p,t])=>{ if(KB.num(n)>0&&STR.includes(+t)) found[t]=Math.max(found[t]||0,KB.num(p)); }));
+  const keys=Object.keys(found); if(!keys.length){ toast('In den Kreisen sind keine Feuer mit Lampentrafo eingetragen.'); return; }
+  keys.forEach(t=>S.lamp[t]=found[t]);
+  const asd2=state.kreise.some(k=>KB.num(k.asd2)>0), asd1=state.kreise.some(k=>KB.num(k.asd1)>0);
+  S.asd=asd2?'ASD, 2 Kanal':asd1?'ASD, 1 Kanal':'oh. ASD';
+  save(); bindSek(); toast('Größte Lampenleistung je Trafotyp übernommen ('+keys.map(t=>t+' W').join(', ')+'), ASD: '+S.asd);
+}
+function sekCSV(){
+  const S=state.sek, c=sekCalc(S,state.params.trafoR);
+  const H=['L [m]'].concat(S.q.map(q=>'Pv '+q)).concat(STR.flatMap(t=>S.q.map(q=>'PT'+t+'/'+q)));
+  const rows=c.rows.map(r=>[r.L].concat(r.pv).concat(r.pt.flatMap(g=>g.map(x=>x.ok?x.v:0))));
+  const csv='\ufeff'+[H].concat(rows).map(r=>r.map(v=>String(v).replace('.',',')).join(';')).join('\r\n');
+  download(fname('csv').replace('.csv','_Sekundaerkabel.csv'),csv,'text/csv;charset=utf-8');
+}
+$('#v-sek').addEventListener('change',sekInput);
+$('#s-trafo').addEventListener('input',e=>{ if(e.target.dataset.sl) sekInput(e); });
+$('#s-fromproj').onclick=sekFromProject;
+$('#s-def').onclick=()=>{ state.sek=sekDef(); save(); bindSek(); toast('Werte wie Excel 27R gesetzt'); };
+$('#s-csv').onclick=sekCSV;
+
 /* ---------- Init ---------- */
-document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+b.dataset.view)); if(b.dataset.view==='overview') renderOverview(); if(b.dataset.view==='params') renderParams(); });
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b)); document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+b.dataset.view)); if(b.dataset.view==='overview') renderOverview(); if(b.dataset.view==='params') renderParams(); if(b.dataset.view==='sek') bindSek(); });
 $('#kreise').addEventListener('input',onInput); $('#kreise').addEventListener('change',onInput); $('#kreise').addEventListener('click',onClick);
 $('#b-add').onclick=()=>{ state.kreise.push(newKreis()); renderKreise(); save(); document.getElementById('k'+(state.kreise.length-1)).scrollIntoView({behavior:'smooth',block:'center'}); };
 $('#b-save').onclick=()=>download(fname('json'),JSON.stringify(state,null,1),'application/json');
 $('#b-load').onclick=()=>$('#f-json').click();
-$('#f-json').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!o.kreise) throw 0; state=Object.assign(blank(),o); state.params=Object.assign(JSON.parse(JSON.stringify(KB.DEF)),o.params||{}); bindProject(); renderKreise(); save(); toast('Projekt geladen'); }catch(_){ toast('Datei ist kein gültiges Kreisberechnungs-Projekt'); } e.target.value=''; };
+$('#f-json').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!o.kreise) throw 0; state=Object.assign(blank(),o); state.params=Object.assign(JSON.parse(JSON.stringify(KB.DEF)),o.params||{}); state.sek=Object.assign(sekDef(),o.sek||{}); bindProject(); renderKreise(); save(); toast('Projekt geladen'); }catch(_){ toast('Datei ist kein gültiges Kreisberechnungs-Projekt'); } e.target.value=''; };
 $('#b-xlsx').onclick=()=>$('#f-xlsx').click();
 $('#f-xlsx').onchange=e=>{ const f=e.target.files[0]; if(f) importXLSX(f); e.target.value=''; };
 $('#b-demo').onclick=demoMenu;
