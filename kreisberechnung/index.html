@@ -230,9 +230,9 @@ Kreisspannung      U_KR = P_KR / I
 berechnete Leist.  P_B  = P_KR · Gleichzeitigkeit · (1 + Reserve)      → Auswahl CCR-Baugröße ≥ P_B
 Auslastung CCR         = P_KR / CCR-Nennleistung
 Verluste Station   P_V  = 80 + 1,2 · P_KR / 196 + 0,05 · P_KR   (Thyristor; P_KR &lt; 7,5 kVA; darüber /340)
-                   P_V  = P_KR · (1/η − 1)   (IGBT/PWM-Sinus η 0,93 · Ferroresonant η 0,90)
+                   P_V  = P_KR · (1/η − 1)   (IGBT/PWM-Sinus η 0,93 · Thyristor-Stromquelle Sinus η 0,93 · Ferroresonant η 0,90)
 Netzleistung       P_N  = P_KR + P_V
-Netzstrom          I_N  = P_N / cos φ / 230 V (CCR ≤ 7,5 kVA)  bzw. / 400 V (darüber)   cos φ: Thyristor 0,85 · Sinus-CCR 0,99
+Netzstrom          I_N  = P_N / cos φ / 230 V (CCR ≤ 7,5 kVA)  bzw. / 400 V (darüber)   cos φ: Thyristor 0,85 · IGBT/Ferro 0,99 · Thyristor-Stromquelle 0,95
 Sek.-Prüfung       P_Lampe + Sek.-Kabelverlust (2-Kanal: 4·L) + Modul ≤ R_max(Trafo) · I²   (EN 61823 / FAA 150/5345-47)
 SCROLL III         Lampentrafo ≥ max(200 W; 2 × Lampenleistung)   (ADB L9 Circuit Calculation)
 SELV/PELV          U_KR ≤ 1000 V · CCR-Nennspannung ≤ 1000 V · U_KR ≤ validierte Kreisspannung des Sicherheitstrafos
@@ -271,7 +271,7 @@ Prim.-Spannung        U_ist = S / 6,6 A · U_max = S_Norm / 6,6 A → FLYCY 1/2 
       <li>Eaton Crouse-Hinds bzw. Hughey &amp; Phillips: Integro L-830/L-831 (Teilenummern 117xx/116xx).</li>
       <li>ATG airports „Series Circuit Toroidal Isolating Transformers“ (10–500 W); OCEM TSE (abgekündigt, 45–200 VA).</li>
       <li>Max. ohmsche Sekundärlast Lampentrafo: IEC/EN 61823 und FAA AC 150/5345-47 (Series Circuit Isolation Transformers).</li>
-      <li>Constant Current Regulators: IEC 61822 / FAA AC 150/5345-10. Thyristor: ADB MCR³ (η 90–92 %, cos φ &gt; 0,9/0,95, Leerlauf &lt; 1,4 × U<sub>N</sub>), ATG Micro 100. IGBT/PWM-Sinus: CCR-2100S (η ≥ 92 %, PF ≥ 0,99, Leerlauf &lt; 1,3 × U<sub>N</sub>), OCEM DIAM4200/UR3000 (η &gt; 90–94 %, PF ≈ 1), ATG Micro 200. Ferroresonant: L-828 (η &gt; 90 %, PF 0,99).</li>
+      <li>Constant Current Regulators: IEC 61822 / FAA AC 150/5345-10. Thyristor: ADB MCR³ (η 90–92 %, cos φ &gt; 0,9/0,95, Leerlauf &lt; 1,4 × U<sub>N</sub>), ATG Micro 100. IGBT/PWM-Sinus: CCR-2100S (η ≥ 92 %, PF ≥ 0,99, Leerlauf &lt; 1,3 × U<sub>N</sub>), OCEM DIAM4200/UR3000 (η &gt; 90–94 %, PF ≈ 1), ATG Micro 200. Ferroresonant: L-828 (η &gt; 90 %, PF 0,99). Thyristor-Stromquelle mit Sinusausgang: THYCON MC4 (η bis 93 %, PF &gt; 0,95, Oberschwingungen &lt; 3 %). OCEM DIAM Series 5 (Datenblatt UC-PU-0361 Rev 1.0, 2024). DZS Dalian Zongyi CCR-2100S.</li>
     </ul>
     <p class="note">Prototyp – Ergebnisse vor Ausführung fachlich prüfen. Herstellerdaten (Feuer, Trafo, CCR) haben Vorrang vor Pauschalwerten.</p>
   </div>
@@ -303,9 +303,10 @@ const KB = (() => {
     },
     // CCR-Technik: Thyristor = Excel-Verlustformel; Sinus-Regler über Wirkungsgrad
     ccrTech: {
-      thy:   { name: 'Thyristor (Phasenanschnitt)', eta: 0,    cos: 0.85, voc: 1.4, phase: true,  src: 'Innovence-Excel (Verlustformel, cos φ 0,85); ADB MCR³: η 90–92 %, cos φ > 0,9 (≤ 10 kVA) / > 0,95 (≥ 15 kVA), Leerlauf < 1,4 × U_N' },
-      igbt:  { name: 'IGBT / PWM (Sinusausgang)',   eta: 0.93, cos: 0.99, voc: 1.3, phase: false, src: 'CCR-2100S: η ≥ 92 %, PF ≥ 0,99, Leerlauf < 1,3 × U_N; OCEM DIAM4200/UR3000: η > 90–94 %, PF ≈ 1; ATG Micro 200: η ≥ 90 %, PF ≥ 0,95' },
-      ferro: { name: 'Ferroresonant (Sinus)',       eta: 0.90, cos: 0.99, voc: 0,   phase: false, src: 'L-828 Ferroresonant (Airport Lighting Co.): η > 90 %, PF 0,99, sinusförmiger Ausgang' }
+      thy:    { name: 'Thyristor (Phasenanschnitt)', eta: 0,    cos: 0.85, voc: 1.4, phase: true,  ex: 'ADB MCR³ / IDM 8000 / ASG 8000i / CRT / LT8-LT9, ATG Micro 100, Transcon TCR', src: 'Innovence-Excel (Verlustformel, cos φ 0,85); ADB MCR³: η 90–92 %, cos φ > 0,9 (≤ 10 kVA) / > 0,95 (≥ 15 kVA), Leerlauf < 1,4 × U_N' },
+      igbt:   { name: 'IGBT / PWM (Sinusausgang)',   eta: 0.93, cos: 0.99, voc: 1.3, phase: false, ex: 'ADB VIS / CRE, OCEM DIAM Series 5 / DIAM4200 / UR3000, ATG Micro 200, DZS (Dalian Zongyi) CCR-2100S', src: 'DZS CCR-2100S: η ≥ 92 %, PF ≥ 0,99, Leerlauf < 1,3 × U_N; OCEM DIAM4200/UR3000: η > 90–94 %, PF ≈ 1; OCEM DIAM Series 5 (2,5–20 kVA, zweistufig Gleichrichter + Wechselrichter, IEC 61820-3-2); ATG Micro 200: η ≥ 90 %, PF ≥ 0,95' },
+      thysin: { name: 'Thyristor-Stromquelle (Sinusausgang)', eta: 0.93, cos: 0.95, voc: 0, phase: false, ex: 'THYCON MC4 (3–30 kW)', src: 'THYCON MC4 Broschüre: Stromquellen-Topologie mit Thyristoren, sinusförmiger Ausgangsstrom bei allen Laststufen, η bis 93 %, Leistungsfaktor > 0,95 bei allen Lasten, Oberschwingungen < 3 %' },
+      ferro:  { name: 'Ferroresonant (Sinus)',       eta: 0.90, cos: 0.99, voc: 0,   phase: false, ex: 'ADB CRF / CCF, Airport Lighting Co. L-828', src: 'L-828 Ferroresonant (Airport Lighting Co.): η > 90 %, PF 0,99, sinusförmiger Ausgang' }
     },
     cable2K: true,     // 2-Kanal-Module: zweites Sekundärkabel (Adernpaar) je Feuer berücksichtigen
     // SELV/PELV nach DIN EN IEC 61820-3-4 (VDE 0161-120-3-4)
@@ -501,7 +502,9 @@ const KB = (() => {
     if (r.ccr) add(ccrU <= P.selvUprim, `CCR ${String(r.ccr).replace('.', ',')} kVA → max. ${Math.round(ccrU)} V ${ccrU <= P.selvUprim ? '≤' : '>'} ${P.selvUprim} V (Leerlauf-/Fehlerfall)`);
     if (st.earth && mode !== 'PELV') add(false, `${st.name}: Ausführung mit Erdung – bei SELV keine Erdung zulässig (4.7.2), nur PELV`);
     const assigned = [];
+    const seenT = new Set();
     r.types.filter(([n]) => n > 0).forEach(([n, p, t]) => {
+      if (seenT.has(t)) return; seenT.add(t);
       const ty = st.types[t];
       if (!t) { add(false, 'Feuertyp ohne Lampentrafo-Angabe'); return; }
       if (!ty) { add(false, `${st.name}: kein Typ für ${t} W vorhanden`); return; }
@@ -558,6 +561,7 @@ const LS_KEY = 'innovence-kreisleistung-v1';
 let state = blank();
 function blank(){ return { p:{projekt:'',ort:'',station:'',status:'Ausführungsplanung',datum:new Date().toISOString().slice(0,10),bearb:'',rev:''}, params:JSON.parse(JSON.stringify(KB.DEF)), kreise:[], sek:sekDef() }; }
 function sekDef(){ return {mod:'asd',selvMark:0,asd:'oh. ASD',asdp:8,gamma:56,I:6.6,q:[2.5,4,6],l0:5,l1:240,dl:5,lamp:{15:10,25:20,45:34,65:100,100:100,150:100,200:100,300:200,500:315}}; }
+function techEx(k){ const t=state.params.ccrTech[k.tech||'thy']; return t&&t.ex?'z. B. '+t.ex:''; }
 function newKreis(o={}){ return Object.assign({sys:'',kreis:'',types:[[0,0,0],[0,0,0],[0,0,0],[0,0,0]],asd1:0,asd2:0,qp:6,lp:0,qs:2.5,ls:0,master:0,res:0.1,gf:1,ccr:0,bem:'',fold:false,tech:'thy',mod:'asd',selv:'',selvTrafo:'amerace65',wet:false,drossel:false}, o); }
 const $ = s => document.querySelector(s);
 const fmt = (v,d=0) => (v==null||!isFinite(v)) ? '–' : Number(v).toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
@@ -594,7 +598,7 @@ function cardHTML(k,i){
     <div class="field" style="flex:1 1 200px"><label>System / Bezeichnung</label><input type="text" data-i="${i}" data-k="sys" value="${esc(k.sys)}" placeholder="z. B. APH Kreis 1"></div>
     <div class="field" style="flex:0 1 150px"><label>Kreis-Nr.</label><input type="text" data-i="${i}" data-k="kreis" value="${esc(k.kreis)}" placeholder="APH 09L/1"></div>
     <div class="field"><label>CCR gewählt</label><select data-i="${i}" data-k="ccr">${ccrOpts}</select></div>
-    <div class="field"><label>CCR-Technik</label><select data-i="${i}" data-k="tech">${Object.entries(state.params.ccrTech).map(([key,t])=>`<option value="${key}" ${(k.tech||'thy')===key?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div>
+    <div class="field"><label>CCR-Technik</label><select data-i="${i}" data-k="tech" title="${esc(techEx(k))}">${Object.entries(state.params.ccrTech).map(([key,t])=>`<option value="${key}" ${(k.tech||'thy')===key?'selected':''} title="${esc(t.ex||'')}">${esc(t.name)}</option>`).join('')}</select><span class="note" style="font-size:10.5px;max-width:260px;line-height:1.25">${esc(techEx(k))}</span></div>
     <div id="sum${i}" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:5px"></div>
     <span class="spacer"></span>
     <button class="btn small" data-act="fold" data-i="${i}">${k.fold?'Aufklappen':'Einklappen'}</button>
@@ -683,6 +687,7 @@ function onInput(e){
     else if(key==='wet') k.wet=el.value==='1';
     else if(key==='drossel') k.drossel=el.checked;
     else k[key]=KB.num(el.value); }
+  if(el.dataset.k==='tech'){ renderKreise(); save(); return; }
   updateResult(i); save();
 }
 function onClick(e){
@@ -730,7 +735,7 @@ function renderParams(){
    `<tr><td>2-Kanal: zweites Sek.-Kabel</td><td colspan="2"><label class="chk"><input type="checkbox" data-p2="cable2K" ${P.cable2K?'checked':''}> berücksichtigen (Excel-Original: nein)</label></td></tr>`+
    `<tr><td>SELV U<sub>max</sub> trocken</td><td><input type="number" step="any" data-p="selvU" value="${P.selvU}"></td><td class="note">V eff (nass: Hälfte)</td></tr>`+
    `<tr><td>SELV max. Kreisspannung</td><td><input type="number" step="any" data-p="selvUprim" value="${P.selvUprim}"></td><td class="note">V eff (4.7.4)</td></tr>`+
-   `<tr><td colspan="3"><b>CCR-Technik</b> <span class="note">η = 0 → Verlustformel der Innovence-Excel (Thyristor)</span><table class="param-table" style="margin-top:4px"><tr><td></td><td class="note">η</td><td class="note">cos φ Netz</td><td class="note">Leerlauf × U<sub>N</sub></td><td class="note">Phasenanschnitt</td><td class="note">Quelle</td></tr>${Object.entries(P.ccrTech).map(([key,t])=>`<tr><td>${esc(t.name)}</td><td><input type="number" step="any" data-ct="${key}" data-f="eta" value="${t.eta}" style="width:70px"></td><td><input type="number" step="any" data-ct="${key}" data-f="cos" value="${t.cos}" style="width:70px"></td><td>${t.voc?fmt(t.voc,1):'–'}</td><td>${t.phase?'ja':'nein'}</td><td class="note" style="max-width:420px;white-space:normal">${esc(t.src)}</td></tr>`).join('')}</table></td></tr>`+
+   `<tr><td colspan="3"><b>CCR-Technik</b> <span class="note">η = 0 → Verlustformel der Innovence-Excel (Thyristor)</span><table class="param-table" style="margin-top:4px"><tr><td></td><td class="note">Geräte (Beispiele)</td><td class="note">η</td><td class="note">cos φ Netz</td><td class="note">Leerlauf × U<sub>N</sub></td><td class="note">Phasenanschnitt</td><td class="note">Quelle</td></tr>${Object.entries(P.ccrTech).map(([key,t])=>`<tr><td>${esc(t.name)}</td><td class="note" style="max-width:240px;white-space:normal">${esc(t.ex||'')}</td><td><input type="number" step="any" data-ct="${key}" data-f="eta" value="${t.eta}" style="width:70px"></td><td><input type="number" step="any" data-ct="${key}" data-f="cos" value="${t.cos}" style="width:70px"></td><td>${t.voc?fmt(t.voc,1):'–'}</td><td>${t.phase?'ja':'nein'}</td><td class="note" style="max-width:420px;white-space:normal">${esc(t.src)}</td></tr>`).join('')}</table></td></tr>`+
    `<tr><td colspan="3"><b>Einzellampenmodule</b> <span class="note">Eigenverbrauch je Modul, max. Schaltleistung sekundär (0 = keine Prüfung)</span><table class="param-table" style="margin-top:4px"><tr><td></td><td class="note">1-Kanal VA</td><td class="note">2-Kanal VA</td><td class="note">P<sub>max</sub> W</td><td class="note">SCROLL-Traforegel</td><td class="note">geprüft</td><td class="note">Quelle</td></tr>${Object.entries(P.modules).map(([key,m])=>`<tr><td>${esc(m.name)}</td><td><input type="number" step="any" data-m="${key}" data-f="p1" value="${m.p1}" style="width:70px"></td><td><input type="number" step="any" data-m="${key}" data-f="p2" value="${m.p2}" style="width:70px"></td><td><input type="number" step="any" data-m="${key}" data-f="pmax" value="${m.pmax}" style="width:70px"></td><td><input type="checkbox" data-m="${key}" data-f="scroll" ${m.scroll?'checked':''}></td><td><input type="checkbox" data-m="${key}" data-f="ok" ${m.ok?'checked':''}></td><td class="note" style="max-width:380px;white-space:normal">${esc(m.src)}</td></tr>`).join('')}</table></td></tr>`+
    `<tr><td colspan="3"><b>Lampentrafo-Serien für SELV/PELV</b> <span class="note">U<sub>0</sub> = Leerlaufspannung lt. Datenblatt (sinusförmig), U<sub>val</sub> = mit Phasenanschnitt-CCR nachgewiesene max. Kreisspannung (0 = kein Nachweis)</span>${P.trafoSeries.map((s,j)=>`<div style="margin:8px 0 4px"><b>${esc(s.name)}</b> ${s.earth?'<span class="badge w">mit Erdung – nur PELV</span>':'<span class="badge ok">ohne Erdung</span>'} <span class="note">${esc(s.src)}</span></div><table class="param-table"><tr><td class="note">Trafo</td>${Object.keys(s.types).map(w=>`<td class="note">${w} W</td>`).join('')||'<td class="note">keine Typen hinterlegt</td>'}</tr><tr><td class="note">Typ</td>${Object.values(s.types).map(t=>`<td>${esc(t.code)}</td>`).join('')}</tr><tr><td class="note">U<sub>0</sub> V</td>${Object.values(s.types).map(t=>`<td>${t.uoc?'&lt; '+t.uoc:'–'}</td>`).join('')}</tr><tr><td class="note">U<sub>val</sub> V</td>${Object.entries(s.types).map(([w,t])=>`<td><input type="number" data-ts="${j}" data-tw="${w}" value="${t.uVal}" style="width:64px" title="${esc(t.src)}"></td>`).join('')}</tr></table>`).join('')}</td></tr>`+
    `<tr><td>R<sub>max</sub> Lampentrafo [Ω]</td><td colspan="2">${Object.entries(P.trafoR).map(([t,r])=>`${t} W <input type="number" step="any" data-tr="${t}" value="${r}" style="width:64px">`).join(' ')}</td></tr>`;
