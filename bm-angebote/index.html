@@ -568,7 +568,18 @@ $("#bRefresh").onclick=async()=>{const b=$("#bRefresh");b.disabled=true;
 // Automatisch importieren, wenn ein neuerer Export vorliegt als der letzte Import
 async function autoImport(){try{if(!CANWRITE)return;const info=csv(await expText("out/export_info.csv"))[0];const expUtc=new Date(info.EXPORT_ZEIT.replace(" ","T")).getTime();const last=SYNC?new Date(SYNC.Exportzeit).getTime():0;
   if(expUtc>last+60000){const b=$("#bRefresh");b.disabled=true;await importFromExport(m=>b.textContent="⏳ "+m,false);await load();b.disabled=false;b.textContent="↻ Aktualisieren";toast("Neuer BauManager-Stand übernommen")}}catch(e){console.warn("autoImport",e);showErr("Automatische Übernahme des neuen Exports fehlgeschlagen – "+e.message)}}
-load().then(autoImport);
+load().then(()=>{deepLink();return autoImport()});
+// Deep-Link aus der Erinnerungs-Mail: ?nr=IV-AN-00123&set=Verloren
+function deepLink(){
+  const q=new URLSearchParams(location.search);const nr=q.get("nr"),st=q.get("set");if(!nr)return;
+  const x=A.find(a=>a.Title.toLowerCase()==nr.toLowerCase());if(!x){toast("Angebot "+nr+" nicht gefunden",true);return}
+  VIEW="ang";render();openA(x.Id);
+  if(st&&ST[st]&&x.Status!=st){const box=document.createElement("div");box.className="err";box.style.cssText="background:#FFF7D6;border:1px solid #F0D264;color:#3a3100;margin:10px 0";
+    box.innerHTML=`<b>Aus der Erinnerungs-Mail:</b> Status von <b>${esc(x.Title)}</b> auf <b>${esc(ST[st].t)}</b> setzen? <button class="pill sm y" id="dlYes" style="margin-left:8px">Ja, ${esc(ST[st].t)}</button> <button class="pill sm" id="dlNo">Nein</button>`;
+    const dr=$("#dr");dr.insertBefore(box,dr.children[2]);
+    $("#dlYes").onclick=()=>{setStatus(x.Id,st,$("#dCmt")?$("#dCmt").value:"");box.remove()};$("#dlNo").onclick=()=>box.remove();}
+  history.replaceState(null,"",location.pathname);
+}
 </script>
 </body>
 </html>
