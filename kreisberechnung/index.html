@@ -179,15 +179,15 @@ footer.site .f-icon{height:22px;width:auto;display:block}
     <div class="toolbar">
       <button class="btn primary" id="b-add">+ Kreis hinzufügen</button>
       <button class="btn primary" id="b-sg" title="Feueranzahl nach ICAO Annex 14 aus den Bahnmaßen, Leistungen und Kabel aus den Innovence-Projektdaten">✦ Kreise vorschlagen</button>
-      <button class="btn" id="b-save">Projekt speichern (JSON)</button>
+      <button hidden style="display:none" class="btn" id="b-save">Projekt speichern (JSON)</button>
       <button class="btn" id="b-load">Projekt laden</button>
-      <button class="btn" id="b-xlsx">Excel importieren</button>
+      <button class="btn" id="b-xlsx" title="Innovence-Stromkreisberechnung (Excel), Kurzverfahren (Excel) oder Kreisberechnung als PDF">Excel / PDF importieren</button>
       <button class="btn" id="b-demo">Beispiel laden ▾</button>
-      <button class="btn" id="b-spsave">In SharePoint speichern</button>
-      <button class="btn" id="b-spopen">Aus SharePoint laden</button>
-      <button class="btn" id="b-sp">Für SharePoint-Liste kopieren</button>
-      <button class="btn" id="b-csv">CSV exportieren</button>
-      <a class="btn" id="b-list" target="_blank" rel="noopener" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/Kreisleistungsberechnung/AllItems.aspx" style="text-decoration:none">SharePoint-Liste öffnen ↗</a>
+      <button hidden style="display:none" class="btn" id="b-spsave">In SharePoint speichern</button>
+      <button hidden style="display:none" class="btn" id="b-spopen">Aus SharePoint laden</button>
+      <button hidden style="display:none" class="btn" id="b-sp">Für SharePoint-Liste kopieren</button>
+      <button hidden style="display:none" class="btn" id="b-csv">CSV exportieren</button>
+      <a hidden style="display:none" class="btn" id="b-list" target="_blank" rel="noopener" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/Kreisleistungsberechnung/AllItems.aspx" style="text-decoration:none">SharePoint-Liste öffnen ↗</a>
       <button class="btn" id="b-print">Drucken / PDF</button>
       <button class="btn" id="b-fold">Alle einklappen</button>
       <span style="flex:1"></span>
@@ -201,7 +201,7 @@ footer.site .f-icon{height:22px;width:auto;display:block}
 <section class="view" id="v-overview">
   <div class="kpis" id="kpis"></div>
   <div class="card">
-    <div class="toolbar" style="margin-bottom:10px"><b style="font-size:15px">Gesamtübersicht Stromkreise</b><span style="flex:1"></span><button class="btn small no-print" id="b-csv2">CSV</button><button class="btn small no-print" id="b-sp2">Für SharePoint-Liste kopieren</button></div>
+    <div class="toolbar" style="margin-bottom:10px"><b style="font-size:15px">Gesamtübersicht Stromkreise</b><span style="flex:1"></span><button hidden class="btn small no-print" id="b-csv2">CSV</button><button hidden style="display:none" class="btn small no-print" id="b-sp2">Für SharePoint-Liste kopieren</button></div>
     <div class="scroll"><table class="tab" id="ov"></table></div>
     <p class="note">Methode A = Innovence-Stromkreisberechnung (Lampenlast ÷ η<sub>Trafo</sub> + Kabelverluste + Reserve). Methode B = Kurzverfahren mit cos φ / η (Heringsdorf, Nordbereich) inkl. Normtrafo, Reglerstrom und FLYCY-Spannungsklasse – zur Gegenprüfung.</p>
   </div>
@@ -327,7 +327,7 @@ Prim.-Spannung        U_ist = S / 6,6 A · U_max = S_Norm / 6,6 A → FLYCY 1/2 
 </div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="f-json" accept=".json,application/json" hidden>
-<input type="file" id="f-xlsx" accept=".xlsx,.xlsm,.xls" hidden>
+<input type="file" id="f-xlsx" accept=".xlsx,.xlsm,.xls,.pdf,application/pdf" hidden>
 
 <script>
 // Kreisleistungsberechnung – Rechenkern (identisch zur Innovence-Excel "Stromkreisberechnung", Blatt "Berechnung")
@@ -1013,18 +1013,85 @@ function exportCSV(){
   download(fname('csv'),csv,'text/csv;charset=utf-8');
 }
 function loadXLSXLib(){ return new Promise((ok,err)=>{ if(window.XLSX) return ok(); const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload=ok; s.onerror=()=>err(new Error('Excel-Bibliothek konnte nicht geladen werden')); document.head.appendChild(s); }); }
+/* ---------- Import: Excel (Innovence / Kurzverfahren) und PDF (Innovence-Kreisberechnung / Kurzverfahren) ---------- */
+const TR_STEPS=[15,25,45,65,100,150,200,300,500];
+function guessTrafo(p){ p=KB.num(p); if(!p) return 0; const R=state.params.trafoR, I2=state.params.I*state.params.I; return TR_STEPS.find(t=>(R[t]||0)*I2>=p)||500; }
+function numDE(x){ if(x==null) return 0; const s=String(x).trim(); if(s===''||s==='-'||s==='–') return 0; return KB.num(s.replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.')); }
+function finishImport(out,file,fmt,meta={}){
+  if(!out.length) throw new Error(`In „${file.name}“ wurden keine Kreise erkannt. Unterstützt: Innovence-Stromkreisberechnung (Blatt „Berechnung“), Kurzverfahren (Zeilen „Anzahl Feuer“, „Lampenleistung“ …) und die Innovence-Kreisberechnung als PDF.`);
+  const guessed=out.filter(k=>k._guess).length; out.forEach(k=>delete k._guess);
+  const msg=`${out.length} Kreise erkannt (${fmt}).${guessed?`\nBei ${guessed} Kreisen ist der Lampentrafo nicht angegeben und wurde geschätzt – bitte prüfen.`:''}\n\nOK = vorhandene Kreise ersetzen · Abbrechen = anhängen`;
+  if(state.kreise.length && !confirm(msg)) state.kreise=state.kreise.concat(out); else state.kreise=out;
+  if(meta.projekt&&!state.p.projekt) state.p.projekt=meta.projekt; if(meta.station&&!state.p.station) state.p.station=meta.station;
+  bindProject(); renderKreise(); save(); toast(`${out.length} Kreise aus „${file.name}“ übernommen (${fmt})${guessed?' – Trafos teils geschätzt':''}`);
+}
+// Kurzverfahren: Zeilen mit Bezeichnung links, je Kreis eine Spalte
+function parseKurz(rows){
+  const find=(re,from=0)=>{ for(let i=from;i<rows.length;i++) if(re.test(String(rows[i][0]||'').trim())) return i; return -1; };
+  const iN=find(/^Anzahl\s*Feuer/i), iP=find(/^Lampenleistung/i); if(iN<0||iP<0) return [];
+  const vals=i=>i<0?[]:rows[i].slice(1).map(v=>String(v??'').trim()).filter(v=>v!=='');
+  const nums=i=>vals(i).map(numDE);
+  const n=nums(iN), p=nums(iP), cnt=n.length;
+  if(cnt<1) return [];
+  const iLs=find(/^Sek\.?\s*Kabel\s*L/i), iQs=iLs<0?-1:find(/^Querschnitt/i,iLs+1), iLp=find(/^Prim\.?\s*Kabel\s*L/i), iQp=iLp<0?-1:find(/^Querschnitt/i,iLp+1);
+  const iName=find(/^Stromkreisbezeichnung/i), iNr=find(/^Stromkreis-?\s*Nr/i), iRem=find(/^Remote/i), iLt=find(/^Lampentrafo\s*Leist/i), iNt=find(/^Normtrafo/i), iUF=rows.findIndex(r=>r.filter(v=>/^(UF|ÜF)$/.test(String(v).trim())).length>=Math.max(2,cnt/2));
+  const names=vals(iName), nrs=vals(iNr), ls=nums(iLs), qs=nums(iQs), lp=nums(iLp), qp=nums(iQp), rem=nums(iRem), lt=nums(iLt), nt=nums(iNt);
+  const uf=iUF<0?[]:rows[iUF].map(v=>String(v).trim()).filter(v=>/^(UF|ÜF)$/.test(v));
+  const out=[]; for(let j=0;j<cnt;j++){ if(!n[j]&&!p[j]) continue; const t=guessTrafo(p[j]);
+    const t2=guessTrafo(Math.max(p[j]+(rem[j]||0),lt[j]||0)), sys=names.length===cnt?names[j]+(uf.length===cnt?' ('+uf[j]+')':''):(uf.length===cnt?uf[j]:'Kreis '+(j+1));
+    const ccr=nt.length===cnt&&nt[j]>0&&nt[j]<100?nt[j]:0;
+    const k=newKreis({sys,kreis:nrs.length===cnt?nrs[j]:String(j+1),types:[[n[j],p[j]+(rem[j]||0),t2],[0,0,0],[0,0,0],[0,0,0]],ls:ls[j]||0,qs:qs[j]||2.5,lp:Math.round((lp[j]||0)*1000),qp:qp[j]||6,res:0.1,ccr,bem:'Import Kurzverfahren – Lampentrafo geschätzt'+(ccr?', CCR = Normtrafo der Vorlage':'')}); k._guess=true; out.push(k); }
+  return out;
+}
 async function importXLSX(file){
-  try{ await loadXLSXLib(); const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
-    const ws=wb.Sheets['Berechnung']||wb.Sheets[wb.SheetNames[0]]; const v=a=>{const c=ws[a];return c?c.v:''};
-    // Format Innovence „Stromkreisberechnung“: Daten ab Zeile 14, Spalten B..AK
-    let r=14, out=[]; const n=x=>KB.num(x);
+  await loadXLSXLib(); const wb=XLSX.read(await file.arrayBuffer(),{type:'array'});
+  const ws=wb.Sheets['Berechnung']; const n=x=>KB.num(x);
+  if(ws){ const v=a=>{const c=ws[a];return c?c.v:''}; let r=14, out=[];
     while(r<400){ const A=v('A'+r); if(String(A).toUpperCase().startsWith('SUMME')) break; if(A===''&&v('B'+r)===''&&v('C'+r)===''){ if(out.length&&v('A'+(r+1))==='') break; r++; continue; }
       out.push(newKreis({sys:String(v('B'+r)),kreis:String(v('C'+r)),types:[['D','E','G'],['H','I','K'],['L','M','O'],['P','Q','S']].map(([a,b,c])=>[n(v(a+r)),n(v(b+r)),n(v(c+r))]),asd1:n(v('T'+r)),asd2:n(v('U'+r)),qp:n(v('W'+r)),lp:n(v('X'+r)),qs:n(v('Y'+r)),ls:n(v('Z'+r)),master:n(v('AC'+r)),res:v('AD'+r)===''?0.1:n(v('AD'+r)),gf:n(v('AI'+r))||1,ccr:n(v('AK'+r))})); r++; }
-    if(!out.length) throw new Error('Keine Kreise gefunden – erwartet wird das Blatt „Berechnung“ der Innovence-Stromkreisberechnung (Daten ab Zeile 14).');
-    if(state.kreise.length && !confirm(out.length+' Kreise gefunden. Vorhandene Kreise ersetzen? (Abbrechen = anhängen)')) state.kreise=state.kreise.concat(out); else state.kreise=out;
-    if(v('C3')) state.p.projekt=String(v('C3')); if(v('C4')) state.p.station=String(v('C4'));
-    bindProject(); renderKreise(); save(); toast(out.length+' Kreise aus „'+file.name+'“ importiert');
-  }catch(e){ toast(e.message); }
+    return finishImport(out,file,'Innovence-Stromkreisberechnung, Excel',{projekt:v('C3')?String(v('C3')):'',station:v('C4')?String(v('C4')):''});
+  }
+  for(const name of wb.SheetNames){ const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:''}); const out=parseKurz(rows); if(out.length) return finishImport(out,file,`Kurzverfahren, Excel-Blatt „${name}“`); }
+  finishImport([],file,'Excel');
+}
+async function pdfLines(file){
+  const pdfjs=await import(new URL('../papi/lib/pdf.min.mjs',location.href).href);
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL('../papi/lib/pdf.worker.min.mjs',location.href).href;
+  const doc=await pdfjs.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise; const lines=[];
+  for(let pn=1;pn<=doc.numPages;pn++){ const tc=await (await doc.getPage(pn)).getTextContent(); const rows={};
+    // gedrehte Seiten (Querformat-Tabellen): Leserichtung aus der Textmatrix bestimmen
+    let rot=0,cnt=0; tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const [a,b2]=it.transform; cnt++; if(Math.abs(b2)>Math.abs(a)) rot+=b2>0?1:-1; });
+    const R=Math.abs(rot)>cnt/2?(rot>0?90:-90):0;
+    tc.items.forEach(it=>{ if(!it.str||!it.str.trim()) return; const t=it.transform; const X=t[4],Y=t[5];
+      const line=R===90?-X:R===-90?X:Y, pos=R===90?Y:R===-90?-Y:X, fh=Math.hypot(t[0],t[1])||8;
+      const y=Math.round(line/3); (rows[y]=rows[y]||[]).push({x:pos,w:it.width||0,s:it.str,h:fh}); });
+    Object.keys(rows).map(Number).sort((a,b)=>b-a).forEach(y=>{ const it=rows[y].sort((a,b)=>a.x-b.x); let s='', end=null;
+      it.forEach(o=>{ if(end!=null){ const gap=o.x-end; s+=gap>o.h*1.2?'   ':gap>o.h*0.15?' ':''; } s+=o.s; end=o.x+o.w; }); lines.push(s.replace(/\s+$/,'')); }); }
+  return lines;
+}
+async function importPDF(file){
+  const lines=await pdfLines(file);
+  // Format A: Innovence-Kreisberechnung (eine Zeile je Kreis, Kreis-Nr. wie „APH 09L/1“)
+  const reA=/(?:^|\s)([A-Z]{2,5}(?:\/[A-Z]{2,5})?\s?\d{2}[LRC]?\/[A-Z]{0,2}\d{1,2})\s+(-?[\d,]+(?:\s+(?:-?[\d,]+|-))+)/;
+  const outA=[]; let station='';
+  lines.forEach(l=>{ const m=l.match(reA); if(!m) return; const tk=m[2].trim().split(/\s+/); if(tk.length<12) return; const v=tk.map(numDE);
+    const [gB,ufB,uefB,pufB,puefB,gN,ufN,uefN,pufN,puefN,lsek,qsek,,,pkCad,pk15]=v;
+    const desc=l.slice(0,m.index).replace(/^\s*\d{2}[LRC]?\s+/,'').replace(/\s{2,}/g,' ').trim();
+    const st=(m[1].match(/\d{2}[LRC]?/)||[''])[0]; station=station||st;
+    const types=[[ufN,pufN,guessTrafo(pufN)],[uefN,puefN,guessTrafo(puefN)],[0,0,0],[0,0,0]];
+    const selv=/\bJa\b/.test(l.slice(m.index+m[0].length-20));
+    const k=newKreis({sys:desc||m[1].split(' ')[0],kreis:m[1],types,ls:lsek,qs:qsek||2.5,lp:Math.round((pk15||pkCad||0)*1000),qp:6,res:0.1,
+      bem:`Import PDF – Bestand ${gB} Feuer (${ufB} UF à ${pufB} W, ${uefB} ÜF à ${puefB} W); Trafo geschätzt${selv?'; SELV laut Liste „Ja“':''}`});
+    if(gN) k._guess=true; outA.push(k); });
+  if(outA.length){ const head=lines.slice(0,6).join(' ').replace(/\s{2,}/g,' · ').trim(); return finishImport(outA,file,'Innovence-Kreisberechnung, PDF',{projekt:head.slice(0,80),station}); }
+  // Format B: Kurzverfahren (Zeilen mit Bezeichnung, je Kreis eine Spalte)
+  const rows=lines.map(l=>{ const m=l.match(/^\s*([A-Za-zÄÖÜäöüß][^\d]*?(?:\([^)]*\))?)\s{2,}(.*)$/); if(!m) return [l.trim()]; const label=m[1].trim(); const rest=/^(Stromkreisbezeichnung|Stromkreis-?\s*Nr)/i.test(label)?m[2].split(/\s{3,}/):m[2].split(/\s+/); return [label,...rest]; });
+  const outB=parseKurz(rows); if(outB.length) return finishImport(outB,file,'Kurzverfahren, PDF');
+  finishImport([],file,'PDF');
+}
+async function importFile(file){
+  try{ toast('Datei wird gelesen …'); if(/\.pdf$/i.test(file.name)||file.type==='application/pdf') await importPDF(file); else await importXLSX(file); }
+  catch(e){ toast(e.message||String(e)); }
 }
 function demoMenu(){
   const k=prompt('Beispiel laden:\n1 = Hannover Nordbahn, Station 09L (NW)\n2 = Hannover Nordbahn, Station 27R (NO)','1'); if(!k) return;
@@ -1148,7 +1215,7 @@ $('#b-save').onclick=()=>download(fname('json'),JSON.stringify(state,null,1),'ap
 $('#b-load').onclick=()=>$('#f-json').click();
 $('#f-json').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const o=JSON.parse(await f.text()); if(!o.kreise) throw 0; state=Object.assign(blank(),o); state.params=mergeParams(o.params); state.sek=Object.assign(sekDef(),o.sek||{}); bindProject(); renderKreise(); save(); toast('Projekt geladen'); }catch(_){ toast('Datei ist kein gültiges Kreisberechnungs-Projekt'); } e.target.value=''; };
 $('#b-xlsx').onclick=()=>$('#f-xlsx').click();
-$('#f-xlsx').onchange=e=>{ const f=e.target.files[0]; if(f) importXLSX(f); e.target.value=''; };
+$('#f-xlsx').onchange=e=>{ const f=e.target.files[0]; if(f) importFile(f); e.target.value=''; };
 $('#b-demo').onclick=demoMenu;
 $('#b-sp').onclick=$('#b-sp2').onclick=copySP;
 $('#b-csv').onclick=$('#b-csv2').onclick=exportCSV;
