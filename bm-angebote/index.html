@@ -109,6 +109,11 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:60;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .toast.bad{background:var(--badt)}
 .who{font-size:11px;color:#cfd2d4}
+.lv{margin-top:18px}.lv h3{margin:0 0 6px}.lv .lvg{margin-bottom:10px}.lv .lvh{display:flex;justify-content:space-between;font-weight:700;font-size:12px;padding:6px 8px;background:#f1f1ee;border-radius:8px 8px 0 0}
+.lv table{width:100%;border-collapse:collapse;font-size:12px}.lv th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--g);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}.lv th.num{text-align:right}
+.lv td{padding:4px 6px;border-bottom:1px dashed var(--line);vertical-align:top}.lv td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.lv td:first-child{white-space:nowrap;color:var(--g);width:6em}
+.lv tr.t td{font-weight:700;background:#fafaf7}.lv tr.t2 td:nth-child(2){padding-left:14px}.lv tr.t3 td:nth-child(2){padding-left:26px}.lv tr.t4 td:nth-child(2),.lv tr.t5 td:nth-child(2){padding-left:38px}
+.lv tr.o td{color:#666}.lv .kz{font-size:10px;background:#eee;border-radius:6px;padding:1px 6px;margin-left:4px;color:#555}
 #intro{position:fixed;inset:0;background:var(--k);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:99;transition:opacity .4s}
 #intro.gone{opacity:0;pointer-events:none}
 #intro img{height:64px}#intro div{color:#fff;font-family:"NeoSansBM",sans-serif;font-size:18px}
@@ -405,8 +410,9 @@ function openA(id){
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div>
   <label class="f" style="margin-top:6px"><span>Kommentar</span><textarea id="dCmt" rows="3" placeholder="z. B. Grund für Verlust, Ansprechpartner, nächste Schritte">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill y" id="dSave">Kommentar speichern</button><span class="meta">${CANWRITE?"":"Nur Lesen – zum Ändern bitte mit Schreibrecht anmelden."}</span></div>
+  <div id="dLV" class="lv"></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";
+  $("#dr").classList.add("open");$("#ov").style.display="block";renderLV(x.Auftragsnummer,"Angebot");
   $$("#dr [data-set]").forEach(b=>b.onclick=()=>setStatus(x.Id,b.dataset.set,$("#dCmt").value));
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert");
 }
@@ -417,9 +423,35 @@ function openB(id){
   <div class="kv"><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span></div>
   <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="3">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
+  <div id="dLV" class="lv"></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Auftr%C3%A4ge/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";
+  $("#dr").classList.add("open");$("#ov").style.display="block";renderLV(x.Title,"Auftrag");
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert",SP.auftraege);
+}
+
+// ===== LV-Positionen (aus out/lvpos.csv des Exports, bei Bedarf geladen) =====
+let LVP=null,LVP_ERR=null;
+async function lvpos(){if(LVP)return LVP;if(LVP_ERR)throw LVP_ERR;try{const rows=csv(await expText("out/lvpos.csv"));const m={};rows.forEach(r=>{(m[r.ANR]=m[r.ANR]||[]).push(r)});LVP=m;return m}catch(e){LVP_ERR=new Error("LV-Positionen nicht verfügbar – "+e.message+" (die Datei lvpos.csv entsteht beim nächsten Export)");throw LVP_ERR}}
+const KENN={P:"",1:"Titel",2:"Titel",3:"Titel",4:"Titel",5:"Titel",X:"Text",Q:"Bedarf",E:"Eventual",M:"Muster",A:"Alternativ",Z:"Zuschlag",R:"Rabatt"};
+async function renderLV(anr,kind){
+  const el=$("#dLV");if(!el)return;
+  if(!anr){el.innerHTML=`<h3>LV-Positionen</h3><div class="meta">Zu diesem ${kind} ist im BauManager kein Leistungsverzeichnis angelegt – Positionen gibt es erst, wenn das Angebot als LV/Auftrag geführt wird.</div>`;return}
+  el.innerHTML=`<h3>LV-Positionen <small class="meta">${esc(anr)}</small></h3><div class="meta">Lade Positionen …</div>`;
+  let rows;try{rows=(await lvpos())[anr]||[]}catch(e){el.innerHTML=`<h3>LV-Positionen</h3><div class="meta">${esc(e.message)}</div>`;return}
+  if(!$("#dLV")||$("#dLV")!==el)return;
+  if(!rows.length){el.innerHTML=`<h3>LV-Positionen <small class="meta">${esc(anr)}</small></h3><div class="meta">Keine Positionen im Export gefunden.</div>`;return}
+  const n=v=>{const x=parseFloat(v);return isNaN(x)?0:x};
+  const groups={};rows.forEach(r=>{const k=r.NANR||"0";(groups[k]=groups[k]||[]).push(r)});
+  let h=`<h3>LV-Positionen <small class="meta">${esc(anr)} · ${rows.filter(r=>r.KENNUNG=="P").length} Positionen</small></h3>`;
+  for(const k of Object.keys(groups).sort((a,b)=>a-b)){const g=groups[k];const sum=g.filter(r=>r.KENNUNG=="P").reduce((a,r)=>a+n(r.GP),0);
+    h+=`<div class="lvg"><div class="lvh">${k=="0"?"Haupt-LV":"Nachtrag "+k}<span>${eur(sum,2)}</span></div><table><thead><tr><th>OZ</th><th>Bezeichnung</th><th class="num">Menge</th><th>EH</th><th class="num">EP</th><th class="num">GP</th></tr></thead><tbody>`;
+    for(const r of g){const kz=r.KENNUNG,lvl=/^[1-5]$/.test(kz)?+kz:0,txt=r.KURZTEXT||r.BEZ||"";
+      if(lvl)h+=`<tr class="t t${lvl}"><td>${esc(r.OZ)}</td><td colspan="5">${esc(txt)}</td></tr>`;
+      else if(kz=="P")h+=`<tr><td>${esc(r.OZ)}</td><td>${esc(txt)}${r.BNR?` <span class="meta">${esc(r.BNR)}</span>`:""}</td><td class="num">${n(r.LVMENGE).toLocaleString("de-DE",{maximumFractionDigits:2})}</td><td>${esc(r.EH||"")}</td><td class="num">${eur(n(r.EP),2)}</td><td class="num"><b>${eur(n(r.GP),2)}</b></td></tr>`;
+      else h+=`<tr class="o"><td>${esc(r.OZ)}</td><td>${esc(txt)}${KENN[kz]?` <span class="kz">${KENN[kz]}</span>`:""}</td><td class="num">${r.LVMENGE?n(r.LVMENGE).toLocaleString("de-DE",{maximumFractionDigits:2}):""}</td><td>${esc(r.EH||"")}</td><td class="num">${r.EP&&n(r.EP)?eur(n(r.EP),2):""}</td><td class="num">${r.GP&&n(r.GP)?eur(n(r.GP),2):""}</td></tr>`}
+    h+=`</tbody></table></div>`}
+  h+=`<div class="meta" style="margin-top:6px">Stand: Export ${SYNC?fmtDT(SYNC.Exportzeit):""} · EP = Material + Lohn netto · Bedarfs-/Eventual-/Alternativpositionen zählen nicht zur Summe.</div>`;
+  el.innerHTML=h;
 }
 function closeDr(){$("#dr").classList.remove("open");$("#ov").style.display="none"}
 async function saveFields(id,fields,msg,list=SP.angebote){
