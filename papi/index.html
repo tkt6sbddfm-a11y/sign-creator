@@ -1373,7 +1373,7 @@ function svgSection(R,W=1000,H=300,rows){
     o+=`<text x="${xi+(sd===1?6:-6)}" y="${(Y(zc)+Y(lp))/2+4}" text-anchor="${sd===1?'start':'end'}" font-weight="700">ΔQG ${dq>=0?'+':'−'}${f(Math.abs(dq),3)} m</text>`;
     const dh=sd===1?dhL:dhR; o+=`<text x="${sd===1?X(xMin)+6:X(xMax)-6}" y="${H-18}" text-anchor="${sd===1?'start':'end'}" fill="#444">Gelände ΔH ${f(dh,2)} m · ${sd===1?'links':'rechts'}</text>`;
     const Bw=Math.max(16,Math.min(30,(X(us[0].x+(us.length>1?Math.sign(us[1].x-us[0].x)*9:9))-X(us[0].x))*0.5||22));
-    us.forEach(o2=>{ const x=X(o2.x); o+=`<rect x="${x-Bw*1.15}" y="${Y(o2.zf)}" width="${Bw*2.3}" height="${Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))}" fill="${o2.real?'#a8a39a':'#c9c6bb'}" stroke="#777"/>`;
+    us.forEach(o2=>{ const x=X(o2.x); o+=`<rect x="${x-Bw*1.35}" y="${Y(o2.zf)}" width="${Bw*2.7}" height="${Math.max(6,Y(o2.zf-0.35)-Y(o2.zf))}" fill="${o2.real?'#a8a39a':'#c9c6bb'}" stroke="#777"/>`;
       const yL=Math.min(Y(o2.lp),Y(o2.zf)-Bw*1.5); o+=symFront(x,yL,Y(o2.zf),Bw,o2.u.n);
       o+=`<text x="${x}" y="${Y(o2.zf)+Math.max(4,Y(o2.zf-0.25)-Y(o2.zf))+12}" text-anchor="middle" fill="#555" font-size="9.5">${o2.real?'OKF':'Gel.+5 cm'} ${(o2.zf>=0?'+':'')+f(o2.zf,2)}</text>`; }); });
   o+=`<text x="${W-10}" y="16" text-anchor="end" fill="#6c6f73" font-size="10">Querschnitt bei D = ${f(D,1)} m · Blick in Landerichtung ${esc(p.rwy||'')} · Höhen rel. THR, ${f(sz/sx,0)}-fach überhöht</text>`;
