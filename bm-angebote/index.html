@@ -124,6 +124,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 #intro .sub{color:#cfd2d4;font-family:inherit}
 .spin{width:28px;height:28px;border:3px solid #333;border-top-color:var(--y);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
+.odys .pill.on{background:var(--k);color:var(--y);border-color:var(--k);font-weight:700}.odys{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.odys .pill b{font-weight:700;margin-left:4px;opacity:.75}.odn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:#FDD913;color:#1E242D;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -168,6 +169,7 @@ const IMPORT_FLOW=()=>{try{return localStorage.getItem("bm-import-flow")||""}cat
 const PEOPLE={"B.MUELL":"Bastian Müller","M.MUELL":"Markus Müller","B.DEMBSK":"Benjamin Dembski","THF":"THF (Altbestand)","N.FISCH":"Nicole Fischer","U.KRUMP":"U. Krumpak"};
 const ST={Angebot:{c:"A",t:"Angebot"},"In Bearbeitung":{c:"W",t:"In Bearbeitung"},Beauftragt:{c:"B",t:"Beauftragt"},Verloren:{c:"N",t:"Verloren"},Teilgenommen:{c:"T",t:"Teilgenommen"}};
 const REMIND_DAYS=28;
+let OD_Y="all";
 
 // ===== Hilfen =====
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -300,7 +302,14 @@ function vUeb(){
   }
   h+=`</div></div>`;
   h+=`<div class="grid2"><div class="card"><h2>Auftragseingang vs. Angebotsvolumen</h2>${barChart(ys.slice().reverse().map(y=>({l:String(y),v:[sum(B.filter(x=>x._y==y&&x.Status!="Storniert"),x=>x.Auftragswert),sum(A.filter(x=>x._y==y),x=>x.Angebotswert)]})),["Auftragseingang","Angebotsvolumen"],["#FDD913","#1E242D"])}</div>
-  <div class="card"><h2>Fällige Entscheidungen <small style="font-weight:400;color:var(--g);font-size:12px">– offene Angebote älter als ${REMIND_DAYS} Tage</small></h2>${table(overdue.sort((a,b)=>b._age-a._age).slice(0,12),"short")}${overdue.length>12?`<div class="meta">… und ${overdue.length-12} weitere (Tab „Angebote")</div>`:""}</div></div>`;
+`;
+  const odYs=[...new Set(overdue.map(x=>x._y).filter(Boolean))].sort((a,b)=>b-a);
+  if(OD_Y!=="all"&&!odYs.includes(+OD_Y))OD_Y="all";
+  const odSel=(OD_Y==="all"?overdue:overdue.filter(x=>x._y==OD_Y)).sort((a,b)=>b._age-a._age);
+  const odCnt=y=>overdue.filter(x=>x._y==y).length;
+  h+=`<div class="card"><h2 style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">Fällige Entscheidungen <span class="odn" title="Anzahl in der aktuellen Auswahl">${odSel.length}</span><small style="font-weight:400;color:var(--g);font-size:12px">– offene Angebote älter als ${REMIND_DAYS} Tage, älteste zuerst · ${kEur(sum(odSel,x=>x.Angebotswert))}</small></h2>
+  <div class="odys"><button class="pill ${OD_Y==="all"?"on":""}" data-ody="all">Alle <b>${overdue.length}</b></button>${odYs.map(y=>`<button class="pill ${OD_Y==y?"on":""}" data-ody="${y}">${y} <b>${odCnt(y)}</b></button>`).join("")}</div>
+  ${table(odSel.slice(0,25),"short")}${odSel.length>25?`<div class="meta">… und ${odSel.length-25} weitere (Tab „Angebote“)</div>`:""}</div></div>`;
   return h;
 }
 function barChart(rows,names,cols,fy=kEur,fv=v=>eur(v)){
@@ -559,6 +568,7 @@ function render(keep){
   $$("input[id^=f],select[id^=f]").forEach(i=>{if(F[i.id]!=null)i.value=F[i.id];i.oninput=()=>{F[i.id]=i.value;render(true)}});
   $$("[id$=R].pill").forEach(b=>b.onclick=()=>{Object.keys(F).forEach(k=>{if(k.startsWith(b.id.slice(0,2)))delete F[k]});render(true)});
   $$(".years .pill").forEach(b=>b.onclick=()=>{YEAR=b.dataset.y;render(true)});
+  $$(".odys .pill").forEach(b=>b.onclick=()=>{OD_Y=b.dataset.ody;render(true)});
   $$("tr.r[data-id]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("button"))return;openA(+tr.dataset.id)});
   $$("tr.r[data-bid]").forEach(tr=>tr.onclick=()=>openB(+tr.dataset.bid));
   $$(".act button").forEach(b=>b.onclick=e=>{e.stopPropagation();setStatus(+b.dataset.id,b.dataset.st)});
