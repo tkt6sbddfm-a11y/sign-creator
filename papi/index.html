@@ -725,7 +725,11 @@ function bindInputs(){
   $$('[data-k]').forEach(el=>{ const k=el.dataset.k, v=get(k); el.value=(v==null?'':v); });
   $$('#type-btns .np-btn').forEach(b=>b.classList.toggle('on',b.dataset.type===state.project.type));
 }
-function render(){
+// ICAO nachtragen, wenn nur der Flugplatzname bekannt ist (ältere oder geöffnete Projekte)
+const icaoTried=new Set();
+function ensureIcao(){ const p=state.project; if(p.icao||!p.airport||icaoTried.has(p.airport)) return; icaoTried.add(p.airport);
+  loadAirfields().then(()=>{ if(state.project.icao) return; const a=findAirfield(state.project.airport); if(a){ state.project.icao=a.i; bindInputs(); render(); } }).catch(()=>{}); }
+function render(){ ensureIcao();
   const R=calc(), p=state.project, s=state.site;
   $$('#type-btns .np-btn').forEach(b=>b.classList.toggle('on',b.dataset.type===p.type));
   const w=R.wr; $('#wth-note').innerHTML=`EWH ${f(+s.ewh,1)} m → Kategorie „${w.label}“: WTH gewünscht <b>${w.desired} m</b>, Minimum <b>${w.min} m</b> · MEHT gefordert = WTH + EWH = <b>${f(R.meht,2)} m</b>`;
