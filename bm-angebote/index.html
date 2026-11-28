@@ -132,7 +132,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
   <nav id="nav">
     <button class="pill on" data-v="ueb">Übersicht</button>
     <button class="pill" data-v="ang">Angebote</button>
-    <button class="pill" data-v="akt">Aktive Aufträge</button>
+    <button class="pill" data-v="akt">Aufträge</button>
     <button class="pill" data-v="ver">Verloren</button>
     <button class="pill" data-v="aus">Auswertung</button>
   </nav>
@@ -318,7 +318,7 @@ function table(rows,mode){
 }
 function tableB(rows){
   if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
-  return`<table><thead><tr><th>Auftrag</th><th>Datum</th><th>Kunde / Projekt</th><th>Art</th><th class="num">Auftragswert</th><th class="num">Abgerechnet</th><th class="num">Backlog</th><th>Rechn.</th><th>Ersteller</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr class="r" data-bid="${x.Id}">
+  return`<table><thead><tr><th>Auftrag</th><th>Datum</th><th>Kunde / Projekt</th><th>Art</th><th class="num">Bestellwert</th><th class="num">Abgerechnet</th><th class="num">Offen</th><th>Rechn.</th><th>Ersteller</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr class="r" data-bid="${x.Id}">
    <td class="t">${esc(x.Title)}</td><td>${fmt(x.Auftragsdatum)}</td><td class="d"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td><td>${esc(x.Auftragsart||"")}</td>
    <td class="num">${eur(x.Auftragswert)}</td><td class="num">${eur(x.Abgerechnet)}</td><td class="num"><b>${eur(x.Backlog)}</b></td><td>${x.AnzahlRechnungen||0}${x.LetzteRechnung?`<br><span class="age">${fmt(x.LetzteRechnung)}</span>`:""}</td><td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td><td>${chipA(x.Status)}</td></tr>`).join("")}</tbody></table>`;
 }
@@ -357,8 +357,15 @@ function vAkt(){
    <div class="kpi dark"><small>Laufende Aufträge</small><div class="big">${act.length}</div><div class="n">Auftragswert ${kEur(sum(act,x=>x.Auftragswert))}</div></div>
    <div class="kpi"><small>Backlog gesamt</small><div class="big">${kEur(sum(act,x=>x.Backlog))}</div><div class="n">abgerechnet ${kEur(sum(act,x=>x.Abgerechnet))}</div></div>
    ${ys.slice(0,3).map(y=>{const a=act.filter(x=>x._y==y);return`<div class="kpi"><small>Laufend aus ${y}</small><div class="big">${a.length}</div><div class="n">Backlog ${kEur(sum(a,x=>x.Backlog))}</div></div>`}).join("")}
-  </div><div class="card plain">${sec("Laufende / beauftragte Aufträge",rows,"won",tableB)}</div>
-  <div class="card plain"><h2>Abgeschlossene Aufträge</h2>${yearBar()}${sec("Abgeschlossen",done,"",tableB,false)}</div>`;
+  </div>
+  <div class="card"><h2>Aufträge je Jahr <small style="font-weight:400;color:var(--g);font-size:12px">– nach Auftragsdatum, ohne stornierte · Bestellwert = Auftragswert laut BauManager, Abgerechnet = Summe der Rechnungen, Offen = Auftragswert − Abgerechnet</small></h2>
+  <table><thead><tr><th>Jahr</th><th class="num">Aufträge</th><th class="num">Bestellwert</th><th class="num">davon abgeschlossen</th><th class="num">Abgerechnet (abgeschl.)</th><th class="num">davon laufend</th><th class="num">Bestellwert laufend</th><th class="num">Abgerechnet (laufend)</th><th class="num">Offen / Backlog</th></tr></thead><tbody>
+  ${ys.map(y=>{const au=B.filter(x=>x._y==y&&x.Status!="Storniert"),l=au.filter(x=>x.Status=="Laufend"),d=au.filter(x=>x.Status!="Laufend");
+    return`<tr><td><b>${y}</b></td><td class="num"><b>${au.length}</b></td><td class="num"><b>${eur(sum(au,x=>x.Auftragswert))}</b></td><td class="num">${d.length}</td><td class="num">${eur(sum(d,x=>x.Abgerechnet))}</td><td class="num">${l.length}</td><td class="num">${eur(sum(l,x=>x.Auftragswert))}</td><td class="num">${eur(sum(l,x=>x.Abgerechnet))}</td><td class="num"><b>${eur(sum(l,x=>x.Backlog))}</b></td></tr>`}).join("")}
+  <tr style="border-top:2px solid var(--k)"><td><b>Gesamt</b></td><td class="num"><b>${B.filter(x=>x.Status!="Storniert").length}</b></td><td class="num"><b>${eur(sum(B.filter(x=>x.Status!="Storniert"),x=>x.Auftragswert))}</b></td><td class="num">${B.filter(x=>x.Status!="Storniert"&&x.Status!="Laufend").length}</td><td class="num">${eur(sum(B.filter(x=>x.Status!="Storniert"&&x.Status!="Laufend"),x=>x.Abgerechnet))}</td><td class="num">${act.length}</td><td class="num">${eur(sum(act,x=>x.Auftragswert))}</td><td class="num">${eur(sum(act,x=>x.Abgerechnet))}</td><td class="num"><b>${eur(sum(act,x=>x.Backlog))}</b></td></tr>
+  </tbody></table></div>
+  <div class="card plain">${sec("Laufende Aufträge (noch nicht abgeschlossen) – je Auftrag Bestellwert, Abgerechnet, Offen",rows,"won",tableB)}</div>
+  <div class="card plain"><h2>Abgeschlossene Aufträge <small style="font-weight:400;color:var(--g);font-size:12px">– Abgerechnet = finaler Abrechnungswert</small></h2>${yearBar()}${sec("Abgeschlossen",done,"",tableB,false)}</div>`;
 }
 // ===== Verloren =====
 function vVer(){
