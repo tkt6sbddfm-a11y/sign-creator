@@ -219,8 +219,8 @@ async function allItems(list,select){
 
 // ===== Daten =====
 let A=[],B=[],SYNC=null,YEAR="",VIEW="ueb";
-const selA="Id,Title,Angebotsdatum,Jahr,Kunde,KDNR,Projekt,Baustelle,Angebotswert,Chance,Auftragsart,Ersteller,ErstellerEmail,StatusBM,Status,Auftragsnummer,Auftragsdatum,Auftragswert,Termin,Wettbewerber,Planer,Verloren_x0020_am,LetzteErinnerung,StatusGeaendertAm,Kommentar,Manuell,Importiert,Modified";
-const selB="Id,Title,Kunde,Projekt,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert";
+const selA="Id,Title,Angebotsdatum,Jahr,Kunde,KDNR,Projekt,Baustelle,Angebotswert,Chance,Auftragsart,Ersteller,ErstellerEmail,ErstellerPersonId,StatusBM,Status,Auftragsnummer,Auftragsdatum,Auftragswert,Termin,Wettbewerber,Planer,Verloren_x0020_am,LetzteErinnerung,StatusGeaendertAm,Kommentar,Manuell,Importiert,Modified";
+const selB="Id,Title,Kunde,KDNR,Projekt,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert";
 async function load(){
   $("#err").innerHTML="";
   try{
@@ -530,7 +530,7 @@ async function importInner(say,trigger){
     const byT={};A.forEach(x=>byT[x.Title]=x);let cA=0,uA=0;
     say(`Gleiche ${NA.length} Angebote ab …`);
     const errA=await runPool(NA,async r=>{const ex=byT[r.Title];const body={};const st=r._status;const fields={...r};delete fields._status;
-      if(ex){for(const[k,v]of Object.entries(fields)){if(k=="Title")continue;if(!same(ex[k],v))body[k]=v}
+      if(ex){for(const[k,v]of Object.entries(fields)){if(k=="Title")continue;if(!(k in ex))continue;if((v==null||v==="")&&ex[k]!=null&&ex[k]!=="")continue;if(!same(ex[k],v))body[k]=v}
         if(!ex.Manuell&&ex.Status!=st)body.Status=st;
         if(Object.keys(body).length){body.Importiert=now;await spWrite(SP.angebote,ex.Id,body);uA++}}
       else{const b={...fields,Status:st,Importiert:now};for(const k in b)if(b[k]==null||b[k]==="")delete b[k];await spWrite(SP.angebote,null,b);cA++}});
@@ -538,7 +538,7 @@ async function importInner(say,trigger){
     const byB={};B.forEach(x=>byB[x.Title]=x);let cB=0,uB=0;
     say(`Gleiche ${NB.length} Aufträge ab …`);
     const errB=await runPool(NB,async r=>{const ex=byB[r.Title];const body={};
-      if(ex){for(const[k,v]of Object.entries(r)){if(k=="Title")continue;if(!same(ex[k],v))body[k]=v}if(Object.keys(body).length){body.Importiert=now;await spWrite(SP.auftraege,ex.Id,body);uB++}}
+      if(ex){for(const[k,v]of Object.entries(r)){if(k=="Title")continue;if(!(k in ex))continue;if((v==null||v==="")&&ex[k]!=null&&ex[k]!=="")continue;if(!same(ex[k],v))body[k]=v}if(Object.keys(body).length){body.Importiert=now;await spWrite(SP.auftraege,ex.Id,body);uB++}}
       else{const b={...r,Importiert:now};for(const k in b)if(b[k]==null||b[k]==="")delete b[k];await spWrite(SP.auftraege,null,b);cB++}});
     const expUtc=new Date(info.EXPORT_ZEIT.replace(" ","T")).toISOString();
     await spWrite(SP.sync,null,{Title:"Import",Zeitpunkt:now,Quelle:(ME&&ME.name?ME.name+" · ":"")+"App",Exportzeit:expUtc,Angebote:NA.length,Auftraege:NB.length,Details:`Angebote neu ${cA}, geändert ${uA} · Aufträge neu ${cB}, geändert ${uB}${errA.length+errB.length?` · Fehler ${errA.length+errB.length}: ${(errA.concat(errB)).slice(0,3).join(" | ")}`:""}`});
