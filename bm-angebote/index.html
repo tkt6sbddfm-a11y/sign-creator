@@ -124,7 +124,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 #intro .sub{color:#cfd2d4;font-family:inherit}
 .spin{width:28px;height:28px;border:3px solid #333;border-top-color:var(--y);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.odys .pill.on{background:var(--k);color:var(--y);border-color:var(--k);font-weight:700}.odys{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.odys .pill b{font-weight:700;margin-left:4px;opacity:.75}.odn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:#FDD913;color:#1E242D;font-size:13px;font-weight:700}
+.odys .pill.on{background:var(--k);color:var(--y);border-color:var(--k);font-weight:700}.odys{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.odys .pill{font-weight:700}.odys .pill small{font-weight:400;font-size:11px;margin-left:5px;opacity:.7}.odn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:#FDD913;color:#1E242D;font-size:13px;font-weight:700}
 </style>
 </head>
 <body>
@@ -308,7 +308,7 @@ function vUeb(){
   const odSel=(OD_Y==="all"?overdue:overdue.filter(x=>x._y==OD_Y)).sort((a,b)=>b._age-a._age);
   const odCnt=y=>overdue.filter(x=>x._y==y).length;
   h+=`<div class="card"><h2 style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">Fällige Entscheidungen <span class="odn" title="Anzahl in der aktuellen Auswahl">${odSel.length}</span><small style="font-weight:400;color:var(--g);font-size:12px">– offene Angebote älter als ${REMIND_DAYS} Tage, älteste zuerst · ${kEur(sum(odSel,x=>x.Angebotswert))}</small></h2>
-  <div class="odys"><button class="pill ${OD_Y==="all"?"on":""}" data-ody="all">Alle <b>${overdue.length}</b></button>${odYs.map(y=>`<button class="pill ${OD_Y==y?"on":""}" data-ody="${y}">${y} <b>${odCnt(y)}</b></button>`).join("")}</div>
+  <div class="odys"><button class="pill ${OD_Y==="all"?"on":""}" data-ody="all">Alle<small>${overdue.length}</small></button>${odYs.map(y=>`<button class="pill ${OD_Y==y?"on":""}" data-ody="${y}">${y}<small>${odCnt(y)}</small></button>`).join("")}</div>
   ${table(odSel.slice(0,25),"short")}${odSel.length>25?`<div class="meta">… und ${odSel.length-25} weitere (Tab „Angebote“)</div>`:""}</div></div>`;
   return h;
 }
