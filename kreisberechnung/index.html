@@ -327,6 +327,7 @@ Prim.-Spannung        U_ist = S / 6,6 A · U_max = S_Norm / 6,6 A → FLYCY 1/2 
 </div></div>
 <div class="toast" id="toast"></div>
 <input type="file" id="f-json" accept=".json,application/json" hidden>
+<datalist id="dl-qp"><option value="4"><option value="6"><option value="10"><option value="16"></datalist>
 <input type="file" id="f-xlsx" accept=".xlsx,.xlsm,.xls,.pdf,application/pdf" hidden>
 
 <script>
@@ -823,6 +824,7 @@ function bindProject(){
 
 /* ---------- Kreiskarten ---------- */
 function renderKreise(){
+  state.kreise.forEach(k=>{ if(!(+k.qp>0)) k.qp=6; if(!(+k.qs>0)) k.qs=2.5; });
   const box=$('#kreise');
   if(!state.kreise.length){ box.innerHTML='<div class="card empty">Noch keine Kreise. Flughafen oben suchen und <b>✦ Kreise vorschlagen</b> klicken, mit <b>+ Kreis hinzufügen</b> beginnen (System wählen → Werte werden vorgeschlagen), eine Innovence-Excel importieren oder ein Beispiel laden.</div>'; return; }
   box.innerHTML=sysDatalist()+state.kreise.map((k,i)=>cardHTML(k,i)).join('');
@@ -852,9 +854,9 @@ function cardHTML(k,i){
       <table class="ft"><tr><th>#</th><th>Anzahl Feuer</th><th>Leistung je Feuer [VA]</th><th>Lampentrafo</th></tr>${tr}</table></div>
     <div class="group"><div class="g-title"><span class="g-n">2</span>Kabel</div>
       <div class="g2">
-        <div class="field"><label>Prim. q [mm²]</label>${inp(i,'qp',k.qp)}</div>
+        <div class="field"><label>Prim. q [mm²]</label>${inp(i,'qp',k.qp||6,'list="dl-qp" placeholder="6" min="1" title="Standard 6 mm², freie Eingabe möglich"')}</div>
         <div class="field"><label>Prim. Länge [m]</label>${inp(i,'lp',k.lp)}</div>
-        <div class="field"><label>Sek. q [mm²]</label>${inp(i,'qs',k.qs)}</div>
+        <div class="field"><label>Sek. q [mm²]</label><select data-i="${i}" data-k="qs">${[2.5,4,6,10].concat([2.5,4,6,10].includes(+k.qs)||!+k.qs?[]:[+k.qs]).map(q=>`<option value="${q}" ${+k.qs===q?'selected':''}>${String(q).replace('.',',')} mm²</option>`).join('')}</select></div>
         <div class="field"><label>Sek. je Feuer [m]</label>${inp(i,'ls',k.ls)}</div>
       </div><div class="checks" id="cab${i}"></div></div>
     <div class="group"><div class="g-title"><span class="g-n">3</span>Module &amp; Zusätze</div>
@@ -926,6 +928,7 @@ function onInput(e){
     else if(['sys','kreis','bem','mod','selv','selvTrafo','tech'].includes(key)) k[key]=el.value;
     else if(key==='wet') k.wet=el.value==='1';
     else if(key==='drossel') k.drossel=el.checked;
+    else if(key==='qp') k.qp=KB.num(el.value)||6;
     else k[key]=KB.num(el.value); }
   if(el.dataset.k==='tech'){ renderKreise(); save(); return; }
   if(el.dataset.k==='sys' && e.type==='change' && applySysDefaults(i)){ renderKreise(); save(); return; }
@@ -1048,7 +1051,7 @@ async function importXLSX(file){
   const ws=wb.Sheets['Berechnung']; const n=x=>KB.num(x);
   if(ws){ const v=a=>{const c=ws[a];return c?c.v:''}; let r=14, out=[];
     while(r<400){ const A=v('A'+r); if(String(A).toUpperCase().startsWith('SUMME')) break; if(A===''&&v('B'+r)===''&&v('C'+r)===''){ if(out.length&&v('A'+(r+1))==='') break; r++; continue; }
-      out.push(newKreis({sys:String(v('B'+r)),kreis:String(v('C'+r)),types:[['D','E','G'],['H','I','K'],['L','M','O'],['P','Q','S']].map(([a,b,c])=>[n(v(a+r)),n(v(b+r)),n(v(c+r))]),asd1:n(v('T'+r)),asd2:n(v('U'+r)),qp:n(v('W'+r)),lp:n(v('X'+r)),qs:n(v('Y'+r)),ls:n(v('Z'+r)),master:n(v('AC'+r)),res:v('AD'+r)===''?0.1:n(v('AD'+r)),gf:n(v('AI'+r))||1,ccr:n(v('AK'+r))})); r++; }
+      out.push(newKreis({sys:String(v('B'+r)),kreis:String(v('C'+r)),types:[['D','E','G'],['H','I','K'],['L','M','O'],['P','Q','S']].map(([a,b,c])=>[n(v(a+r)),n(v(b+r)),n(v(c+r))]),asd1:n(v('T'+r)),asd2:n(v('U'+r)),qp:n(v('W'+r))||6,lp:n(v('X'+r)),qs:n(v('Y'+r))||2.5,ls:n(v('Z'+r)),master:n(v('AC'+r)),res:v('AD'+r)===''?0.1:n(v('AD'+r)),gf:n(v('AI'+r))||1,ccr:n(v('AK'+r))})); r++; }
     return finishImport(out,file,'Innovence-Stromkreisberechnung, Excel',{projekt:v('C3')?String(v('C3')):'',station:v('C4')?String(v('C4')):''});
   }
   for(const name of wb.SheetNames){ const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,raw:true,defval:''}); const out=parseKurz(rows); if(out.length) return finishImport(out,file,`Kurzverfahren, Excel-Blatt „${name}“`); }
