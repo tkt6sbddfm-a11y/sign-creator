@@ -213,7 +213,7 @@ async function load(){
   $("#err").innerHTML="";
   try{
     if(!TOK)await ensureToken();
-    const [a,b,s]=await Promise.all([allItems(SP.angebote,selA),allItems(SP.auftraege,selB),sp(`web/lists/getbytitle('${encodeURIComponent(SP.sync)}')/items?$select=Zeitpunkt,Quelle,Exportzeit,Angebote,Auftraege&$orderby=Zeitpunkt desc&$top=1`)]);
+    const [a,b,s]=await Promise.all([allItems(SP.angebote,selA),allItems(SP.auftraege,selB),sp(`web/lists/getbytitle('${encodeURIComponent(SP.sync)}')/items?$select=Zeitpunkt,Quelle,Exportzeit,Angebote,Auftraege&$filter=Title eq 'Import'&$orderby=Zeitpunkt desc&$top=1`)]);
     A=a.map(x=>({...x,_age:days(x.Angebotsdatum),_y:x.Jahr||(x.Angebotsdatum||"").slice(0,4)*1}));
     B=b.map(x=>({...x,_y:x.Jahr||(x.Auftragsdatum||"").slice(0,4)*1}));
     SYNC=s.value[0]||null;
@@ -464,7 +464,15 @@ async function spWrite(list,id,body){const path=`web/lists/getbytitle('${encodeU
 let IMPORTING=false;
 async function importFromExport(progress,trigger=true){
   if(IMPORTING)return;IMPORTING=true;const say=m=>{progress&&progress(m)};
-  try{
+  let step="Start";const sayS=m=>{step=m;say(m)};
+  try{return await importInner(sayS,trigger)}
+  catch(e){const msg=`Import abgebrochen bei „${step}“: ${e.message}`;console.error(msg,e);
+    try{await spWrite(SP.sync,null,{Title:"Fehler",Zeitpunkt:new Date().toISOString(),Quelle:(ME&&ME.name?ME.name+" · ":"")+"App",Details:msg.slice(0,250)})}catch(_){}
+    throw new Error(msg)}
+  finally{IMPORTING=false}
+}
+async function importInner(say,trigger){
+  {
     if(!CANWRITE){try{TOK=await token("AllSites.Write",true);CANWRITE=true}catch(e){throw new Error("Zum Aktualisieren wird das Schreibrecht benötigt (Knopf Schreibrecht freigeben).")}}
     const readInfo=async()=>csv(await expText("out/export_info.csv"))[0];
     let info=await readInfo();const before=info.EXPORT_ZEIT;
@@ -497,8 +505,9 @@ async function importFromExport(progress,trigger=true){
     await spWrite(SP.sync,null,{Title:"Import",Zeitpunkt:now,Quelle:(ME&&ME.name?ME.name+" · ":"")+"App",Exportzeit:expUtc,Angebote:NA.length,Auftraege:NB.length,Details:`Angebote neu ${cA}, geändert ${uA} · Aufträge neu ${cB}, geändert ${uB}${errA.length+errB.length?` · Fehler ${errA.length+errB.length}: ${(errA.concat(errB)).slice(0,3).join(" | ")}`:""}`});
     say(`Fertig: Angebote ${cA} neu / ${uA} aktualisiert · Aufträge ${cB} neu / ${uB} aktualisiert`);
     return {cA,uA,cB,uB,errs:errA.concat(errB)};
-  }finally{IMPORTING=false}
+  }
 }
+function showErr(msg){$("#err").innerHTML=`<div class="err"><b>Fehler:</b> ${esc(msg)} <button class="pill sm" onclick="this.parentNode.remove()" style="margin-left:8px">ausblenden</button></div>`}
 
 // ===== Render / Events =====
 function render(keep){
@@ -521,12 +530,12 @@ $("#ov").onclick=closeDr;
 $("#bWrite").onclick=async()=>{try{TOK=await token("AllSites.Write",true);CANWRITE=true;toast("Schreibrecht aktiv");render(true)}catch(e){toast("Freigabe nicht erteilt: "+(e.errorCode||e.message),true)}};
 $("#bRefresh").onclick=async()=>{const b=$("#bRefresh");b.disabled=true;
   const say=m=>{b.textContent="⏳ "+m;};
-  try{const r=await importFromExport(say,true);toast(`Aktualisiert: ${r.cA+r.uA} Angebote, ${r.cB+r.uB} Aufträge geändert`+(r.errs.length?` · ${r.errs.length} Fehler`:""),r.errs.length>0)}
-  catch(e){toast(e.message,true)}
+  try{const r=await importFromExport(say,true);toast(`Aktualisiert: ${r.cA+r.uA} Angebote, ${r.cB+r.uB} Aufträge geändert`+(r.errs.length?` · ${r.errs.length} Fehler`:""),r.errs.length>0);if(r.errs.length)showErr(r.errs.length+" Datensätze konnten nicht geschrieben werden: "+r.errs.slice(0,3).join(" | "))}
+  catch(e){toast(e.message,true);showErr(e.message)}
   await load();b.disabled=false;b.textContent="↻ Aktualisieren"};
 // Automatisch importieren, wenn ein neuerer Export vorliegt als der letzte Import
 async function autoImport(){try{if(!CANWRITE)return;const info=csv(await expText("out/export_info.csv"))[0];const expUtc=new Date(info.EXPORT_ZEIT.replace(" ","T")).getTime();const last=SYNC?new Date(SYNC.Exportzeit).getTime():0;
-  if(expUtc>last+60000){const b=$("#bRefresh");b.disabled=true;await importFromExport(m=>b.textContent="⏳ "+m,false);await load();b.disabled=false;b.textContent="↻ Aktualisieren";toast("Neuer BauManager-Stand übernommen")}}catch(e){console.warn("autoImport",e)}}
+  if(expUtc>last+60000){const b=$("#bRefresh");b.disabled=true;await importFromExport(m=>b.textContent="⏳ "+m,false);await load();b.disabled=false;b.textContent="↻ Aktualisieren";toast("Neuer BauManager-Stand übernommen")}}catch(e){console.warn("autoImport",e);showErr("Automatische Übernahme des neuen Exports fehlgeschlagen – "+e.message)}}
 load().then(autoImport);
 </script>
 </body>
