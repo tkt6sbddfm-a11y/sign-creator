@@ -184,7 +184,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
   <section id="vPlan">
    <h3>Fachregale 1 – 8 <small>je Regal 2 Felder × 6 Böden · große Regalnummer vorn · Aufkleber x.1 – x.12 am Boden · Klick zeigt die Artikel rechts</small></h3>
    <div class="sec"><div class="regale" id="regale"></div></div>
-   <h3>Palettenregal <small>Ebene A Boden · B Mitte · C oben · Plätze von links nach rechts 1 – 20 · Aufkleber an der Traverse</small></h3>
+   <h3>Palettenregal <small>Ebene A Boden · B Mitte · C oben · Plätze von links nach rechts 1 – 23 (1 Feld à 2, 7 Felder à 3) · Aufkleber an der Traverse</small></h3>
    <div class="sec"><div class="rack" id="rack"></div></div>
    <h3>Weitere Lagerorte</h3>
    <div class="other" id="other"></div>
@@ -256,10 +256,10 @@ function gate(msg){
 const LOW=10;
 // Fach-Nummerierung (wie vor Ort): links unten x.1 nach oben bis x.6, rechts oben x.7 nach unten bis x.12
 const FACH_ORDER=[[6,5,4,3,2,1],[7,8,9,10,11,12]];
-// Palettenregal: erstes Feld 2 Plätze (1–2), alle weiteren Felder 3 Plätze → 7 Felder für Plätze 1–20
-const BAYS=(()=>{const b=[[1,2]];for(let n=3;n<=20;n+=3)b.push([n,n+1,n+2].filter(x=>x<=20));return b})();
-// Maße PROFI Typ 2: Stütze 100 mm, Traverse 1.825 mm (2 Paletten) bzw. 2.700 mm (3 Paletten) → 8×0,1 + 1,825 + 6×2,7 = 18,825 m
-const UPR=0.1,BEAM=n=>n===2?1.825:2.7;
+// Palettenregal: 1 Feld mit 2 Plätzen (1–2) + 7 Felder mit je 3 Plätzen (3–23)
+const NPAL=23,BAYS=(()=>{const b=[[1,2]];for(let n=3;n<=NPAL;n+=3)b.push([n,n+1,n+2]);return b})();
+// Maße: 7 Felder à 3 Paletten = 18,825 m (7 × 2,575 m Traverse + 8 Stützen à 0,1 m); dazu 1 Feld à 2 Paletten (1,825 m + 1 Stütze)
+const UPR=0.1,BEAM=n=>n===2?1.825:2.575;
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -345,7 +345,7 @@ function plan(){
    p+=`</div>`}
   p+=`</div>`+(lv==="A"?`<div class="floor"></div>`:`<div class="beam"></div>`)}
  $("#rack").innerHTML=p;
- const known=k=>/^[1-8]\.(\d|1[0-2])$/.test(k)||/^[ABC]([1-9]|1\d|20)$/.test(k);
+ const known=k=>/^[1-8]\.(\d|1[0-2])$/.test(k)||/^[ABC]([1-9]|1\d|2[0-3])$/.test(k);
  const oth=Object.keys(BYLOC).filter(k=>!known(k)).sort((a,b)=>BYLOC[b].length-BYLOC[a].length);
  $("#other").innerHTML=oth.map(k=>{const a=BYLOC[k],w=worst(a),v=vis(k);
   return `<div class="ot${selLoc===k?" sel":""}" data-loc="${k}" style="border-left-color:${w==="out"?"var(--out)":w==="low"?"var(--low)":"var(--ok)"}${searching()&&v.length?";outline:2px dashed #1F5FB0":""}"><b>${k==="OHNE"?"Ohne Lagerplatz":esc(k)}</b>${a.length} Artikel · ${a.filter(i=>st(i.q)==="low").length} knapp · ${a.filter(i=>st(i.q)==="out").length} leer</div>`}).join("");
@@ -353,7 +353,7 @@ function plan(){
 function zoneStat(keys){const a=keys.flatMap(k=>BYLOC[k]||[]);return{n:a.length,w:worst(a),hit:searching()&&keys.some(k=>vis(k).length)}}
 function topView(){
  // Maßstäblich nach Skizze: Halle 60 m × 6 m, Tor rechts (Stirnseite). Fachregale hinten links quer zur Wand,
- // Palettenregal PROFI Typ 2 (1 × 1.825 mm + 6 × 2.700 mm + 8 Stützen à 100 mm = 18,825 m; Ebenen A/B/C) an der Längswand.
+ // Palettenregal PROFI Typ 2 (2er-Feld + 7 × 3er-Felder = 18,825 m; Ebenen A/B/C) an der Längswand.
  const K=20,X0=50,Y0=50,L=60,B=6,col={ok:"#107C10",low:"#E9B100",out:"#A4262C",free:"#C9C1AE"};
  const x=m=>X0+m*K,y=m=>Y0+m*K,W=X0*2+L*K+90,H=Y0+B*K+90;
  let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,sans-serif">
@@ -368,7 +368,7 @@ function topView(){
   <line x1="${x(0)-22}" y1="${y(0)}" x2="${x(0)-22}" y2="${y(B)}"/><line x1="${x(0)-32}" y1="${y(0)}" x2="${x(0)-12}" y2="${y(0)}"/><line x1="${x(0)-32}" y1="${y(B)}" x2="${x(0)-12}" y2="${y(B)}"/>
   <text x="${x(0)-28}" y="${y(B/2)}" text-anchor="middle" stroke="none" transform="rotate(-90 ${x(0)-28} ${y(B/2)})">ca. 6 m</text></g>
  <text x="${x(11)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Fachregale 1 – 8</text>
- <text x="${x(31.4)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Palettenregal A/B/C · Plätze 1 – 20</text>`;
+ <text x="${x(31.4)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Palettenregal A/B/C · Plätze 1 – 23</text>`;
  // Fachregale: 4 Doppelreihen, je Regal 1 m tief, ca. 4,1 m lang, quer zur Wand
  for(let r=1;r<=8;r++){const keys=Array.from({length:12},(_,i)=>r+"."+(i+1)),z=zoneStat(keys);
   const pair=Math.floor((r-1)/2),xm=4.7+pair*4+((r-1)%2)*1.4,len=4.1;
@@ -381,15 +381,15 @@ function topView(){
  const p0=22,dep=1.1;let cx=p0,ups=[];const slot={};
  for(const bay of BAYS){ups.push(cx);cx+=UPR;const bw=BEAM(bay.length),w=bw/bay.length;bay.forEach((n,j)=>slot[n]={x:cx+j*w,w});cx+=bw}
  ups.push(cx);const pl=cx+UPR-p0; // = 18,825 m inkl. letzter Stütze
- for(let i=1;i<=20;i++){const keys=["A"+i,"B"+i,"C"+i],z=zoneStat(keys),xm=slot[i].x,pw=slot[i].w;
+ for(let i=1;i<=NPAL;i++){const keys=["A"+i,"B"+i,"C"+i],z=zoneStat(keys),xm=slot[i].x,pw=slot[i].w;
   s+=`<g class="z" data-go="pal" data-p="${i}"><title>Platz ${i} (A/B/C): ${z.n} Artikel</title>
   <rect class="zb" x="${x(xm)}" y="${y(0)}" width="${pw*K}" height="${dep*K}" fill="${z.n?"#9CCBF0":"#DCEBF7"}" stroke="${z.hit?"#0D1112":"#1F5FB0"}" stroke-width="${z.hit?2.5:1}"/>
   <rect x="${x(xm)+1}" y="${y(dep)-5}" width="${pw*K-2}" height="4" fill="${col[z.w]}"/>
   <text x="${x(xm)+pw*K/2}" y="${y(0.62)}" text-anchor="middle" font-size="10" font-weight="700">${i}</text></g>`}
  for(const u of ups)s+=`<rect x="${x(u)}" y="${y(0)}" width="${UPR*K}" height="${dep*K}" fill="#1F5FB0"/>`;
- s+=`<text x="${x(p0+pl/2)}" y="${y(dep)+16}" text-anchor="middle" font-size="10" fill="#1F5FB0">${pl.toFixed(3).replace(".",",")} m</text>`;
+ const p3=slot[3].x-UPR;s+=`<text x="${x(p3+(cx+UPR-p3)/2)}" y="${y(dep)+16}" text-anchor="middle" font-size="10" fill="#1F5FB0">7 × 3er-Felder: ${(cx+UPR-p3).toFixed(3).replace(".",",")} m</text><text x="${x(p0+0.96)}" y="${y(dep)+16}" text-anchor="middle" font-size="10" fill="#1F5FB0">2er</text>`;
  s+=`<rect x="${x(p0)}" y="${y(dep)}" width="${pl*K}" height="3" fill="#F07D1A"/></svg>
- <div class="leg" style="margin-top:8px"><span>Maßstab nach Skizze (ca.) · Palettenregal PROFI Typ 2, Fachlast 3.000 kg, Länge 18,825 m · Farbbalken = schlechtester Status am Platz · Klick springt in den Lagerplan</span></div>`;
+ <div class="leg" style="margin-top:8px"><span>Maßstab nach Skizze (ca.) · Palettenregal PROFI Typ 2, Fachlast 3.000 kg, 7 × 3er-Felder = 18,825 m + 2er-Feld · Farbbalken = schlechtester Status am Platz · Klick springt in den Lagerplan</span></div>`;
  $("#plan").innerHTML=s;
 }
 function list(){
@@ -458,7 +458,7 @@ async function book(){
  catch(e){$("#fb").disabled=false;m.className="msg";m.textContent="⚠ "+e.message}
 }
 function askMove(i,from,to){
- if(!/^([1-8]\.(\d|1[0-2])|[ABC]([1-9]|1\d|20)|[A-Z0-9][A-Z0-9 .\-]*)$/.test(to)){toast("Ungültiger Lagerplatz");return}
+ if(!/^([1-8]\.(\d|1[0-2])|[ABC]([1-9]|1\d|2[0-3])|[A-Z0-9][A-Z0-9 .\-]*)$/.test(to)){toast("Ungültiger Lagerplatz");return}
  const L=locs(i.lp);let nl=L.length?L.map(x=>x===from?to:x):[to];nl=[...new Set(nl)];const neu=nl.join(", ");
  if(neu===locs(i.lp).join(", ")){toast("Kein neuer Lagerplatz");return}
  const d=$("#dlg");d.innerHTML=`<div class="dh"><b>Umlagern</b><button class="x" onclick="dlg.close()">✕</button></div>
