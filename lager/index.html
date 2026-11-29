@@ -222,8 +222,8 @@ if(_h.get("r")||_h.get("w")){history.replaceState(null,"",location.pathname)}
 const _ls=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}};
 const CFG={get read(){return _ls("lager-read")},get write(){return _ls("lager-write")},sp:"https://innovencede.sharepoint.com"};
 const LOW=10;
-// Fach-Nummerierung: linkes Feld oben→unten x.1–x.6, rechtes Feld x.7–x.12
-const FACH_ORDER=[[1,2,3,4,5,6],[7,8,9,10,11,12]];
+// Fach-Nummerierung (wie vor Ort): links unten x.1 nach oben bis x.6, rechts oben x.7 nach unten bis x.12
+const FACH_ORDER=[[6,5,4,3,2,1],[7,8,9,10,11,12]];
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
