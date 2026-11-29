@@ -513,7 +513,7 @@ function openA(id){
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill y" id="dSave">Kommentar speichern</button><span class="meta">${CANWRITE?"":"Nur Lesen – zum Ändern bitte mit Schreibrecht anmelden."}</span></div>
   </div><div class="dc2"><div class="stbox"><h3>Status setzen</h3>
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div></div>
-  <div class="lv">${versionsHtml(x.Title,x.Id,null)}</div>
+  <div class="lv" id="dVers">${versionsHtml(x.Title,x.Id,null)}</div>
   <details class="lvw" open><summary>LV-Positionen des Angebots</summary><div id="dLV" class="lv"></div></details>
   <div id="dHK" class="lv"></div></div></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
@@ -528,7 +528,7 @@ function openB(id){
   <div class="dgrid"><div class="dc1"><div class="kv"><b>Projektbez. 2</b><span>${esc(x.Projekt2||"–")}</span><b>Projektbez. 3</b><span class="w" style="white-space:pre-line">${esc(x.Projekt3||"–")}</span><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span>${x.AE_Abgleich?`<b>AE-Excel</b><span class="w">${aeB(x)} ${x.AE_Zeile?"Zeile "+esc(x.AE_Zeile)+" · AE "+eur(x.AE_Wert,2)+(x.AE_Abrechnung!=null?" · Abrechnung "+eur(x.AE_Abrechnung,2):""):""}${x.AE_Hinweis?`<br><span class="meta" style="white-space:pre-line">${esc(x.AE_Hinweis)}</span>`:""}</span>`:""}</div>
   <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="2">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
-  </div><div class="dc2"><div class="lv">${x.Angebotsnummer?versionsHtml(x.Angebotsnummer,ang?ang.Id:null,x.Id):""}</div>
+  </div><div class="dc2"><div class="lv" id="dVers">${x.Angebotsnummer?versionsHtml(x.Angebotsnummer,ang?ang.Id:null,x.Id):""}</div>
   <div id="dHK" class="lv"></div>
   <details class="lvw"><summary>LV-Positionen</summary><div id="dLV" class="lv"></div></details></div></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Auftr%C3%A4ge/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
@@ -617,7 +617,7 @@ async function tlvGet(nr){const k=(nr||"").replace(/[\\/:*?"<>|]/g,"_").trim();i
 let PDFI=null;
 async function pdfIndex(){if(PDFI)return PDFI;try{const rows=csv(await expText("out/pdf_index.csv"));const m={};rows.forEach(r=>{(m[(r.NUMMER||"").toUpperCase()]=m[(r.NUMMER||"").toUpperCase()]||[]).push(r)});Object.values(m).forEach(l=>l.sort((a,b)=>(b.GEAENDERT||"").localeCompare(a.GEAENDERT||"")));PDFI=m}catch(e){PDFI={}}return PDFI}
 function pdfA(r){const u=SP.host+encodeURI(r.SP).replace(/#/g,"%23");return`<a class="pdfl" href="${u}" target="_blank" rel="noopener" title="${esc(r.DATEI)} · ${esc((r.PFAD||"").replace(/^C:\\Users\\Baumanager\\(OneDrive - Innovence Airport Systems GmbH\\)?/i,""))} · ${esc(r.GEAENDERT||"")}">PDF</a>`}
-async function fillPDF(){const m=await pdfIndex();$$("#dr table.vt td.t").forEach(td=>{if(td.querySelector(".pdfl,.pdfn"))return;const n=((td.firstChild&&td.firstChild.textContent)||td.textContent).match(/IV-ANR?-\d+(\.\d+)*/i);if(!n)return;const l=m[n[0].toUpperCase()]||[];
+async function fillPDF(){const m=await pdfIndex();$$("#dVers table.vt td.t").forEach(td=>{if(td.querySelector(".pdfl,.pdfn"))return;const n=((td.firstChild&&td.firstChild.textContent)||td.textContent).match(/IV-ANR?-\d+(\.\d+)*/i);if(!n)return;const l=m[n[0].toUpperCase()]||[];
   td.insertAdjacentHTML("beforeend",l.length?" "+l.slice(0,3).map(pdfA).join(" "):` <span class="pdfn" title="Kein PDF mit dieser Nummer auf dem BauManager-PC gefunden">kein PDF</span>`)});
   const t=$("#dr .dh h2");if(t&&!$("#dr .dh .pdfl")){const n=t.textContent.trim().toUpperCase(),l=m[n]||[];if(l.length)t.insertAdjacentHTML("afterend"," "+pdfA(l[0]).replace('class="pdfl"','class="pdfl big"').replace(">PDF<",">Angebots-PDF öffnen<"))}}
 async function renderTLV(x){
@@ -636,9 +636,9 @@ async function renderTLV(x){
   el.innerHTML=h;
   // Frühere Versionen, die nur in der LV-Datei (Druckprotokoll) vorkommen
   const known=new Set(A.map(a=>a.Title));const extra=r.prev.filter(n=>!known.has(n));
-  const vt=$("#dr .lv table.vt tbody");
-  if(extra.length){const rows=extra.map(n=>{const d=r.log.find(l=>l.t.includes("Angebot Nr. "+n));return`<tr><td class="t">${esc(n)}<span class="vin" style="color:#7a5b00">nur in der LV-Datei – nicht im Angebotsbuch</span></td><td>${esc(d?(d.t.match(/vom ([\d.]+)/)||[])[1]||d.d:"")}</td><td><span class="meta">gedruckt</span></td><td class="num"></td></tr>`}).join("");
-    if(vt)vt.insertAdjacentHTML("afterbegin",rows);else{const box=$("#dr .dc2 .lv:not(#dHK)");if(box)box.insertAdjacentHTML("beforeend",`<div class="meta" style="margin-top:6px">Frühere Versionen laut LV-Datei (nicht im Angebotsbuch):</div><table class="vt"><tbody>${rows}</tbody></table>`)}}
+  const vt=$("#dVers table.vt tbody");
+  if(extra.length&&!$("#dVers .vxt")){const rows=extra.map(n=>{const d=r.log.find(l=>l.t.includes("Angebot Nr. "+n));return`<tr class="vxt"><td class="t">${esc(n)}<span class="vin" style="color:#7a5b00">nur in der LV-Datei – nicht im Angebotsbuch</span></td><td>${esc(d?(d.t.match(/vom ([\d.]+)/)||[])[1]||d.d:"")}</td><td><span class="meta">gedruckt</span></td><td class="num"></td></tr>`}).join("");
+    if(vt)vt.insertAdjacentHTML("afterbegin",rows);else{const box=$("#dVers");if(box)box.insertAdjacentHTML("beforeend",`<div class="meta" style="margin-top:6px">Frühere Versionen laut LV-Datei (nicht im Angebotsbuch):</div><table class="vt"><tbody>${rows}</tbody></table>`)}}
   fillPDF();
 }
 // ===== LV-Positionen (aus out/lvpos.csv des Exports, bei Bedarf geladen) =====
