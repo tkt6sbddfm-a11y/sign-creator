@@ -160,6 +160,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
   <section id="v-akt" hidden></section>
   <section id="v-ver" hidden></section>
   <section id="v-aus" hidden></section>
+  <section id="v-mail" hidden></section>
 </main>
 <div id="ddov"></div><div id="dd"></div>
 <div id="ov"></div>
@@ -423,6 +424,16 @@ function renderDD(){
     const t=[h.join(";")].concat(rows.map(x=>[c(x.Title),fmt(x.Auftragsdatum),c(x.Kunde),c(x.Projekt),c(x.Auftragsart),n(x.Auftragswert),n(x.Abgerechnet),n(x.Backlog),x.AnzahlRechnungen||0,c(who(x.Ersteller)),c(x.Status)].join(";"))).join("\r\n");
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=`Auftraege_${y}_${set}.csv`;a.click()};
 }
+// ===== Mail-Ansicht: offene Angebote eines Erstellers (Link aus der Erinnerungsmail) =====
+let MAILV=null;
+function vMail(){
+  if(!MAILV)return`<div class="meta">Kein Ersteller angegeben.</div>`;
+  const {em,y}=MAILV;
+  const rows=A.filter(x=>x.Status=="Angebot"&&String(x._y)==String(y)&&((x.ErstellerEmail||"").toLowerCase()==em||mailOf(x.Ersteller)==em)).sort((a,b)=>(a.Angebotsdatum||"").localeCompare(b.Angebotsdatum||""));
+  const name=(rows[0]&&who(rows[0].Ersteller))||em;
+  return`<div class="card"><h2 style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">Offene Angebote ${esc(String(y))} · ${esc(name)} <span class="odn">${rows.length}</span><small style="font-weight:400;color:var(--g);font-size:12px">${kEur(sum(rows,x=>x.Angebotswert))} · älteste zuerst · Zeile anklicken für Status und Kommentar</small></h2>
+   ${rows.length?table(rows):'<div class="meta">Alle Angebote aus der Mail sind erledigt – keine offenen mehr.</div>'}</div>`;
+}
 // ===== Verloren =====
 function vVer(){
   const rows=applyF(A.filter(x=>x.Status=="Verloren"&&inYear(x)),"fv").sort((a,b)=>(b.Angebotsdatum||"").localeCompare(a.Angebotsdatum||""));
@@ -596,9 +607,9 @@ function showErr(msg){$("#err").innerHTML=`<div class="err"><b>Fehler:</b> ${esc
 function render(keep){
   updHeader();
   $$("#nav .pill").forEach(b=>b.classList.toggle("on",b.dataset.v==VIEW));
-  ["ueb","ang","akt","ver","aus"].forEach(v=>$("#v-"+v).hidden=v!=VIEW);
+  ["ueb","ang","akt","ver","aus","mail"].forEach(v=>$("#v-"+v).hidden=v!=VIEW);
   const el=$("#v-"+VIEW);
-  el.innerHTML={ueb:vUeb,ang:vAng,akt:vAkt,ver:vVer,aus:vAus}[VIEW]();
+  el.innerHTML={ueb:vUeb,ang:vAng,akt:vAkt,ver:vVer,aus:vAus,mail:vMail}[VIEW]();
   // Filter-Werte wiederherstellen
   $$("input[id^=f],select[id^=f]").forEach(i=>{if(F[i.id]!=null)i.value=F[i.id];i.oninput=()=>{F[i.id]=i.value;render(true)}});
   $$("[id$=R].pill").forEach(b=>b.onclick=()=>{Object.keys(F).forEach(k=>{if(k.startsWith(b.id.slice(0,2)))delete F[k]});render(true)});
@@ -627,7 +638,9 @@ async function autoImport(){try{if(!CANWRITE)return;const info=csv(await expText
 load().then(()=>{deepLink();return autoImport()});
 // Deep-Link aus der Erinnerungs-Mail: ?nr=IV-AN-00123&set=Verloren
 function deepLink(){
-  const q=new URLSearchParams(location.search);const nr=q.get("nr"),st=q.get("set");if(!nr)return;
+  const q=new URLSearchParams(location.search);
+  if(q.get("offen")){MAILV={em:q.get("offen").toLowerCase(),y:q.get("y")||String(new Date().getFullYear())};VIEW="mail";render();return}
+  const nr=q.get("nr"),st=q.get("set");if(!nr)return;
   const x=A.find(a=>a.Title.toLowerCase()==nr.toLowerCase());if(!x){toast("Angebot "+nr+" nicht gefunden",true);return}
   VIEW="ang";render();openA(x.Id);
   if(st&&ST[st]&&x.Status!=st){const box=document.createElement("div");box.className="err";box.style.cssText="background:#FFF7D6;border:1px solid #F0D264;color:#3a3100;margin:10px 0";
