@@ -101,8 +101,8 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 @media(max-width:900px){.grid2{grid-template-columns:1fr}}
 /* Drawer */
 #ov{position:fixed;inset:0;background:rgba(13,17,18,.45);display:none;z-index:50}
-#dr{position:fixed;top:0;right:0;height:100%;width:min(1200px,100%);background:#fff;box-shadow:-10px 0 30px rgba(0,0,0,.2);transform:translateX(100%);transition:transform .25s;z-index:51;overflow:auto;padding:20px 24px 40px}
-#dr.open{transform:none}
+#dr{position:fixed;top:14px;right:14px;bottom:14px;height:auto;border-radius:16px;width:min(1200px,calc(100% - 28px));background:#fff;box-shadow:-10px 0 30px rgba(0,0,0,.2);transform:translateX(100%);transition:transform .25s;z-index:51;overflow:auto;padding:20px 24px 40px}
+#dr.open{transform:none}#dr:not(.open){transform:translateX(calc(100% + 20px))}
 .dh{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .dh h2{margin:0;flex:1;font-size:18px}
 .x{border:0;background:#f1f1ee;border-radius:50%;width:32px;height:32px;cursor:pointer;font-size:16px}
