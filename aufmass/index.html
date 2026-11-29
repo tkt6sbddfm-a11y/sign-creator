@@ -64,6 +64,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .loadbox{position:absolute;right:10px;top:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
 .loadbox:empty{display:none}
 .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.insname{font-size:18px;font-weight:700;margin:2px 0 4px}
 .poscard{margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f6f6f4);font-size:12.5px;line-height:1.35}
 .poscard .pc-pos{font-size:11px;color:var(--muted);letter-spacing:.02em}.poscard .pc-txt{font-weight:600;margin-top:1px}
 .pc-lang summary{cursor:pointer;color:var(--muted);font-size:11.5px;margin-top:4px}.pc-lt{white-space:pre-wrap;font-size:12px;margin-top:4px;max-height:220px;overflow:auto}
@@ -901,14 +902,17 @@ function draw(){
   const showNames=view.s>0.35;
   const conn=VW.fehlt?connectedSet():null;
   for(const n of P.nodes){const [sx,sy]=w2s(n.x,n.y); if(sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
-    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; const dim=FS&&!FS.nodes.has(n.id); ctx.globalAlpha=dim?0.3:1;
-    if(conn&&n.kind!=='punkt'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
+    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; const dim=FS&&!FS.nodes.has(n.id); ctx.globalAlpha=dim?0.3:1;
+    if(conn&&n.kind!=='punkt'&&n.status!=='rueckbau'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
     const isSel=sel&&sel.type==='node'&&sel.id===n.id, isHov=hover&&hover.type==='node'&&hover.id===n.id;
     if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
     if(n.kind==='schacht'){const rb=n.status==='rueckbau';ctx.fillStyle=n.cat?'#fdd913':'#fff';ctx.strokeStyle=rb?'#b91c1c':'#0d1112';ctx.lineWidth=2;ctx.fillRect(sx-6,sy-6,12,12);ctx.strokeRect(sx-6,sy-6,12,12);ctx.beginPath();ctx.moveTo(sx-6,sy-6);ctx.lineTo(sx+6,sy+6);if(rb){ctx.moveTo(sx+6,sy-6);ctx.lineTo(sx-6,sy+6);}ctx.stroke();}
+    else if(n.kind==='produkt'&&n.status==='rueckbau'){ const col=n.cat?(kreisById(n.kreis)?.color||'#dc2626'):'rgba(120,120,120,.8)'; ctx.lineCap='round';
+      ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx-6,sy-6);ctx.lineTo(sx+6,sy+6);ctx.moveTo(sx+6,sy-6);ctx.lineTo(sx-6,sy+6);ctx.stroke();
+      ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.stroke(); if(n.cat){ctx.strokeStyle='#dc2626';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,9,0,7);ctx.stroke();} }
     else if(n.kind==='produkt'){const c=catById(n.cat);ctx.fillStyle=n.cat?(kreisById(n.kreis)?.color||c?.color||'#e11d1d'):'rgba(120,120,120,.55)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,6.5,0,7);ctx.fill();ctx.stroke();}
     else {ctx.fillStyle='#0d1112';ctx.beginPath();ctx.arc(sx,sy,3.5,0,7);ctx.fill();}
-    if(VW.namen&&showNames&&!dim&&n.name&&(n.kind!=='produkt'||view.s>2.5)) label(n.name,sx+9,sy-8,'#0d1112',false);
+    if(VW.namen&&showNames&&!dim&&n.name&&(n.kind!=='produkt'||view.s>2.5)&&(n.status!=='rueckbau'||n.cat||view.s>7)) label(n.name,sx+9,sy-8,'#0d1112',false);
   }
   ctx.globalAlpha=1;
   // Messen
@@ -939,7 +943,7 @@ const HINTS={
   select:'Objekt anklicken, um es zu bearbeiten. Ziehen mit der Maus verschiebt die Ansicht, Mausrad zoomt. Entf löscht.',
   pan:'Plan mit gedrückter Maustaste verschieben. Mausrad zoomt.',
   schacht:'Schacht aus dem Plan anklicken. Rechts erfasst du die Leistungen im Schacht je Stromkreis. Neue Schächte werden nicht gesetzt.',
-  produkt:'Feuertyp und Stromkreis links wählen, dann ein Feuer oder Zeichen aus dem Plan anklicken. Graue Punkte sind noch nicht erfasst. Klicks ins Leere setzen nichts.',
+  produkt:'Position und Stromkreis links wählen, dann ein Feuer aus dem Plan anklicken. Runde Punkte = neue Feuer (Einbau), Kreuze = zu demontierende Feuer (Demontage-Position). Grau = noch nicht erfasst.',
   trasse:'Nur wenn eine Trasse im Plan fehlt: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden. Esc beendet.',
   kabel:'Startpunkt anklicken (Produkt oder Schacht), dann Ziel. Das Kabel folgt automatisch den Trassen. Weitere Punkte erzwingen den Weg, Enter oder Doppelklick beendet.',
   messen:'Punkte anklicken, die Länge läuft mit. Esc setzt zurück.'
@@ -950,6 +954,8 @@ function setTool(name){ if(name===tool.name&&name!=='select'){} tool.name=name;t
   renderToolOpts();setHint();draw(); }
 function setHint(t){ $('#hint').textContent=t??(georef?georefHint():HINTS[tool.name]||''); }
 // Gewählte Position zweizeilig: LV-Pos. / Leistung, Langtext auf Klick
+const DEM_RX=/demont|abbauen|zurückziehen|rückbau|ausbauen/i;
+const demCats=()=>P?P.catalog.filter(c=>DEM_RX.test(c.text)&&normUnit(c.unit||'')==='stk').sort((a,b)=>(/feuer\b|-feuer/i.test(b.text)&&!/kette/i.test(b.text))-(/feuer\b|-feuer/i.test(a.text)&&!/kette/i.test(a.text))):[];
 const langOf=c=>c?(c.lang||P.lv.find(l=>l.oz===(c.lv||c.pos))?.lang||''):'';
 function posCard(c,key){ if(!c) return ''; const pos=c.lv||c.pos||''; const lt=langOf(c);
   return `<div class="poscard" data-pc="${key}"><div class="pc-pos">${pos?'LV-Pos. '+esc(pos):'ohne LV-Position'}${c.unit?' · '+esc(c.unit):''}</div><div class="pc-txt">${esc(c.text)}</div>
@@ -964,7 +970,8 @@ function renderToolOpts(){
     return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${catOptions(cat,tool.opt[key],cat==='schacht')}</select>${posCard(catById(tool.opt[key]),key)}`;};
   const kreisSel=()=>`<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis"><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`;
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
-  if(tool.name==='produkt') h=pick('produkt','produkt','Feuer / Produkt')+kreisSel();
+  if(tool.name==='produkt'){ const dl=demCats(); if(!tool.opt.demont||!dl.find(c=>c.id===tool.opt.demont)) tool.opt.demont=dl[0]?.id||'';
+    h=pick('produkt','produkt','Einbau – neues Feuer (●)')+`<label class="f" for="opt-demont" style="margin-top:8px">Demontage – vorhandenes Feuer (✕)</label><select id="opt-demont" data-k="demont">${dl.map(c=>`<option value="${esc(c.id)}" ${c.id===tool.opt.demont?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Demontage-Position im LV –</option>'}</select>${posCard(catById(tool.opt.demont),'demont')}`+kreisSel(); }
   if(tool.name==='trasse') h=pick('trasse','trasse','Trasse / Leistung (optional)')+`<div class="note" style="margin-top:6px">Nur für Trassen, die im Plan nicht erkannt wurden: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden.</div>`;
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
@@ -973,7 +980,7 @@ function renderToolOpts(){
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
   const ct=$('#opt-count');if(ct) ct.oninput=()=>tool.opt.count=Math.max(1,parseInt(ct.value)||1);
-  const kr=$('#opt-kreis');if(kr) kr.onchange=()=>{tool.opt.kreis=kr.value;const k=kreisById(kr.value);if(tool.name==='kabel'&&k&&k.cat){tool.opt.kabel=k.cat;renderToolOpts();}};
+  const kr=$('#opt-kreis');if(kr) kr.onchange=()=>{tool.opt.kreis=kr.value;const k=kreisById(kr.value);if(tool.name==='produkt'&&k&&k.system){const m=demCats().find(c=>new RegExp('\\b'+k.system+'\\b','i').test(c.text));if(m){tool.opt.demont=m.id;renderToolOpts();}}if(tool.name==='kabel'&&k&&k.cat){tool.opt.kabel=k.cat;renderToolOpts();}};
   const le=$('#opt-leiter');if(le) le.onchange=()=>tool.opt.leiter=le.value;
   const os=$('#opt-schacht');if(os) os.onchange=()=>tool.opt.schacht=os.value;
 }
@@ -1003,10 +1010,14 @@ cv.addEventListener('pointerdown',ev=>{
   if(tool.name==='schacht'){ const hit=hitNode(sx,sy,14);
     if(hit&&hit.kind==='schacht'){ sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
     toast('Hier ist kein Schacht aus dem Plan. Bitte genau auf ein Schachtsymbol klicken.'); return; }
-  if(tool.name==='produkt'){ if(!tool.opt.produkt){toast('Lege zuerst im Leistungskatalog ein Feuer oder Produkt an.');return;}
-    const hit=hitNode(sx,sy,14);
+  if(tool.name==='produkt'){
+    // Liegen neues Feuer und Demontage-Kreuz übereinander, zuerst das noch nicht erfasste nehmen
+    const near=P.nodes.filter(n=>n.kind==='produkt'&&(VW.demont||n.status!=='rueckbau')).map(n=>{const q=w2s(n.x,n.y);return {n,d:Math.hypot(q[0]-sx,q[1]-sy)};}).filter(o=>o.d<14).sort((a,b)=>(!!a.n.cat-!!b.n.cat)||a.d-b.d);
+    const hit=near.length?near[0].n:hitNode(sx,sy,14);
     if(!hit||hit.kind!=='produkt'){ toast('Hier ist kein Feuer oder Zeichen aus dem Plan. Bitte genau auf das Symbol klicken.'); return; }
-    if(!hit.cat){ snapshot(); hit.cat=tool.opt.produkt; if(tool.opt.kreis) hit.kreis=tool.opt.kreis; hit.stand=hit.stand??100; if(!Object.keys(hit.ausbau||{}).length) applyBundle(hit); changed(); toast(`${hit.name} erfasst: ${catById(hit.cat)?.text||''}${hit.kreis?' · '+kreisName(hit.kreis):''}`); }
+    const dem=hit.status==='rueckbau', pos=dem?tool.opt.demont:tool.opt.produkt;
+    if(!pos){ toast(dem?'Bitte links eine Demontage-Position wählen.':'Lege zuerst im Leistungskatalog ein Feuer oder Produkt an.'); return; }
+    if(!hit.cat){ snapshot(); hit.cat=pos; if(tool.opt.kreis) hit.kreis=tool.opt.kreis; hit.stand=hit.stand??100; if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); changed(); toast(`${hit.name} erfasst: ${catById(hit.cat)?.text||''}${hit.kreis?' · '+kreisName(hit.kreis):''}`); }
     else toast(`${hit.name} ist schon erfasst.`);
     sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
   if(tool.name==='trasse'){trasseClick(sx,sy,w,dbl,ev.altKey);return;}
@@ -1325,10 +1336,10 @@ async function autoGeoref(s,quiet){
    Eigenschaften (rechts)
    ===================================================================== */
 let insKreis='';
-const VIEW_DEF={plaene:true,schaechte:true,feuer:true,prim:true,sek:true,kabel:true,namen:true,fehlt:false,filter:''};
+const VIEW_DEF={demont:true,plaene:true,schaechte:true,feuer:true,prim:true,sek:true,kabel:true,namen:true,fehlt:false,filter:''};
 let VW=Object.assign({},VIEW_DEF,lsGet('aufmass.view',{}));
 function renderViewOpts(){ const el=$('#viewopts'); if(!el) return;
-  const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer'],['prim','Primärtrassen'],['sek','Sekundärtrassen'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
+  const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer (neu)'],['demont','Demontage (✕)'],['prim','Primärtrassen'],['sek','Sekundärtrassen'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
   const systems=[...new Set(P?P.circuits.map(k=>k.system).filter(Boolean):[])];
   el.innerHTML=`<label class="full" for="vw-filter" style="flex-direction:column;align-items:stretch;gap:3px"><span class="note">Stromkreis / System</span><select id="vw-filter"><option value="">alle Stromkreise</option>${systems.map(sy=>`<option value="sys:${esc(sy)}" ${VW.filter==='sys:'+sy?'selected':''}>System ${esc(sy)} (alle Kreise)</option>`).join('')}${P?P.circuits.map(k=>`<option value="${esc(k.id)}" ${VW.filter===k.id?'selected':''}>${esc(k.name)}</option>`).join(''):''}</select></label>`+
     `<details class="full" id="vw-more" ${lsGet('aufmass.vwmore',false)?'open':''}><summary class="note" style="cursor:pointer;margin-top:4px">Was wird gezeigt? (Ebenen)</summary><div class="viewopts" style="margin-top:6px">`+
@@ -1385,7 +1396,7 @@ function renderInspector(){
     const trL=P.edges.reduce((a,e)=>a+edgeLen(e),0), kbL=P.cables.reduce((a,x)=>a+cableRoute(x).total,0);
     el.innerHTML=`<h3>Projektübersicht</h3><div style="font-weight:700;font-size:15px">${esc(P.name)}</div><div class="note">${esc(P.kunde||'')} · ${esc(P.crs||'')}</div>
       <div class="kv"><span>Schächte</span><span>${c.schaechte}</span><span>Produkte</span><span>${c.produkte}</span><span>Trassen</span><span>${c.trassen} · ${fmt(trL,1)} m</span><span>Kabel</span><span>${c.kabel} · ${fmt(kbL,1)} m</span><span>Pläne</span><span>${c.plaene}</span><span>Positionen im Aufmaß</span><span>${am.sum.length}</span></div>
-      ${(()=>{const cs=connectedSet();const fl=P.nodes.filter(n=>n.kind==='produkt'&&!cs.has(n.id)).length;const sl=P.nodes.filter(n=>n.kind==='schacht'&&!cs.has(n.id)).length;const lu=P.cables.filter(c=>cableRoute(c).straight).length;
+      ${(()=>{const cs=connectedSet();const fl=P.nodes.filter(n=>n.kind==='produkt'&&n.status!=='rueckbau'&&!cs.has(n.id)).length;const sl=P.nodes.filter(n=>n.kind==='schacht'&&!cs.has(n.id)).length;const lu=P.cables.filter(c=>cableRoute(c).straight).length;
         return `<h3 style="margin-top:10px">Trassenprüfung</h3><div class="kv"><span>Feuer ohne Rohranbindung</span><span>${fl?`<span class="badge b-warn">${fl}</span>`:'0'}</span><span>Schächte ohne Trasse</span><span>${sl?`<span class="badge b-warn">${sl}</span>`:'0'}</span><span>Kabel mit Luftlinie</span><span>${lu?`<span class="badge b-bad">${lu}</span>`:'0'}</span></div>
         <div class="note">Trassen aus dem Plan erkannt; bitte stichprobenartig prüfen. „Fehlende Anbindungen markieren“ unter Ansicht zeigt die betroffenen Objekte rot.</div>`;})()}
       <p class="note">Objekt im Plan anklicken, um Typ, Stromkreis, Leistungen oder Kabelweg zu bearbeiten.</p>
@@ -1400,15 +1411,15 @@ function renderInspector(){
     const otherK=n.kind==='schacht'?[...new Set(Object.keys(n.ausbau||{}).map(k=>k.split('@')[1]||'').filter(x=>x!==kk))]:[];
     const aus=showIds.map(id=>catById(id)).filter(Boolean);
     el.innerHTML=`<h3>${kindName}</h3>
-      <label class="f" for="i-name">Bezeichnung<input type="text" id="i-name" value="${esc(n.name)}"></label>
-      ${(()=>{const sug=planLabels(n);return sug.length?`<div class="note" style="margin-top:6px">Beschriftung aus dem Plan übernehmen:</div><div class="chips" style="margin-top:4px">${sug.map(x=>`<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';})()}
+      ${n.kind==='punkt'?`<label class="f" for="i-name">Bezeichnung<input type="text" id="i-name" value="${esc(n.name)}"></label>`:`<div class="insname">${esc(n.name||'ohne Bezeichnung')}</div>`}
+      ${n.kind!=='punkt'?'':(()=>{const sug=planLabels(n);return sug.length?`<div class="note" style="margin-top:6px">Beschriftung aus dem Plan übernehmen:</div><div class="chips" style="margin-top:4px">${sug.map(x=>`<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';})()}
       ${n.fraport?`<div class="note">Fraport-Nr. ${esc(n.fraport)}</div>`:''}${n.typ?`<div class="note">Planobjekt: ${esc(n.typ)}</div>`:''}
-      ${n.kind!=='punkt'?`<label class="f" for="i-cat">${n.kind==='schacht'?'Abrechnen als':'Feuer / Produkt'}<select id="i-cat">${n.kind==='schacht'?`<option value="">nur Messpunkt (vorhanden)</option>${catsOf('schacht').map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:catOptions(n.kind,n.cat,false)}</select></label>`:''}
+      ${n.kind==='produkt'?`<label class="f" for="i-cat">${n.kind==='schacht'?'Abrechnen als':n.status==='rueckbau'?'Demontage-Position':'Feuer / Produkt'}<select id="i-cat">${n.kind==='schacht'?`<option value="">nur Messpunkt (vorhanden)</option>${catsOf('schacht').map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:n.status==='rueckbau'?`<option value="">– noch nicht erfasst –</option>${demCats().map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:catOptions(n.kind,n.cat,false)}</select></label>${posCard(catById(n.cat),'ins')}`:''}
       ${n.kind==='produkt'?`<label class="f" for="i-nkreis">Stromkreis<select id="i-nkreis"><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===n.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
         <div class="row"><label class="f" style="flex:1" for="i-ausf">Ausführung<input type="text" id="i-ausf" value="${esc(n.ausf||'')}" placeholder="z. B. WM, OF, 8&quot;"></label><label class="f" style="flex:1" for="i-nstand">Leistungsstand %<input type="number" id="i-nstand" min="0" max="100" step="5" value="${n.stand??100}"></label></div>`:''}
-      ${n.kind==='schacht'?`<label class="f" for="i-status">Status<select id="i-status"><option value="bestand" ${n.status==='bestand'||!n.status?'selected':''}>vorhanden</option><option value="neu" ${n.status==='neu'?'selected':''}>Neubau</option><option value="rueckbau" ${n.status==='rueckbau'?'selected':''}>Rückbau</option></select></label>`:''}
-      <div class="row"><label class="f" style="flex:1" for="i-x">Rechtswert<input type="number" step="0.001" id="i-x" value="${n.x.toFixed(3)}"></label><label class="f" style="flex:1" for="i-y">Hochwert<input type="number" step="0.001" id="i-y" value="${n.y.toFixed(3)}"></label></div>
-      ${n.kind!=='punkt'?teilSel(n.teil):''}
+      ${false?`<label class="f" for="i-status">Status<select id="i-status"><option value="bestand" ${n.status==='bestand'||!n.status?'selected':''}>vorhanden</option><option value="neu" ${n.status==='neu'?'selected':''}>Neubau</option><option value="rueckbau" ${n.status==='rueckbau'?'selected':''}>Rückbau</option></select></label>`:''}
+      ${n.kind!=='punkt'?'':`<div class="row"><label class="f" style="flex:1" for="i-x">Rechtswert<input type="number" step="0.001" id="i-x" value="${n.x.toFixed(3)}"></label><label class="f" style="flex:1" for="i-y">Hochwert<input type="number" step="0.001" id="i-y" value="${n.y.toFixed(3)}"></label></div>`}
+      ${n.kind==='produkt'?teilSel(n.teil):''}
       <label class="f" for="i-note">Bemerkung<input type="text" id="i-note" value="${esc(n.note||'')}" placeholder="z. B. Bestand, Rohrmuffen laut Schachtkarte"></label>
       ${n.kind!=='punkt'?`<h3 style="margin-top:14px">${n.kind==='schacht'?'Leistungen im Schacht':'Leistungspaket'} <span class="grow"></span>${n.kind==='produkt'?'<button class="btn small" id="i-tpl" title="Vorgabemengen aus dem Katalog">Vorgabe</button>':''}</h3>
       ${n.kind==='schacht'?`<label class="f" for="i-inskreis">für Stromkreis<select id="i-inskreis"><option value="">– ohne Stromkreis –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===kk?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
@@ -1420,10 +1431,10 @@ function renderInspector(){
       ${cab.length?`<div class="note" style="margin-top:6px">${cab.length} Kabel ${n.kind==='schacht'?'laufen durch oder enden hier':'angeschlossen'}.</div>`:''}
       <div class="row" style="margin-top:12px">${n.kind==='produkt'?(n.cat?'<button class="btn small danger" id="i-del">Erfassung zurücksetzen</button>':''):n.kind==='punkt'?'<button class="btn small danger" id="i-del">Löschen</button>':''}</div><div id="i-confirm"></div>`;
     const upd=(fn)=>{snapshot();fn();changed();draw();};
-    $('#i-name').onchange=e=>upd(()=>n.name=e.target.value.trim());
+    if($('#i-name')) $('#i-name').onchange=e=>upd(()=>n.name=e.target.value.trim());
     el.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{upd(()=>n.name=b.dataset.sug);renderInspector();});
     if($('#i-cat')) $('#i-cat').onchange=e=>upd(()=>n.cat=e.target.value);
-    $('#i-x').onchange=e=>upd(()=>n.x=+e.target.value); $('#i-y').onchange=e=>upd(()=>n.y=+e.target.value);
+    if($('#i-x')){ $('#i-x').onchange=e=>upd(()=>n.x=+e.target.value); $('#i-y').onchange=e=>upd(()=>n.y=+e.target.value); }
     if($('#i-teil')) $('#i-teil').onchange=e=>upd(()=>n.teil=e.target.value);
     if($('#i-nkreis')) $('#i-nkreis').onchange=e=>upd(()=>n.kreis=e.target.value);
     if($('#i-ausf')) $('#i-ausf').onchange=e=>upd(()=>n.ausf=e.target.value);
@@ -1779,7 +1790,7 @@ function runPruefung(){
   const scope=prScope; const circs=P.circuits.filter(k=>!scope||k.id===scope||(scope.startsWith('sys:')&&k.system===scope.slice(4)));
   const sekAdj={}; P.edges.forEach(e=>{ if(e.kind==='sek'){(sekAdj[e.a]=sekAdj[e.a]||[]).push(e.b);(sekAdj[e.b]=sekAdj[e.b]||[]).push(e.a);} });
   circs.forEach(k=>{
-    const cs=P.cables.filter(c=>c.kreis===k.id); const feuer=P.nodes.filter(n=>n.kind==='produkt'&&n.kreis===k.id);
+    const cs=P.cables.filter(c=>c.kreis===k.id); const feuer=P.nodes.filter(n=>n.kind==='produkt'&&n.status!=='rueckbau'&&n.kreis===k.id);
     if(!cs.length&&!feuer.length){ M('info',k.id,null,'Noch nichts erfasst.','kreis'); return; }
     if(!cs.length) M('err',k.id,null,'Feuer zugeordnet, aber kein Kabel erfasst.','kreis');
     const hasV=cs.some(c=>c.leiter==='V'||c.leiter==='VR'), hasR=cs.some(c=>c.leiter==='R'||c.leiter==='VR');
@@ -1815,7 +1826,7 @@ function runPruefung(){
       else if(n.billed.stand!==(n.stand??100)||n.billed.sig!==JSON.stringify([n.cat,n.ausbau])) M('info',k.id,o,`${nm}: seit Abrechnung geändert.`,'abr'); });
   });
   if(!scope){ // ohne Kreis
-    P.nodes.filter(n=>n.kind==='produkt'&&n.cat&&!n.kreis).forEach(n=>M('err','',{type:'node',id:n.id},`${n.name}: erfasst, aber keinem Stromkreis zugeordnet.`,'feuer'));
+    P.nodes.filter(n=>n.kind==='produkt'&&n.status!=='rueckbau'&&n.cat&&!n.kreis).forEach(n=>M('err','',{type:'node',id:n.id},`${n.name}: erfasst, aber keinem Stromkreis zugeordnet.`,'feuer'));
     P.cables.filter(c=>c.cat&&!c.kreis&&!RX.sek.test(catById(c.cat)?.text||'')).forEach(c=>M('warn','',{type:'cable',id:c.id},`Kabel ${nodeById(c.wp[0])?.name||''} → ${nodeById(c.wp[c.wp.length-1])?.name||''}: keinem Stromkreis zugeordnet.`,'kabel'));
     const open=P.nodes.filter(n=>n.kind==='produkt'&&!n.cat); const bySys={}; open.forEach(n=>{const t=(n.typ||'ohne Typ');bySys[t]=(bySys[t]||0)+1;});
     Object.entries(bySys).forEach(([t,c])=>M('info','',null,`${c} Feuer „${t}“ aus dem Plan noch nicht erfasst.`,'feuer'));
