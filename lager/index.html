@@ -369,7 +369,7 @@ function topView(){
   <line x1="${x(0)-22}" y1="${y(0)}" x2="${x(0)-22}" y2="${y(B)}"/><line x1="${x(0)-32}" y1="${y(0)}" x2="${x(0)-12}" y2="${y(0)}"/><line x1="${x(0)-32}" y1="${y(B)}" x2="${x(0)-12}" y2="${y(B)}"/>
   <text x="${x(0)-28}" y="${y(B/2)}" text-anchor="middle" stroke="none" transform="rotate(-90 ${x(0)-28} ${y(B/2)})">ca. 6 m</text></g>
  <text x="${x(11)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Fachregale 1 – 8</text>
- <text x="${x(31.4)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Palettenregal A/B/C · Plätze 1 – 23</text>`;
+ <text x="${x(36.7)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Palettenregal A/B/C · Plätze 1 – 23</text>`;
  // Fachregale: 4 Doppelreihen, je Regal 1 m tief, ca. 4,1 m lang, quer zur Wand
  for(let r=1;r<=8;r++){const keys=Array.from({length:12},(_,i)=>r+"."+(i+1)),z=zoneStat(keys);
   const pos=8-r /* Regal 8 ganz links, Regal 1 rechts Richtung Palettenregal/Tor */,pair=Math.floor(pos/2),xm=4.7+pair*4+(pos%2)*1.4,len=4.1;
@@ -379,18 +379,21 @@ function topView(){
   <text x="${x(xm)+K/2}" y="${y(1.6)}" text-anchor="middle" font-size="15" font-weight="900">${r}</text>
   <text x="${x(xm)+K/2}" y="${y(2.4)}" text-anchor="middle" font-size="9" fill="#333">${z.n}</text></g>`}
  // Palettenregal: 18,825 m ab ca. 22 m, 1,1 m tief, 20 Plätze von links nach rechts
- const p0=22,dep=1.1;let cx=p0,ups=[];const slot={};
+ const p0=22,dep=2.6,DISP=29.4;let cx=p0,ups=[];const slot={};
  for(const bay of BAYS){ups.push(cx);cx+=UPR;const bw=BEAM(bay.length),w=bw/bay.length;bay.forEach((n,j)=>slot[n]={x:cx+j*w,w});cx+=bw}
- ups.push(cx);const pl=cx+UPR-p0; // = 18,825 m inkl. letzter Stütze
- for(let i=1;i<=NPAL;i++){const keys=["A"+i,"B"+i,"C"+i],z=zoneStat(keys),xm=slot[i].x,pw=slot[i].w;
+ ups.push(cx);const pl=cx+UPR-p0; // echte Länge (7 × 3er-Felder = 18,825 m + 2er-Feld)
+ // Darstellung bewusst vergrößert (ca. 22 m – 51 m, 2,6 m tief), damit die Plätze gut lesbar und klickbar sind
+ const SX=DISP/pl,X=m=>x(p0+(m-p0)*SX);
+ for(let i=1;i<=NPAL;i++){const keys=["A"+i,"B"+i,"C"+i],z=zoneStat(keys),xm=slot[i].x,pw=slot[i].w*SX*K;
   s+=`<g class="z" data-go="pal" data-p="${i}"><title>Platz ${i} (A/B/C): ${z.n} Artikel</title>
-  <rect class="zb" x="${x(xm)}" y="${y(0)}" width="${pw*K}" height="${dep*K}" fill="${z.n?"#9CCBF0":"#DCEBF7"}" stroke="${z.hit?"#0D1112":"#1F5FB0"}" stroke-width="${z.hit?2.5:1}"/>
-  <rect x="${x(xm)+1}" y="${y(dep)-5}" width="${pw*K-2}" height="4" fill="${col[z.w]}"/>
-  <text x="${x(xm)+pw*K/2}" y="${y(0.62)}" text-anchor="middle" font-size="10" font-weight="700">${i}</text></g>`}
- for(const u of ups)s+=`<rect x="${x(u)}" y="${y(0)}" width="${UPR*K}" height="${dep*K}" fill="#1F5FB0"/>`;
- const p3=slot[3].x-UPR;s+=`<text x="${x(p3+(cx+UPR-p3)/2)}" y="${y(dep)+16}" text-anchor="middle" font-size="10" fill="#1F5FB0">7 × 3er-Felder: ${(cx+UPR-p3).toFixed(3).replace(".",",")} m</text><text x="${x(p0+0.96)}" y="${y(dep)+16}" text-anchor="middle" font-size="10" fill="#1F5FB0">2er</text>`;
- s+=`<rect x="${x(p0)}" y="${y(dep)}" width="${pl*K}" height="3" fill="#F07D1A"/></svg>
- <div class="leg" style="margin-top:8px"><span>Maßstab nach Skizze (ca.) · Palettenregal PROFI Typ 2, Fachlast 3.000 kg, 7 × 3er-Felder = 18,825 m + 2er-Feld · Farbbalken = schlechtester Status am Platz · Klick springt in den Lagerplan</span></div>`;
+  <rect class="zb" x="${X(xm)}" y="${y(0)}" width="${pw}" height="${dep*K}" fill="${z.n?"#9CCBF0":"#DCEBF7"}" stroke="${z.hit?"#0D1112":"#1F5FB0"}" stroke-width="${z.hit?2.5:1}"/>
+  <rect x="${X(xm)+1}" y="${y(dep)-8}" width="${pw-2}" height="7" fill="${col[z.w]}"/>
+  <text x="${X(xm)+pw/2}" y="${y(1.05)}" text-anchor="middle" font-size="15" font-weight="800">${i}</text>
+  <text x="${X(xm)+pw/2}" y="${y(1.8)}" text-anchor="middle" font-size="10" fill="#333">${z.n}</text></g>`}
+ for(const u of ups)s+=`<rect x="${X(u)}" y="${y(0)}" width="${Math.max(3,UPR*SX*K)}" height="${dep*K}" fill="#1F5FB0"/>`;
+ const p3=slot[3].x-UPR,e=cx+UPR;s+=`<text x="${(X(p3)+X(e))/2}" y="${y(dep)+16}" text-anchor="middle" font-size="11" fill="#1F5FB0">7 × 3er-Felder: ${(e-p3).toFixed(3).replace(".",",")} m</text><text x="${(X(p0)+X(p3))/2}" y="${y(dep)+16}" text-anchor="middle" font-size="11" fill="#1F5FB0">2er</text>`;
+ s+=`<rect x="${X(p0)}" y="${y(dep)}" width="${DISP*K}" height="3" fill="#F07D1A"/></svg>
+ <div class="leg" style="margin-top:8px"><span>Hallenmaße nach Skizze (ca.) · Palettenregal zur besseren Lesbarkeit vergrößert dargestellt (echt: 7 × 3er-Felder = 18,825 m + 2er-Feld) · Zahl = Platz, darunter Anzahl Artikel (A+B+C) · Farbbalken = schlechtester Status · Klick springt in den Lagerplan</span></div>`;
  $("#plan").innerHTML=s;
 }
 function list(){
