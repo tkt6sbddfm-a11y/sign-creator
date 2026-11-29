@@ -125,6 +125,12 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 .spin{width:28px;height:28px;border:3px solid #333;border-top-color:var(--y);border-radius:50%;animation:sp 1s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 .odys .pill.on{background:var(--k);color:var(--y);border-color:var(--k);font-weight:700}.odys{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.odys .pill{font-weight:700}.odys .pill small{font-weight:400;font-size:11px;margin-left:5px;opacity:.7}.odn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:24px;padding:0 8px;border-radius:12px;background:#FDD913;color:#1E242D;font-size:13px;font-weight:700}
+.dd{cursor:pointer;border-radius:6px}.dd:hover{background:#FFF6C2;box-shadow:inset 0 -2px 0 var(--y)}.kpi.dd:hover{box-shadow:0 0 0 2px var(--y)}.kpi.dark.dd:hover{background:#2a3038}
+#ddov{position:fixed;inset:0;background:rgba(13,17,18,.45);display:none;z-index:44}
+#dd{position:fixed;top:4vh;left:50%;transform:translateX(-50%);width:min(1250px,96vw);max-height:92vh;overflow:auto;background:#fff;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.3);z-index:45;padding:20px 24px 28px;display:none}
+#dd .ddk{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}#dd .ddk div{background:#f6f6f2;border-radius:10px;padding:8px 12px;min-width:130px}#dd .ddk small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--g);font-weight:700}#dd .ddk b{font-size:17px}#dd .ddk div.hl{background:var(--k);color:#fff}#dd .ddk div.hl small{color:var(--y)}
+#dd .ddb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;font-size:12px}#dd .ddb span{background:#f1f1ee;border-radius:999px;padding:3px 10px}#dd .ddb em{font-style:normal;color:var(--g);margin-right:4px}
+#dd td.hl,#dd th.hl{background:#FFF6C2}
 </style>
 </head>
 <body>
@@ -155,6 +161,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
   <section id="v-ver" hidden></section>
   <section id="v-aus" hidden></section>
 </main>
+<div id="ddov"></div><div id="dd"></div>
 <div id="ov"></div>
 <aside id="dr"></aside>
 
@@ -375,18 +382,46 @@ function vAkt(){
   const done=applyF(B.filter(x=>x.Status!="Laufend"&&inYear(x)),"fb").sort((a,b)=>(b.Auftragsdatum||"").localeCompare(a.Auftragsdatum||""));
   const ys=years();
   return filterBar("fb")+`<div class="kpis">
-   <div class="kpi dark"><small>Laufende Aufträge</small><div class="big">${act.length}</div><div class="n">Auftragswert ${kEur(sum(act,x=>x.Auftragswert))}</div></div>
-   <div class="kpi"><small>Backlog gesamt</small><div class="big">${kEur(sum(act,x=>x.Backlog))}</div><div class="n">abgerechnet ${kEur(sum(act,x=>x.Abgerechnet))}</div></div>
-   ${ys.slice(0,3).map(y=>{const a=act.filter(x=>x._y==y);return`<div class="kpi"><small>Laufend aus ${y}</small><div class="big">${a.length}</div><div class="n">Backlog ${kEur(sum(a,x=>x.Backlog))}</div></div>`}).join("")}
+   <div class="kpi dark dd" data-dd="all|run|cnt" title="Details anzeigen"><small>Laufende Aufträge</small><div class="big">${act.length}</div><div class="n">Auftragswert ${kEur(sum(act,x=>x.Auftragswert))}</div></div>
+   <div class="kpi dd" data-dd="all|run|bl" title="Details anzeigen"><small>Backlog gesamt</small><div class="big">${kEur(sum(act,x=>x.Backlog))}</div><div class="n">abgerechnet ${kEur(sum(act,x=>x.Abgerechnet))}</div></div>
+   ${ys.slice(0,3).map(y=>{const a=act.filter(x=>x._y==y);return`<div class="kpi dd" data-dd="${y}|run|bl" title="Details anzeigen"><small>Laufend aus ${y}</small><div class="big">${a.length}</div><div class="n">Backlog ${kEur(sum(a,x=>x.Backlog))}</div></div>`}).join("")}
   </div>
-  <div class="card"><h2>Aufträge je Jahr <small style="font-weight:400;color:var(--g);font-size:12px">– nach Auftragsdatum, ohne stornierte · Bestellwert = Auftragswert laut BauManager, Abgerechnet = Summe der Rechnungen, Offen = Auftragswert − Abgerechnet</small></h2>
-  <table><thead><tr><th>Jahr</th><th class="num">Aufträge</th><th class="num">Bestellwert</th><th class="num">davon abgeschlossen</th><th class="num">Abgerechnet (abgeschl.)</th><th class="num">davon laufend</th><th class="num">Bestellwert laufend</th><th class="num">Abgerechnet (laufend)</th><th class="num">Offen / Backlog</th></tr></thead><tbody>
-  ${ys.map(y=>{const au=B.filter(x=>x._y==y&&x.Status!="Storniert"),l=au.filter(x=>x.Status=="Laufend"),d=au.filter(x=>x.Status!="Laufend");
-    return`<tr><td><b>${y}</b></td><td class="num"><b>${au.length}</b></td><td class="num"><b>${eur(sum(au,x=>x.Auftragswert))}</b></td><td class="num">${d.length}</td><td class="num">${eur(sum(d,x=>x.Abgerechnet))}</td><td class="num">${l.length}</td><td class="num">${eur(sum(l,x=>x.Auftragswert))}</td><td class="num">${eur(sum(l,x=>x.Abgerechnet))}</td><td class="num"><b>${eur(sum(l,x=>x.Backlog))}</b></td></tr>`}).join("")}
-  <tr style="border-top:2px solid var(--k)"><td><b>Gesamt</b></td><td class="num"><b>${B.filter(x=>x.Status!="Storniert").length}</b></td><td class="num"><b>${eur(sum(B.filter(x=>x.Status!="Storniert"),x=>x.Auftragswert))}</b></td><td class="num">${B.filter(x=>x.Status!="Storniert"&&x.Status!="Laufend").length}</td><td class="num">${eur(sum(B.filter(x=>x.Status!="Storniert"&&x.Status!="Laufend"),x=>x.Abgerechnet))}</td><td class="num">${act.length}</td><td class="num">${eur(sum(act,x=>x.Auftragswert))}</td><td class="num">${eur(sum(act,x=>x.Abgerechnet))}</td><td class="num"><b>${eur(sum(act,x=>x.Backlog))}</b></td></tr>
+  <div class="card"><h2>Aufträge je Jahr <small style="font-weight:400;color:var(--g);font-size:12px">– Zahl anklicken für Details · nach Auftragsdatum, ohne stornierte · Bestellwert = Auftragswert laut BauManager, Abgerechnet = Summe der Rechnungen, Offen = Auftragswert − Abgerechnet</small></h2>
+  <table class="ddt"><thead><tr><th>Jahr</th><th class="num">Aufträge</th><th class="num">Bestellwert</th><th class="num">davon abgeschlossen</th><th class="num">Abgerechnet (abgeschl.)</th><th class="num">davon laufend</th><th class="num">Bestellwert laufend</th><th class="num">Abgerechnet (laufend)</th><th class="num">Offen / Backlog</th></tr></thead><tbody>
+  ${ys.concat(["all"]).map(y=>{const au=ddRows(y,"all"),l=ddRows(y,"run"),d=ddRows(y,"done"),c=(set,m,v,b)=>`<td class="num dd" data-dd="${y}|${set}|${m}" title="Details anzeigen">${b?`<b>${v}</b>`:v}</td>`;
+    return`<tr${y=="all"?' style="border-top:2px solid var(--k)"':""}><td><b>${y=="all"?"Gesamt":y}</b></td>${c("all","cnt",au.length,1)}${c("all","aw",eur(sum(au,x=>x.Auftragswert)),1)}${c("done","cnt",d.length)}${c("done","ab",eur(sum(d,x=>x.Abgerechnet)))}${c("run","cnt",l.length)}${c("run","aw",eur(sum(l,x=>x.Auftragswert)))}${c("run","ab",eur(sum(l,x=>x.Abgerechnet)))}${c("run","bl",eur(sum(l,x=>x.Backlog)),1)}</tr>`}).join("")}
   </tbody></table></div>
   <div class="card plain">${sec("Laufende Aufträge (noch nicht abgeschlossen) – je Auftrag Bestellwert, Abgerechnet, Offen",rows,"won",tableB)}</div>
   <div class="card plain"><h2>Abgeschlossene Aufträge <small style="font-weight:400;color:var(--g);font-size:12px">– Abgerechnet = finaler Abrechnungswert</small></h2>${yearBar()}${sec("Abgeschlossen",done,"",tableB,false)}</div>`;
+}
+// ===== Drill-down Aufträge =====
+function ddRows(y,set){let r=B.filter(x=>x.Status!="Storniert"&&(y=="all"||x._y==y));if(set=="run")r=r.filter(x=>x.Status=="Laufend");if(set=="done")r=r.filter(x=>x.Status!="Laufend");return r}
+const DDM={cnt:["Anzahl",null,null],aw:["Bestellwert","Auftragswert",4],ab:["Abgerechnet","Abgerechnet",5],bl:["Offen / Backlog","Backlog",6]};
+const DDS={all:"alle Aufträge",done:"abgeschlossene Aufträge",run:"laufende Aufträge"};
+let DDK=null,DDQ="";
+function openDD(key){DDK=key;DDQ="";renderDD();$("#dd").style.display="block";$("#ddov").style.display="block";$("#dd").scrollTop=0}
+function closeDD(){$("#dd").style.display="none";$("#ddov").style.display="none";DDK=null}
+function grpBy(rows,kf,vf){const g={};rows.forEach(x=>{const k=kf(x)||"(ohne)";g[k]=g[k]||{n:0,v:0};g[k].n++;g[k].v+=+vf(x)||0});return Object.entries(g).sort((a,b)=>b[1].v-a[1].v)}
+function renderDD(){
+  const [y,set,m]=DDK.split("|"),f=DDM[m][1],q=DDQ.toLowerCase();
+  const all=ddRows(y,set),rows=all.filter(x=>!q||[x.Title,x.Kunde,x.Projekt,x.Baustelle,x.Angebotsnummer,who(x.Ersteller)].join(" ").toLowerCase().includes(q));
+  rows.sort((a,b)=>f?(b[f]||0)-(a[f]||0):(b.Auftragsdatum||"").localeCompare(a.Auftragsdatum||""));
+  const vf=x=>f?x[f]:x.Auftragswert,k=(l,v,on)=>`<div class="${on?"hl":""}"><small>${l}</small><b>${v}</b></div>`;
+  const chips=(lbl,g)=>`<div class="ddb"><em>${lbl}:</em>${g.map(([n,o])=>`<span>${esc(n)} · ${o.n} · ${kEur(o.v)}</span>`).join("")}</div>`;
+  $("#dd").innerHTML=`<div class="dh"><h2>${y=="all"?"Alle Jahre":"Aufträge "+y} · ${DDS[set]} <small class="meta" style="font-weight:400">– Basis für „${DDM[m][0]}“</small></h2><button class="pill sm" id="ddCsv">CSV</button><button class="x" onclick="closeDD()">✕</button></div>
+   <div class="ddk">${k("Aufträge",rows.length,m=="cnt")}${k("Bestellwert",eur(sum(rows,x=>x.Auftragswert)),m=="aw")}${k("Abgerechnet",eur(sum(rows,x=>x.Abgerechnet)),m=="ab")}${k("Offen / Backlog",eur(sum(rows,x=>x.Backlog)),m=="bl")}${set!="run"?k("davon laufend",rows.filter(x=>x.Status=="Laufend").length):""}</div>
+   ${chips("nach Auftragsart ("+(f?DDM[m][0]:"Bestellwert")+")",grpBy(rows,x=>x.Auftragsart,vf))}
+   ${chips("nach Ersteller",grpBy(rows,x=>who(x.Ersteller),vf))}
+   ${chips("Top-Kunden",grpBy(rows,x=>x.Kunde,vf).slice(0,6))}
+   <div class="filter" style="margin:10px 0"><label class="f"><span>Suche in dieser Auswahl</span><input id="ddQ" value="${esc(DDQ)}" placeholder="Nr., Kunde, Projekt …" style="min-width:260px"></label><span class="meta" style="align-self:end">${rows.length} von ${all.length} · sortiert nach ${f?DDM[m][0]:"Auftragsdatum"} · Zeile anklicken für Details</span></div>
+   ${tableB(rows)}`;
+  if(DDM[m][2]!=null)$$("#dd table tr").forEach(tr=>{const c=tr.children[DDM[m][2]];if(c)c.classList.add("hl")});
+  $$("#dd tr.r[data-bid]").forEach(tr=>tr.onclick=()=>openB(+tr.dataset.bid));
+  const qi=$("#ddQ");qi.oninput=()=>{DDQ=qi.value;const p=qi.selectionStart;renderDD();const n=$("#ddQ");n.focus();n.setSelectionRange(p,p)};
+  $("#ddCsv").onclick=()=>{const h=["Auftrag","Auftragsdatum","Kunde","Projekt","Auftragsart","Bestellwert","Abgerechnet","Offen","Rechnungen","Ersteller","Status"];
+    const n=v=>v==null?"":String(v).replace(".",",");const c=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+    const t=[h.join(";")].concat(rows.map(x=>[c(x.Title),fmt(x.Auftragsdatum),c(x.Kunde),c(x.Projekt),c(x.Auftragsart),n(x.Auftragswert),n(x.Abgerechnet),n(x.Backlog),x.AnzahlRechnungen||0,c(who(x.Ersteller)),c(x.Status)].join(";"))).join("\r\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=`Auftraege_${y}_${set}.csv`;a.click()};
 }
 // ===== Verloren =====
 function vVer(){
@@ -571,11 +606,15 @@ function render(keep){
   $$(".odys .pill").forEach(b=>b.onclick=()=>{OD_Y=b.dataset.ody;render(true)});
   $$("tr.r[data-id]").forEach(tr=>tr.onclick=e=>{if(e.target.closest("button"))return;openA(+tr.dataset.id)});
   $$("tr.r[data-bid]").forEach(tr=>tr.onclick=()=>openB(+tr.dataset.bid));
+  $$("[data-dd]").forEach(c=>c.onclick=()=>openDD(c.dataset.dd));
+  if(DDK)renderDD();
   $$(".act button").forEach(b=>b.onclick=e=>{e.stopPropagation();setStatus(+b.dataset.id,b.dataset.st)});
   if(!keep)window.scrollTo(0,0);
 }
 $$("#nav .pill").forEach(b=>b.onclick=()=>{VIEW=b.dataset.v;render()});
 $("#ov").onclick=closeDr;
+$("#ddov").onclick=closeDD;
+document.addEventListener("keydown",e=>{if(e.key=="Escape"){if($("#dr").classList.contains("open"))closeDr();else if(DDK)closeDD()}});
 $("#bWrite").onclick=async()=>{try{TOK=await token("AllSites.Write",true);CANWRITE=true;toast("Schreibrecht aktiv");render(true)}catch(e){toast("Freigabe nicht erteilt: "+(e.errorCode||e.message),true)}};
 $("#bRefresh").onclick=async()=>{const b=$("#bRefresh");b.disabled=true;
   const say=m=>{b.textContent="⏳ "+m;};
