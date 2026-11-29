@@ -12,7 +12,7 @@
 body{margin:0;background:var(--bg);color:var(--k);font:14px/1.4 "Neo Sans Std","Lato","Segoe UI",system-ui,sans-serif}
 button{font:inherit}
 header{background:var(--k);border-bottom:4px solid var(--y);padding:14px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.logo{height:46px;width:46px;border-radius:50%;background:var(--y);color:var(--k);display:grid;place-items:center;font:700 13px/1 "NeoSansWCT","Segoe UI",sans-serif}
+.logo{height:50px;width:50px;flex:none}
 .ttl{color:#fff;font:700 20px/1.1 "NeoSansWCT","Neo Sans Std","Segoe UI",sans-serif}
 .sub{color:#cfd2d4;font-size:11px;margin-top:2px}
 .sp{flex:1}
@@ -22,10 +22,11 @@ nav{display:flex;gap:8px;flex-wrap:wrap}
 .pill.y{background:var(--y);border-color:var(--y);font-weight:700}.pill.y:hover{background:var(--yd)}
 .pill[disabled]{opacity:.5;cursor:default}
 nav .pill{background:transparent;color:#fff;border-color:#555}
+nav .pill.app{border-color:var(--y);color:var(--y);text-decoration:none;margin-right:6px}nav .pill.app:hover{background:var(--y);color:var(--k)}
 nav .pill.on{background:var(--y);color:var(--k);border-color:var(--y);font-weight:700}
 .inno{height:16px;margin-left:10px;padding-left:16px;border-left:1px solid #444}
 .who{color:#cfd2d4;font-size:12px;cursor:pointer;border:1px solid #444;border-radius:999px;padding:6px 12px;background:none}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px 24px 50px;max-width:1720px;margin:0 auto}
+.wrap{padding:20px 24px 50px;max-width:1900px;margin:0 auto}
 .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
 .kpi{background:#fff;border-top:4px solid var(--y);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:10px 14px;cursor:pointer;border-left:0;border-right:0;border-bottom:0;text-align:left}
 .kpi b{display:block;font:700 26px/1.1 "NeoSansWCT","Segoe UI",sans-serif}
@@ -98,7 +99,9 @@ h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
 .plan svg{width:100%;height:auto;display:block}
 .plan .z{cursor:pointer}.plan .z:hover rect.zb{stroke:#1F5FB0;stroke-width:3}
 /* Seitenleiste */
-.side{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px)}
+.side{position:fixed;right:16px;top:16px;bottom:16px;width:360px;z-index:20;display:flex;flex-direction:column}
+.side .det{flex:1;box-shadow:0 12px 40px rgba(0,0,0,.25);border-top:4px solid var(--y)}
+.det .cls{float:right;border:0;background:none;font-size:20px;cursor:pointer;color:var(--g)}
 .card{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:14px}
 .card.y{background:var(--yl);border:2px solid var(--y)}
 .card .pill{display:block;width:100%;text-align:center;margin-top:8px;text-decoration:none}
@@ -146,15 +149,16 @@ dialog::backdrop{background:rgba(13,17,18,.55)}
 .hist div{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:4px 0;gap:8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 18px;border-radius:999px;border-bottom:3px solid var(--y);z-index:99;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-transform:uppercase;margin-top:24px}
-@media (max-width:1200px){.wrap{grid-template-columns:1fr}.side{position:static;max-height:none}.regale{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1200px){.side{width:min(360px,92vw)}.regale{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
 <header>
- <div class="logo">LAGER</div>
+ <svg class="logo" viewBox="0 0 200 200" aria-label="Lager"><rect x="6" y="6" width="188" height="188" rx="40" fill="#fff" stroke="#ffd550" stroke-width="8"/><circle cx="100" cy="100" r="76" fill="#000"/><g stroke="#000" stroke-width="3" stroke-linejoin="round"><rect x="56" y="98" width="40" height="34" fill="#ffd550"/><rect x="104" y="98" width="40" height="34" fill="#ffd550"/><rect x="80" y="60" width="40" height="34" fill="#ffd550"/></g><path d="M70 98v8M118 98v8M94 60v8" stroke="#000" stroke-width="5"/><rect x="50" y="136" width="100" height="8" rx="2" fill="#ffd550"/></svg>
  <div><div class="ttl" id="ttl">Lager-App IV · Lagerplan</div><div class="sub" id="sub">Live aus „LagerListe PowerApps“ · dieselben Daten wie die App in Teams</div></div>
  <div class="sp"></div>
  <nav id="nav">
+  <a class="pill app" href="https://apps.powerapps.com/play/e/default-8a82f600-5e7a-4c00-8761-4a13d8e858e3/a/bd931db3-2a5c-44e4-a834-4dd6bf2181bd?tenantId=8a82f600-5e7a-4c00-8761-4a13d8e858e3" target="_blank" rel="noopener" title="Lager-App in der Handy-Ansicht öffnen">📱 Lager-App öffnen</a>
   <button class="pill on" data-v="plan">Lagerplan</button>
   <button class="pill" data-v="top">Draufsicht</button>
   <button class="pill" data-v="list">Artikelliste</button>
@@ -173,7 +177,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
    <input class="search" id="q" placeholder="🔍 Artikel, Hersteller oder Lagerplatz suchen … (Treffer werden im Plan markiert)">
    <button class="pill on" data-f="all">Alle</button><button class="pill" data-f="low">Knapp</button><button class="pill" data-f="out">Leer</button>
   </div>
-  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · Trommel stehend = Kabel (m)</span><span class="tip">Tipp: Karton per Maus auf einen anderen Platz ziehen = umlagern</span></div>
+  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · Trommel stehend = Kabel (m)</span><span class="tip">Klick auf Fach/Platz zeigt die Artikel · Karton auf anderen Platz ziehen = umlagern</span></div>
 
   <section id="vPlan">
    <h3>Fachregale 1 – 8 <small>je Regal 2 Felder × 6 Böden · große Regalnummer vorn · Aufkleber x.1 – x.12 am Boden · Klick zeigt die Artikel rechts</small></h3>
@@ -199,17 +203,10 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
    <h3>Warenbewegung <small>letzte 300 Buchungen aus „Articel Movement“</small></h3>
    <div class="sec" style="overflow:auto"><table><thead><tr><th>Datum</th><th>Artikel</th><th class="num">Alt → Neu</th><th class="num">Menge</th><th>Projekt / Bestellung</th><th>Von</th></tr></thead><tbody id="mb"></tbody></table></div>
   </section>
-  <footer>Innovence Airport Systems GmbH · Lager-App IV · V 1.2</footer>
+  <footer>Innovence Airport Systems GmbH · Lager-App IV · <a href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Freigegebene%20Dokumente/Lager-App%20Handbuch/Lager-App_IV_v1.2_Info.pdf" target="_blank" rel="noopener" style="color:inherit">V 1.2 · Handbuch</a> · <a href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/LagerListe%20PowerApps1/AllItems.aspx" target="_blank" rel="noopener" style="color:inherit">Liste in SharePoint</a></footer>
  </main>
 
- <aside class="side">
-  <div class="card y"><b style="font-size:15px">Lager-App IV</b>
-   <a class="pill y" href="https://apps.powerapps.com/play/e/default-8a82f600-5e7a-4c00-8761-4a13d8e858e3/a/bd931db3-2a5c-44e4-a834-4dd6bf2181bd?tenantId=8a82f600-5e7a-4c00-8761-4a13d8e858e3" target="_blank" rel="noopener">Lager-App öffnen (Handy-Ansicht)</a>
-   <a class="pill" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Freigegebene%20Dokumente/Lager-App%20Handbuch/Lager-App_IV_v1.2_Info.pdf" target="_blank" rel="noopener">Handbuch V 1.2 (PDF)</a>
-   <a class="pill" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/LagerListe%20PowerApps1/AllItems.aspx" target="_blank" rel="noopener">Liste in SharePoint</a>
-  </div>
-  <div class="card det" id="det"><div class="s">Fach oder Palettenplatz anklicken, um die Artikel zu sehen.</div></div>
- </aside>
+ <aside class="side hidden" id="side"><div class="card det" id="det"></div></aside>
 </div>
 <dialog id="dlg"></dialog>
 
@@ -220,7 +217,40 @@ const _h=new URLSearchParams(location.hash.slice(1));
 for(const [k,s] of [["r","lager-read"],["w","lager-write"]]){if(_h.get(k)){try{localStorage.setItem(s,_h.get(k))}catch(e){}}}
 if(_h.get("r")||_h.get("w")){history.replaceState(null,"",location.pathname)}
 const _ls=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}};
-const CFG={get read(){return _ls("lager-read")},get write(){return _ls("lager-write")},sp:"https://innovencede.sharepoint.com"};
+// ===== Microsoft-Anmeldung (nur @innovence.de) =====
+// clientId = „Anwendungs-ID (Client)“ der Entra-App-Registrierung „Lager-App IV Web“. Leer = alter Modus über #r/#w-Links.
+const AUTH={clientId:"",tenant:"8a82f600-5e7a-4c00-8761-4a13d8e858e3",domain:"innovence.de",scope:"https://service.flow.microsoft.com//.default",
+ read:"https://default8a82f6005e7a4c0087614a13d8e858.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/26/workflows/5b71a2e870c24ee7b7f0f0a0f47960f4/triggers/manual/paths/invoke?api-version=1",
+ write:"https://default8a82f6005e7a4c0087614a13d8e858.e3.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/19/workflows/f558b7be078146f5886f051ceefaf0ac/triggers/manual/paths/invoke?api-version=1"};
+const SECURE=!!AUTH.clientId;
+const CFG={get read(){return SECURE?AUTH.read:_ls("lager-read")},get write(){return SECURE?AUTH.write:_ls("lager-write")},sp:"https://innovencede.sharepoint.com"};
+let MSAL=null,ACC=null;
+function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function okAcc(a){return a&&String(a.tenantId||"").toLowerCase()===AUTH.tenant&&String(a.username||"").toLowerCase().endsWith("@"+AUTH.domain)}
+async function authInit(){
+ await loadScript("https://alcdn.msauth.net/browser/2.35.0/js/msal-browser.min.js");
+ MSAL=new msal.PublicClientApplication({auth:{clientId:AUTH.clientId,authority:"https://login.microsoftonline.com/"+AUTH.tenant,redirectUri:location.origin+location.pathname},cache:{cacheLocation:"localStorage"}});
+ const r=await MSAL.handleRedirectPromise().catch(()=>null);
+ ACC=(r&&r.account)||MSAL.getAllAccounts().find(okAcc)||null;
+ return ACC;
+}
+async function token(){
+ const req={scopes:[AUTH.scope],account:ACC};
+ try{return (await MSAL.acquireTokenSilent(req)).accessToken}
+ catch(e){return (await MSAL.acquireTokenPopup(req)).accessToken}
+}
+async function api(url,body){
+ const h={"Content-Type":"application/json"};if(SECURE)h.Authorization="Bearer "+await token();
+ return fetch(url,{method:"POST",headers:h,body:JSON.stringify(body||{})});
+}
+function gate(msg){
+ document.querySelector(".wrap").innerHTML=`<div style="max-width:520px;margin:60px auto;text-align:center" class="card"><div style="font:700 22px/1.2 NeoSansWCT,Segoe UI,sans-serif;margin-bottom:8px">Anmeldung erforderlich</div>
+ <p style="color:var(--g)">Der Lagerplan ist nur für Mitarbeitende mit einem <b>@innovence.de</b>-Konto sichtbar.${msg?`<br><span style="color:var(--out)">${esc(msg)}</span>`:""}</p>
+ <button class="pill y" id="login" style="padding:12px 26px;font-size:15px">Mit Microsoft anmelden</button></div>`;
+ $("#login").onclick=async()=>{try{const r=await MSAL.loginPopup({scopes:[AUTH.scope],domainHint:AUTH.domain,prompt:"select_account"});
+  if(!okAcc(r.account)){await MSAL.logoutPopup({account:r.account}).catch(()=>0);gate("Dieses Konto ist nicht freigeschaltet – bitte mit dem @innovence.de-Konto anmelden.");return}
+  location.reload()}catch(e){gate("Anmeldung abgebrochen.")}};
+}
 const LOW=10;
 // Fach-Nummerierung (wie vor Ort): links unten x.1 nach oben bis x.6, rechts oben x.7 nach unten bis x.12
 const FACH_ORDER=[[6,5,4,3,2,1],[7,8,9,10,11,12]];
@@ -243,8 +273,8 @@ async function load(){
  $("#msg").innerHTML="";
  if(!CFG.read){$("#msg").innerHTML=`<div class="note">Keine Datenverbindung hinterlegt. Bitte die Seite über den Link auf der TeamSharing-Seite „Lager-App“ öffnen.</div>`;return}
  $("#kpis").innerHTML=`<div class="note" style="grid-column:1/-1">Lade Bestände …</div>`;
- try{const r=await fetch(CFG.read,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw new Error("HTTP "+r.status);
-  const j=await r.json();ITEMS=(j.items||[]).map(norm);MOVES=j.moves||[];
+ try{const r=await api(CFG.read,{});if(r.status===401||r.status===403)throw new Error(r.status===403?"kein Zugriff für dieses Konto":"Anmeldung abgelaufen");if(!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json();ITEMS=(j.items||[]).map(norm);MOVES=j.moves||[];if(j.me&&j.me.name)$("#whoN").textContent=j.me.name;
   $("#sub").textContent=`Live aus „LagerListe PowerApps“ · ${ITEMS.length} Artikel · Stand ${new Date(j.ts||Date.now()).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}`;
   if(!CFG.write)$("#msg").innerHTML=`<div class="note">Nur Ansicht – Buchen und Umlagern sind über diesen Link nicht freigeschaltet.</div>`;
  }catch(e){$("#msg").innerHTML=`<div class="err">Daten konnten nicht geladen werden (${esc(e.message)}).</div>`;ITEMS=[]}
@@ -356,9 +386,9 @@ function moves(){
   <td class="num ${d>0?"pos":"neg"}">${d>0?"+":""}${esc(m.transaktion_menge)}</td><td>${esc(m.Project_x002f_PurchaseNo)}</td><td>${esc(w)}</td></tr>`}).join("");
 }
 function det(){
- const el=$("#det");if(!selLoc){el.innerHTML=`<div class="s">Fach oder Palettenplatz anklicken, um die Artikel zu sehen.</div>`;return}
+ const el=$("#det");$("#side").classList.toggle("hidden",!selLoc);if(!selLoc){el.innerHTML="";return}
  const a=BYLOC[selLoc]||[],typ=/^[ABC]\d/.test(selLoc)?`Palettenregal · Ebene ${selLoc[0]}`:/^\d\./.test(selLoc)?`Fachregal ${selLoc.split(".")[0]}`:"Lagerort";
- el.innerHTML=`<h4>${/^\d\./.test(selLoc)?"Fach":/^[ABC]\d/.test(selLoc)?"Platz":""} ${esc(selLoc==="OHNE"?"ohne Lagerplatz":selLoc)}</h4><div class="s">${typ} · ${a.length} Artikel · ${a.filter(i=>st(i.q)==="low").length} knapp · ${a.filter(i=>st(i.q)==="out").length} leer</div>
+ el.innerHTML=`<button class="cls" title="Schließen" onclick="selLoc=null;render()">✕</button><h4>${/^\d\./.test(selLoc)?"Fach":/^[ABC]\d/.test(selLoc)?"Platz":""} ${esc(selLoc==="OHNE"?"ohne Lagerplatz":selLoc)}</h4><div class="s">${typ} · ${a.length} Artikel · ${a.filter(i=>st(i.q)==="low").length} knapp · ${a.filter(i=>st(i.q)==="out").length} leer</div>
  ${a.length?a.map(i=>`<div class="row" data-id="${i.id}"><div><b>${esc(i.t)}</b><div class="h">${esc(i.h)}${locs(i.lp).length>1?" · auch "+esc(locs(i.lp).filter(x=>x!==selLoc).join(", ")):""}</div></div><span class="chip ${st(i.q)}">${fmtN(i.q)} ${esc(i.u)}</span></div>`).join(""):`<div class="s">Dieser Platz ist frei. Kartons können hierher gezogen werden.</div>`}`;
 }
 
@@ -389,12 +419,12 @@ async function showPic(n){const i=CUR,a=i.att[n],box=$("#pic");if(!a)return;cons
  if(PICS[key]){box.innerHTML=`<img src="${PICS[key]}" alt="">`;return}
  const url=CFG.sp+encodeURI(a.url);const img=new Image();
  img.onload=()=>{PICS[key]=url;if(CUR===i)box.innerHTML="";box.appendChild(img)};
- img.onerror=async()=>{try{const r=await fetch(CFG.read,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"img",id:i.id,file:a.name})});const j=await r.json();
+ img.onerror=async()=>{try{const r=await api(CFG.read,{op:"img",id:i.id,file:a.name});const j=await r.json();
    PICS[key]=`data:${j.type||"image/jpeg"};base64,${j.b64}`;if(CUR===i)box.innerHTML=`<img src="${PICS[key]}" alt="">`}catch(e){if(CUR===i)box.textContent="Bild konnte nicht geladen werden."}};
  img.src=url;
 }
-function user(){let n=_ls("lager-user");if(!n){n=(prompt("Wer bucht? Bitte Vor- und Nachnamen eingeben (wird im Buchungsprotokoll vermerkt).")||"").trim();if(n){try{localStorage.setItem("lager-user",n)}catch(e){}}}$("#whoN").textContent=n||"Name?";return n}
-async function post(body){const r=await fetch(CFG.write,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}
+function user(){if(SECURE)return (ACC&&ACC.name)||"angemeldet";let n=_ls("lager-user");if(!n){n=(prompt("Wer bucht? Bitte Vor- und Nachnamen eingeben (wird im Buchungsprotokoll vermerkt).")||"").trim();if(n){try{localStorage.setItem("lager-user",n)}catch(e){}}}$("#whoN").textContent=n||"Name?";return n}
+async function post(body){const r=await api(CFG.write,body);let j={};try{j=await r.json()}catch(e){}
  if(!r.ok)throw new Error(j.error?(j.error+(j.verfuegbar!=null?` – verfügbar: ${fmtN(j.verfuegbar)}`:"")):"HTTP "+r.status);return j}
 async function book(){
  const i=CUR,q=Number($("#fq").value),p=$("#fp").value.trim(),m=$("#fm");
@@ -434,7 +464,7 @@ document.addEventListener("click",e=>{
 });
 $("#q").addEventListener("input",()=>render());
 $("#reload").onclick=load;
-$("#who").onclick=()=>{try{localStorage.removeItem("lager-user")}catch(e){}user()};
+$("#who").onclick=()=>{if(SECURE){const d=$("#dlg");d.innerHTML=`<div class="dh"><b>Angemeldet</b><button class="x" onclick="dlg.close()">✕</button></div><div style="padding:20px"><p style="margin-top:0">${esc(ACC.name||"")}<br><small style="color:var(--g)">${esc(ACC.username||"")}</small></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" onclick="dlg.close()">Schließen</button><button class="pill y" id="lo">Abmelden</button></div></div>`;d.showModal();$("#lo").onclick=()=>MSAL.logoutPopup({account:ACC}).finally(()=>location.reload());return}try{localStorage.removeItem("lager-user")}catch(e){}user()};
 // Drag & Drop
 document.addEventListener("dragstart",e=>{const it=e.target.closest&&e.target.closest(".it");if(!it)return;if(!CFG.write){e.preventDefault();toast("Umlagern ist über diesen Link nicht freigeschaltet");return}
  e.dataTransfer.setData("text/plain",it.dataset.id+"|"+it.dataset.loc);e.dataTransfer.effectAllowed="move";it.classList.add("dragging")});
@@ -446,7 +476,14 @@ document.addEventListener("drop",e=>{const t=e.target.closest&&e.target.closest(
  const i=ITEMS.find(x=>x.id==id);if(i)askMove(i,from==="OHNE"?"":from,to)});
 
 $("#whoN").textContent=_ls("lager-user")||"Name?";
-load();
+(async()=>{
+ if(!SECURE){load();return}
+ if(window.opener&&/[#&?](code|error)=/.test(location.hash+location.search)){document.body.innerHTML="";return} // Login-Popup
+ $("#who").title="Angemeldet – Klick zum Abmelden";
+ try{await authInit()}catch(e){gate("Anmeldedienst nicht erreichbar.");return}
+ if(!ACC){gate("");return}
+ $("#whoN").textContent=ACC.name||ACC.username;load();
+})();
 </script>
 </body>
 </html>
