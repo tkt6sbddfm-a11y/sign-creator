@@ -132,6 +132,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 #dd .ddb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;font-size:12px}#dd .ddb span{background:#f1f1ee;border-radius:999px;padding:3px 10px}#dd .ddb em{font-style:normal;color:var(--g);margin-right:4px}
 #dd td.hl,#dd th.hl{background:#FFF6C2}
 .lv table.vt td.t{white-space:normal;color:var(--k);font-weight:600;width:auto}.lv table.vt tr.r:hover td{background:#FFF6C2}
+.aeb{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}.aeb.ok{background:#DFF3E8;color:#146c43}.aeb.mid{background:#FFF1B8;color:#7a5b00}.aeb.no{background:#FBE3E1;color:#B42318}
 </style>
 </head>
 <body>
@@ -231,7 +232,7 @@ async function allItems(list,select){
 // ===== Daten =====
 let A=[],B=[],SYNC=null,YEAR="",VIEW="ueb";
 const selA="Id,Title,Angebotsdatum,Jahr,Kunde,KDNR,Projekt,Baustelle,Angebotswert,Chance,Auftragsart,Ersteller,ErstellerEmail,ErstellerPersonId,StatusBM,Status,Auftragsnummer,Auftragsdatum,Auftragswert,Termin,Wettbewerber,Planer,Verloren_x0020_am,LetzteErinnerung,StatusGeaendertAm,Kommentar,Manuell,Importiert,Modified";
-const selB="Id,Title,Kunde,KDNR,Projekt,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert";
+const selB="Id,Title,Kunde,KDNR,Projekt,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert,AE_Zeile,AE_Wert,AE_Abrechnung,AE_Abgleich,AE_Hinweis";
 async function load(){
   $("#err").innerHTML="";
   try{
@@ -346,10 +347,11 @@ function table(rows,mode){
    <td><span class="age ${x.Status=="Angebot"&&x._age>=REMIND_DAYS?"old":""}">${x._age==null?"–":x._age+" T"}</span></td><td>${chip(x.Status)}</td>
    <td><div class="act">${x.Status!="Beauftragt"?`<button class="b" title="Beauftragt" data-st="Beauftragt" data-id="${x.Id}">✓</button>`:""}${x.Status!="Verloren"?`<button class="n" title="Verloren" data-st="Verloren" data-id="${x.Id}">✗</button>`:""}${x.Status!="Angebot"?`<button title="Zurück auf Angebot" data-st="Angebot" data-id="${x.Id}">↺</button>`:""}</div></td></tr>`).join("")}</tbody></table>`;
 }
+const aeB=x=>!x.AE_Abgleich?"":`<span class="aeb ${x.AE_Abgleich=="sicher"?"ok":x.AE_Abgleich=="wahrscheinlich"?"mid":"no"}" title="AE-Abgleich: ${esc(x.AE_Abgleich)}${x.AE_Zeile?" · Excel-Zeile "+esc(x.AE_Zeile):""}">${x.AE_Abgleich=="fehlt in AE-Excel"?"nicht in AE":"AE "+(x.AE_Abgleich=="sicher"?"✓":"?")}</span>`;
 function tableB(rows){
   if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
   return`<table><thead><tr><th>Auftrag</th><th>Datum</th><th>Kunde / Projekt</th><th>Art</th><th class="num">Bestellwert</th><th class="num">Abgerechnet</th><th class="num">Offen</th><th>Rechn.</th><th>Ersteller</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr class="r" data-bid="${x.Id}">
-   <td class="t">${esc(x.Title)}</td><td>${fmt(x.Auftragsdatum)}</td><td class="d"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td><td>${esc(x.Auftragsart||"")}</td>
+   <td class="t">${esc(x.Title)}${aeB(x)}</td><td>${fmt(x.Auftragsdatum)}</td><td class="d"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td><td>${esc(x.Auftragsart||"")}</td>
    <td class="num">${eur(x.Auftragswert)}</td><td class="num">${eur(x.Abgerechnet)}</td><td class="num"><b>${eur(x.Backlog)}</b></td><td>${x.AnzahlRechnungen||0}${x.LetzteRechnung?`<br><span class="age">${fmt(x.LetzteRechnung)}</span>`:""}</td><td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td><td>${chipA(x.Status)}</td></tr>`).join("")}</tbody></table>`;
 }
 function filterBar(id){
@@ -420,9 +422,9 @@ function renderDD(){
   if(DDM[m][2]!=null)$$("#dd table tr").forEach(tr=>{const c=tr.children[DDM[m][2]];if(c)c.classList.add("hl")});
   $$("#dd tr.r[data-bid]").forEach(tr=>tr.onclick=()=>openB(+tr.dataset.bid));
   const qi=$("#ddQ");qi.oninput=()=>{DDQ=qi.value;const p=qi.selectionStart;renderDD();const n=$("#ddQ");n.focus();n.setSelectionRange(p,p)};
-  $("#ddCsv").onclick=()=>{const h=["Auftrag","Auftragsdatum","Kunde","Projekt","Auftragsart","Bestellwert","Abgerechnet","Offen","Rechnungen","Ersteller","Status"];
+  $("#ddCsv").onclick=()=>{const h=["Auftrag","Auftragsdatum","Kunde","Projekt","Auftragsart","Bestellwert","Abgerechnet","Offen","Rechnungen","Ersteller","Status","AE-Abgleich","AE-Zeile","AE-Wert","AE-Abrechnung"];
     const n=v=>v==null?"":String(v).replace(".",",");const c=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
-    const t=[h.join(";")].concat(rows.map(x=>[c(x.Title),fmt(x.Auftragsdatum),c(x.Kunde),c(x.Projekt),c(x.Auftragsart),n(x.Auftragswert),n(x.Abgerechnet),n(x.Backlog),x.AnzahlRechnungen||0,c(who(x.Ersteller)),c(x.Status)].join(";"))).join("\r\n");
+    const t=[h.join(";")].concat(rows.map(x=>[c(x.Title),fmt(x.Auftragsdatum),c(x.Kunde),c(x.Projekt),c(x.Auftragsart),n(x.Auftragswert),n(x.Abgerechnet),n(x.Backlog),x.AnzahlRechnungen||0,c(who(x.Ersteller)),c(x.Status),c(x.AE_Abgleich),c(x.AE_Zeile),n(x.AE_Wert),n(x.AE_Abrechnung)].join(";"))).join("\r\n");
     const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+t],{type:"text/csv"}));a.download=`Auftraege_${y}_${set}.csv`;a.click()};
 }
 // ===== Mail-Ansicht: offene Angebote eines Erstellers (Link aus der Erinnerungsmail) =====
@@ -505,7 +507,7 @@ function openB(id){
   const x=B.find(b=>b.Id==id);if(!x)return;const ang=A.find(a=>a.Title==x.Angebotsnummer);
   $("#dr").innerHTML=`<div class="dh"><h2>${esc(x.Title)}</h2>${chipA(x.Status)}<button class="x" onclick="closeDr()">✕</button></div>
   <div class="meta">${esc(x.Kunde||"–")} · ${esc(x.Projekt||"")}</div>
-  <div class="kv"><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span></div>
+  <div class="kv"><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span>${x.AE_Abgleich?`<b>AE-Excel</b><span>${aeB(x)} ${x.AE_Zeile?"Zeile "+esc(x.AE_Zeile)+" · AE "+eur(x.AE_Wert,2)+(x.AE_Abrechnung!=null?" · Abrechnung "+eur(x.AE_Abrechnung,2):""):""}${x.AE_Hinweis?`<br><span class="meta" style="white-space:pre-line">${esc(x.AE_Hinweis)}</span>`:""}</span>`:""}</div>
   <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="3">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
   <div class="lv">${x.Angebotsnummer?versionsHtml(x.Angebotsnummer,ang?ang.Id:null,x.Id):""}</div>
