@@ -134,6 +134,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 .lv table.vt td.t{white-space:normal;color:var(--k);font-weight:600;width:auto}.lv table.vt tr.r:hover td{background:#FFF6C2}
 .aeb{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}.aeb.ok{background:#DFF3E8;color:#146c43}.aeb.mid{background:#FFF1B8;color:#7a5b00}.aeb.no{background:#FBE3E1;color:#B42318}
 .vopen{display:inline-block;font-size:10px;font-weight:700;background:var(--k);color:var(--y);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}.vin{display:block;font-size:11px;font-weight:600;color:#146c43}.hk{margin:8px 0 12px}.hkh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g);margin-bottom:4px}.hkw{background:#FFF1B8;border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 12px}
+.p2{font-size:11px;color:var(--g)}
 </style>
 </head>
 <body>
@@ -232,8 +233,8 @@ async function allItems(list,select){
 
 // ===== Daten =====
 let A=[],B=[],SYNC=null,YEAR="",VIEW="ueb";
-const selA="Id,Title,Angebotsdatum,Jahr,Kunde,KDNR,Projekt,Baustelle,Angebotswert,Chance,Auftragsart,Ersteller,ErstellerEmail,ErstellerPersonId,StatusBM,Status,Auftragsnummer,Auftragsdatum,Auftragswert,Termin,Wettbewerber,Planer,Verloren_x0020_am,LetzteErinnerung,StatusGeaendertAm,Kommentar,Manuell,Importiert,Modified";
-const selB="Id,Title,Kunde,KDNR,Projekt,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert,AE_Zeile,AE_Wert,AE_Abrechnung,AE_Abgleich,AE_Hinweis";
+const selA="Id,Title,Angebotsdatum,Jahr,Kunde,KDNR,Projekt,Baustelle,Angebotswert,Chance,Auftragsart,Ersteller,ErstellerEmail,ErstellerPersonId,StatusBM,Status,Auftragsnummer,Auftragsdatum,Auftragswert,Termin,Wettbewerber,Planer,Projekt2,Projekt3,Verloren_x0020_am,LetzteErinnerung,StatusGeaendertAm,Kommentar,Manuell,Importiert,Modified";
+const selB="Id,Title,Kunde,KDNR,Projekt,Projekt2,Projekt3,Baustelle,Auftragsart,Auftragsdatum,Jahr,Auftragswert,Abgerechnet,Backlog,StatusBM,Status,Angebotsnummer,Ersteller,Bearbeiter,LetzteRechnung,AnzahlRechnungen,Kommentar,Importiert,AE_Zeile,AE_Wert,AE_Abrechnung,AE_Abgleich,AE_Hinweis";
 async function load(){
   $("#err").innerHTML="";
   try{
@@ -344,7 +345,7 @@ function table(rows,mode){
   if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
   const short=mode=="short";
   return`<table><thead><tr><th>Angebot</th><th>Datum</th><th>Kunde / Projekt</th>${short?"":"<th>Art</th>"}<th class="num">Wert</th><th>Ersteller</th><th>Alter</th><th>Status</th><th></th></tr></thead><tbody>${rows.map(x=>`<tr class="r ${x.Status=="Verloren"?"lost":""}" data-id="${x.Id}">
-   <td class="t">${esc(x.Title)}</td><td>${fmt(x.Angebotsdatum)}</td><td class="d" title="${esc(x.Kunde)} – ${esc(x.Projekt)}"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td>${short?"":`<td>${esc(x.Auftragsart||"")}</td>`}
+   <td class="t">${esc(x.Title)}</td><td>${fmt(x.Angebotsdatum)}</td><td class="d" title="${esc(x.Kunde)} – ${esc(x.Projekt)}"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}${x.Projekt2?`<br><span class="p2">${esc(x.Projekt2)}</span>`:""}</td>${short?"":`<td>${esc(x.Auftragsart||"")}</td>`}
    <td class="num">${eur(x.Angebotswert)}</td><td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td>
    <td><span class="age ${x.Status=="Angebot"&&x._age>=REMIND_DAYS?"old":""}">${x._age==null?"–":x._age+" T"}</span></td><td>${chip(x.Status)}</td>
    <td><div class="act">${x.Status!="Beauftragt"?`<button class="b" title="Beauftragt" data-st="Beauftragt" data-id="${x.Id}">✓</button>`:""}${x.Status!="Verloren"?`<button class="n" title="Verloren" data-st="Verloren" data-id="${x.Id}">✗</button>`:""}${x.Status!="Angebot"?`<button title="Zurück auf Angebot" data-st="Angebot" data-id="${x.Id}">↺</button>`:""}</div></td></tr>`).join("")}</tbody></table>`;
@@ -353,7 +354,7 @@ const aeB=x=>!x.AE_Abgleich?"":`<span class="aeb ${x.AE_Abgleich=="sicher"?"ok":
 function tableB(rows){
   if(!rows.length)return`<div class="meta">Keine Einträge.</div>`;
   return`<table><thead><tr><th>Auftrag</th><th>Datum</th><th>Kunde / Projekt</th><th>Art</th><th class="num">Bestellwert</th><th class="num">Abgerechnet</th><th class="num">Offen</th><th>Rechn.</th><th>Ersteller</th><th>Status</th></tr></thead><tbody>${rows.map(x=>`<tr class="r" data-bid="${x.Id}">
-   <td class="t">${esc(x.Title)}${aeB(x)}</td><td>${fmt(x.Auftragsdatum)}</td><td class="d"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}</td><td>${esc(x.Auftragsart||"")}</td>
+   <td class="t">${esc(x.Title)}${aeB(x)}</td><td>${fmt(x.Auftragsdatum)}</td><td class="d"><b style="color:var(--k)">${esc(x.Kunde||"–")}</b><br>${esc(x.Projekt||"")}${x.Projekt2?`<br><span class="p2">${esc(x.Projekt2)}</span>`:""}</td><td>${esc(x.Auftragsart||"")}</td>
    <td class="num">${eur(x.Auftragswert)}</td><td class="num">${eur(x.Abgerechnet)}</td><td class="num"><b>${eur(x.Backlog)}</b></td><td>${x.AnzahlRechnungen||0}${x.LetzteRechnung?`<br><span class="age">${fmt(x.LetzteRechnung)}</span>`:""}</td><td title="${esc(who(x.Ersteller))}">${esc(ini(x.Ersteller))}</td><td>${chipA(x.Status)}</td></tr>`).join("")}</tbody></table>`;
 }
 function filterBar(id){
@@ -366,7 +367,7 @@ function filterBar(id){
 }
 const F={};
 function applyF(rows,id){const q=(F[id+"Q"]||"").toLowerCase(),e=F[id+"E"]||"",t=F[id+"T"]||"",m=+F[id+"M"]||0;
-  return rows.filter(x=>(!q||[x.Title,x.Kunde,x.Projekt,x.Baustelle,x.Auftragsnummer,x.Wettbewerber,x.Kommentar].join(" ").toLowerCase().includes(q))&&(!e||x.Ersteller==e)&&(!t||x.Auftragsart==t)&&(!m||(+x.Angebotswert||+x.Auftragswert||0)>=m))}
+  return rows.filter(x=>(!q||[x.Title,x.Kunde,x.Projekt,x.Projekt2,x.Projekt3,x.Baustelle,x.Auftragsnummer,x.Wettbewerber,x.Kommentar].join(" ").toLowerCase().includes(q))&&(!e||x.Ersteller==e)&&(!t||x.Auftragsart==t)&&(!m||(+x.Angebotswert||+x.Auftragswert||0)>=m))}
 function sec(title,rows,cls,fn,open=true){const v=rows.length?sum(rows,x=>x.Angebotswert??x.Auftragswert):0;return`<details class="sec ${cls}" ${open?"open":""}><summary style="list-style:none;cursor:pointer"><h3>${title} <small>(${rows.length})</small><span class="sum">${kEur(v)}</span></h3></summary>${fn(rows)}</details>`}
 
 // ===== Angebote =====
@@ -410,7 +411,7 @@ function closeDD(){$("#dd").style.display="none";$("#ddov").style.display="none"
 function grpBy(rows,kf,vf){const g={};rows.forEach(x=>{const k=kf(x)||"(ohne)";g[k]=g[k]||{n:0,v:0};g[k].n++;g[k].v+=+vf(x)||0});return Object.entries(g).sort((a,b)=>b[1].v-a[1].v)}
 function renderDD(){
   const [y,set,m]=DDK.split("|"),f=DDM[m][1],q=DDQ.toLowerCase();
-  const all=ddRows(y,set),rows=all.filter(x=>!q||[x.Title,x.Kunde,x.Projekt,x.Baustelle,x.Angebotsnummer,who(x.Ersteller)].join(" ").toLowerCase().includes(q));
+  const all=ddRows(y,set),rows=all.filter(x=>!q||[x.Title,x.Kunde,x.Projekt,x.Projekt2,x.Projekt3,x.Baustelle,x.Angebotsnummer,who(x.Ersteller)].join(" ").toLowerCase().includes(q));
   rows.sort((a,b)=>f?(b[f]||0)-(a[f]||0):(b.Auftragsdatum||"").localeCompare(a.Auftragsdatum||""));
   const vf=x=>f?x[f]:x.Auftragswert,k=(l,v,on)=>`<div class="${on?"hl":""}"><small>${l}</small><b>${v}</b></div>`;
   const chips=(lbl,g)=>`<div class="ddb"><em>${lbl}:</em>${g.map(([n,o])=>`<span>${esc(n)} · ${o.n} · ${kEur(o.v)}</span>`).join("")}</div>`;
@@ -493,7 +494,7 @@ function openA(id){
   CUR=A.find(x=>x.Id==id);if(!CUR)return;const x=CUR;
   $("#dr").innerHTML=`<div class="dh"><h2>${esc(x.Title)}</h2>${chip(x.Status)}<button class="x" onclick="closeDr()">✕</button></div>
   <div class="meta">${esc(x.Kunde||"–")} · ${esc(x.Projekt||"")}</div>
-  <div class="kv"><b>Angebotsdatum</b><span>${fmt(x.Angebotsdatum)} <span class="age">(${x._age} Tage)</span></span><b>Angebotswert</b><span>${eur(x.Angebotswert,2)}</span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Ersteller</b><span>${esc(who(x.Ersteller))} <span class="meta">(${esc(x.Ersteller||"")})</span></span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Termin</b><span>${fmt(x.Termin)}</span><b>Planer</b><span>${esc(x.Planer||"–")}</span><b>Wettbewerber</b><span>${esc(x.Wettbewerber||"–")}</span><b>Auftrag</b><span>${x.Auftragsnummer?esc(x.Auftragsnummer)+" · "+fmt(x.Auftragsdatum)+" · "+eur(x.Auftragswert,2):"–"}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span><b>Letzte Erinnerung</b><span>${fmt(x.LetzteErinnerung)}</span><b>Status geändert</b><span>${x.StatusGeaendertAm?fmtDT(x.StatusGeaendertAm)+(x.Manuell?" (manuell)":""):"–"}</span></div>
+  <div class="kv"><b>Projektbezeichnung 2</b><span>${esc(x.Projekt2||"–")}</span><b>Projektbezeichnung 3</b><span>${esc(x.Projekt3||"–")}</span><b>Angebotsdatum</b><span>${fmt(x.Angebotsdatum)} <span class="age">(${x._age} Tage)</span></span><b>Angebotswert</b><span>${eur(x.Angebotswert,2)}</span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Ersteller</b><span>${esc(who(x.Ersteller))} <span class="meta">(${esc(x.Ersteller||"")})</span></span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Termin</b><span>${fmt(x.Termin)}</span><b>Planer</b><span>${esc(x.Planer||"–")}</span><b>Wettbewerber</b><span>${esc(x.Wettbewerber||"–")}</span><b>Auftrag</b><span>${x.Auftragsnummer?esc(x.Auftragsnummer)+" · "+fmt(x.Auftragsdatum)+" · "+eur(x.Auftragswert,2):"–"}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span><b>Letzte Erinnerung</b><span>${fmt(x.LetzteErinnerung)}</span><b>Status geändert</b><span>${x.StatusGeaendertAm?fmtDT(x.StatusGeaendertAm)+(x.Manuell?" (manuell)":""):"–"}</span></div>
   <h3 style="margin-top:6px">Status setzen</h3>
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div>
   <label class="f" style="margin-top:6px"><span>Kommentar</span><textarea id="dCmt" rows="3" placeholder="z. B. Grund für Verlust, Ansprechpartner, nächste Schritte">${esc(x.Kommentar||"")}</textarea></label>
@@ -510,7 +511,7 @@ function openB(id){
   const x=B.find(b=>b.Id==id);if(!x)return;const ang=A.find(a=>a.Title==x.Angebotsnummer);
   $("#dr").innerHTML=`<div class="dh"><h2>${esc(x.Title)}</h2>${chipA(x.Status)}<button class="x" onclick="closeDr()">✕</button></div>
   <div class="meta">${esc(x.Kunde||"–")} · ${esc(x.Projekt||"")}</div>
-  <div class="kv"><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span>${x.AE_Abgleich?`<b>AE-Excel</b><span>${aeB(x)} ${x.AE_Zeile?"Zeile "+esc(x.AE_Zeile)+" · AE "+eur(x.AE_Wert,2)+(x.AE_Abrechnung!=null?" · Abrechnung "+eur(x.AE_Abrechnung,2):""):""}${x.AE_Hinweis?`<br><span class="meta" style="white-space:pre-line">${esc(x.AE_Hinweis)}</span>`:""}</span>`:""}</div>
+  <div class="kv"><b>Projektbezeichnung 2</b><span>${esc(x.Projekt2||"–")}</span><b>Projektbezeichnung 3</b><span style="white-space:pre-line">${esc(x.Projekt3||"–")}</span><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span>${x.AE_Abgleich?`<b>AE-Excel</b><span>${aeB(x)} ${x.AE_Zeile?"Zeile "+esc(x.AE_Zeile)+" · AE "+eur(x.AE_Wert,2)+(x.AE_Abrechnung!=null?" · Abrechnung "+eur(x.AE_Abrechnung,2):""):""}${x.AE_Hinweis?`<br><span class="meta" style="white-space:pre-line">${esc(x.AE_Hinweis)}</span>`:""}</span>`:""}</div>
   <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="3">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
   <div class="lv">${x.Angebotsnummer?versionsHtml(x.Angebotsnummer,ang?ang.Id:null,x.Id):""}</div>
@@ -614,10 +615,13 @@ const num=v=>{const n=parseFloat(v);return isNaN(n)?null:Math.round(n*100)/100};
 const dOnly=v=>v&&v.length>=10?v.slice(0,10)+"T12:00:00Z":null;
 function buildRows(anb,lv,na,re,lkd){
   const kd={};lkd.forEach(r=>kd[r.NUMMER]=r.NAME);
+  const cl=v=>(v||"").replace(/\s+/g," ").trim();
+  const lvP2={};lv.forEach(r=>lvP2[r.ANR]=cl(r.PROJEKT2));
+  const naAng={},naNT={};na.forEach(r=>{(r.ANGEBOTSNR||"").split(/[,;]/).map(t=>t.trim()).filter(Boolean).forEach(t=>{(naAng[t]=naAng[t]||[]).push(r)});const p3=cl(r.PROJEKT3);if(r.NANR!="0"||(p3&&p3!="Hauptauftrag"))(naNT[r.ANR]=naNT[r.ANR]||[]).push((r.NANR=="0"?"HA":"NT"+r.NANR)+": "+(p3||"–"))});
   const aeSum={},aeHaupt={};na.forEach(r=>{aeSum[r.ANR]=(aeSum[r.ANR]||0)+(num(r.AEWERT)||0);if(r.NANR=="0")aeHaupt[r.ANR]=r});
   const reSum={},reCnt={},reLast={};re.filter(r=>r.STATUS=="A").forEach(r=>{reSum[r.ANR]=(reSum[r.ANR]||0)+(num(r.RENETTO)||0);reCnt[r.ANR]=(reCnt[r.ANR]||0)+1;if(!reLast[r.ANR]||r.REDATUM>reLast[r.ANR])reLast[r.ANR]=r.REDATUM});
-  const A=anb.map(r=>{const anr=(r.ANR||"").trim(),em=mailOf(r.BEARBEITUNG);return{Title:r.NUMMER,Angebotsdatum:dOnly(r.ANDATUM),Jahr:r.ANDATUM?+r.ANDATUM.slice(0,4):null,Kunde:r.KUNDE||kd[r.KDNR]||"",KDNR:r.KDNR,Projekt:r.PROJEKT1,Baustelle:r.BAUSTELLE,Angebotswert:num(r.BETRAG),Chance:r.CHANCE?parseInt(r.CHANCE):null,Auftragsart:ART[r.AUFTRAGSART]||null,Ersteller:r.BEARBEITUNG,ErstellerEmail:em,ErstellerPersonId:PID[em]||null,StatusBM:r.STATUS,_status:STAT_ANB[r.STATUS]||"In Bearbeitung",Auftragsnummer:anr||null,Auftragsdatum:dOnly(r.AEDATUM),Auftragswert:anr&&aeSum[anr]!=null?Math.round(aeSum[anr]*100)/100:null,Termin:dOnly(r.TERMIN),Wettbewerber:r.WETTBEWERBER,Planer:r.PLANER}});
-  const B=lv.map(r=>{const anr=r.ANR,h=aeHaupt[anr],aw=aeSum[anr]!=null?Math.round(aeSum[anr]*100)/100:null,ab=reSum[anr]!=null?Math.round(reSum[anr]*100)/100:null,dt=(h&&h.AEDATUM)||r.DATUM1||"";return{Title:anr,Kunde:kd[r.KDNR]||r.ANSCHRIFT1||"",KDNR:r.KDNR,Projekt:r.PROJEKT1,Baustelle:r.BAUSTELLE1,Auftragsart:ART[r.AUFTRAGSART]||null,Auftragsdatum:dOnly(dt),Jahr:dt?+dt.slice(0,4):null,Auftragswert:aw,Abgerechnet:ab,Backlog:r.STATUS=="B"?Math.round(Math.max(0,(aw||0)-(ab||0))*100)/100:0,StatusBM:r.STATUS,Status:STAT_LV[r.STATUS]||"Laufend",Angebotsnummer:h?h.ANGEBOTSNR:"",Ersteller:r.BEARBEITUNG,Bearbeiter:r.BENUTZER1,LetzteRechnung:dOnly(reLast[anr]||""),AnzahlRechnungen:reCnt[anr]||0}});
+  const A=anb.map(r=>{const anr=(r.ANR||"").trim(),em=mailOf(r.BEARBEITUNG);return{Title:r.NUMMER,Angebotsdatum:dOnly(r.ANDATUM),Jahr:r.ANDATUM?+r.ANDATUM.slice(0,4):null,Kunde:r.KUNDE||kd[r.KDNR]||"",KDNR:r.KDNR,Projekt:r.PROJEKT1,Baustelle:r.BAUSTELLE,Angebotswert:num(r.BETRAG),Chance:r.CHANCE?parseInt(r.CHANCE):null,Auftragsart:ART[r.AUFTRAGSART]||null,Ersteller:r.BEARBEITUNG,ErstellerEmail:em,ErstellerPersonId:PID[em]||null,StatusBM:r.STATUS,_status:STAT_ANB[r.STATUS]||"In Bearbeitung",Auftragsnummer:anr||null,Auftragsdatum:dOnly(r.AEDATUM),Auftragswert:anr&&aeSum[anr]!=null?Math.round(aeSum[anr]*100)/100:null,Termin:dOnly(r.TERMIN),Wettbewerber:r.WETTBEWERBER,Planer:r.PLANER,Projekt2:(lvP2[anr]||(naAng[r.NUMMER]||[]).map(z=>lvP2[z.ANR]).find(Boolean)||null),Projekt3:((naAng[r.NUMMER]||[]).map(z=>cl(z.PROJEKT3)).filter(Boolean).join(" · ")||null)}});
+  const B=lv.map(r=>{const anr=r.ANR,h=aeHaupt[anr],aw=aeSum[anr]!=null?Math.round(aeSum[anr]*100)/100:null,ab=reSum[anr]!=null?Math.round(reSum[anr]*100)/100:null,dt=(h&&h.AEDATUM)||r.DATUM1||"";return{Title:anr,Kunde:kd[r.KDNR]||r.ANSCHRIFT1||"",KDNR:r.KDNR,Projekt:r.PROJEKT1,Baustelle:r.BAUSTELLE1,Auftragsart:ART[r.AUFTRAGSART]||null,Auftragsdatum:dOnly(dt),Jahr:dt?+dt.slice(0,4):null,Auftragswert:aw,Abgerechnet:ab,Backlog:r.STATUS=="B"?Math.round(Math.max(0,(aw||0)-(ab||0))*100)/100:0,StatusBM:r.STATUS,Status:STAT_LV[r.STATUS]||"Laufend",Angebotsnummer:h?h.ANGEBOTSNR:"",Ersteller:r.BEARBEITUNG,Bearbeiter:r.BENUTZER1,Projekt2:cl(r.PROJEKT2)||null,Projekt3:(naNT[anr]||[]).join("\n")||null,LetzteRechnung:dOnly(reLast[anr]||""),AnzahlRechnungen:reCnt[anr]||0}});
   return{A,B};
 }
 const same=(a,b)=>{const n=v=>v==null||v===""?null:(typeof v==="string"&&/^\d{4}-\d{2}-\d{2}T/.test(v)?v.slice(0,10):(typeof v==="number"?Math.round(v*100)/100:v));return n(a)===n(b)};
