@@ -67,9 +67,11 @@ h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
 .it:active{cursor:grabbing}
 .box{background:linear-gradient(#D9B98A,#C9A574);border:1px solid #A9864F;border-radius:2px}
 .box::after{content:"";position:absolute;left:42%;width:16%;top:0;bottom:0;background:rgba(255,255,255,.35)}
-.drum{border-radius:50%;background:radial-gradient(circle,#7a5a32 0 18%,#2b2b2b 19% 62%,#9b7444 63% 100%);border:1px solid #6b4f2a}
-.drum.red{background:radial-gradient(circle,#7a5a32 0 18%,#C0392B 19% 62%,#9b7444 63% 100%)}
-.drum.ylw{background:radial-gradient(circle,#7a5a32 0 18%,#d4a017 19% 62%,#9b7444 63% 100%)}
+.drum{--c1:#151515;--c2:#454545;background:linear-gradient(90deg,var(--c1),var(--c2) 45%,var(--c1)) center/74% 72% no-repeat}
+.drum::before,.drum::after{content:"";position:absolute;left:0;right:0;height:20%;min-height:3px;background:#D8B98A;border:1px solid #8A6436;border-radius:50%}
+.drum::before{top:0}.drum::after{bottom:0}
+.drum.red{--c1:#9E2A1E;--c2:#E0493A}.drum.ylw{--c1:#1E6B2A;--c2:#D4B017}
+.slot .load .drum{width:calc(50% - 2px)}
 .it .dot{position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;border:1px solid #fff}
 .dot.ok{background:var(--ok)}.dot.low{background:var(--low)}.dot.out{background:var(--out)}
 .more{font-size:9px;color:var(--g);align-self:center;margin-left:2px}
@@ -171,7 +173,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
    <input class="search" id="q" placeholder="🔍 Artikel, Hersteller oder Lagerplatz suchen … (Treffer werden im Plan markiert)">
    <button class="pill on" data-f="all">Alle</button><button class="pill" data-f="low">Knapp</button><button class="pill" data-f="out">Leer</button>
   </div>
-  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · ◉ Trommel = Kabel (m)</span><span class="tip">Tipp: Karton per Maus auf einen anderen Platz ziehen = umlagern</span></div>
+  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · Trommel stehend = Kabel (m)</span><span class="tip">Tipp: Karton per Maus auf einen anderen Platz ziehen = umlagern</span></div>
 
   <section id="vPlan">
    <h3>Fachregale 1 – 8 <small>je Regal 2 Felder × 6 Böden · große Regalnummer vorn · Aufkleber x.1 – x.12 am Boden · Klick zeigt die Artikel rechts</small></h3>
@@ -256,13 +258,23 @@ function vis(k){return (BYLOC[k]||[]).filter(matches)}
 const searching=()=>!!$("#q").value.trim()||filt!=="all";
 
 // ===== Gegenstand (Karton / Trommel) =====
-function itemEl(i,size,loc){
- const s=st(i.q),q=Number(i.q)||0,cab=isCable(i);
- if(cab){const d=Math.round(size*(0.75+Math.min(1,Math.log10(q+1)/3.3)*0.6));const col=/rot|red|\bre\b/i.test(i.t)?" red":/gn\/ge|gelb/i.test(i.t)?" ylw":"";
-  return `<span class="it drum${col}" draggable="true" data-id="${i.id}" data-loc="${loc}" title="${esc(i.t)} · ${fmtN(i.q)} ${esc(i.u)}" style="width:${d}px;height:${d}px"><span class="dot ${s}"></span></span>`}
+function itemEl(i,size,loc,dh){
+ const s=st(i.q),q=Number(i.q)||0,cab=isCable(i),tt=`title="${esc(i.t)} · ${fmtN(i.q)} ${esc(i.u)}"`;
+ if(cab){const col=/rot|red/i.test(i.t)?" red":/gn\/ge|gelb|grün/i.test(i.t)?" ylw":"";
+  const st2=dh?`height:${dh}px`:`width:${Math.round(size*0.85)}px;height:${Math.round(size*1.05)}px`;
+  return `<span class="it drum${col}" draggable="true" data-id="${i.id}" data-loc="${loc}" ${tt} style="${st2}"><span class="dot ${s}"></span></span>`}
  const h=Math.round(size*(0.45+Math.min(1,Math.log10(q+1)/3)*0.75)),w=Math.round(size*(0.75+Math.min(1,Math.log10(q+1)/3)*0.35));
- return `<span class="it box" draggable="true" data-id="${i.id}" data-loc="${loc}" title="${esc(i.t)} · ${fmtN(i.q)} ${esc(i.u)}" style="width:${w}px;height:${h}px"><span class="dot ${s}"></span></span>`}
-function itemsHtml(list,size,max,loc){const a=list.slice(0,max).map(i=>itemEl(i,size,loc)).join("");return a+(list.length>max?`<span class="more">+${list.length-max}</span>`:"")}
+ return `<span class="it box" draggable="true" data-id="${i.id}" data-loc="${loc}" ${tt} style="width:${w}px;height:${h}px"><span class="dot ${s}"></span></span>`}
+function itemsHtml(list,size,max,loc){
+ if(/^[ABC]\d/.test(loc)){
+  // Palette 80×120: Trommeln stehend, 2 nebeneinander, gestapelt bis knapp unter die Traverse darüber
+  const dr=list.filter(isCable),bx=list.filter(i=>!isCable(i));
+  const rowsBx=bx.length?1:0,maxRows=4-rowsBx;const shownDr=dr.slice(0,maxRows*2);
+  const rows=Math.max(1,Math.ceil(shownDr.length/2)+rowsBx);const dh=Math.min(34,Math.floor(64/rows)-2);
+  const sb=bx.slice(0,Math.max(0,max-shownDr.length));
+  const rest=list.length-shownDr.length-sb.length;
+  return shownDr.map(i=>itemEl(i,size,loc,dh)).join("")+sb.map(i=>itemEl(i,Math.min(size,dh+6),loc)).join("")+(rest>0?`<span class="more">+${rest}</span>`:"")}
+ const a=list.slice(0,max).map(i=>itemEl(i,size,loc)).join("");return a+(list.length>max?`<span class="more">+${list.length-max}</span>`:"")}
 
 // ===== Rendering =====
 function render(){
@@ -293,7 +305,7 @@ function plan(){
  $("#regale").innerHTML=h;
  let p="";for(const lv of["C","B","A"]){p+=`<div class="rkrow"><div class="rklv">${lv}</div>`;
   for(let b=0;b<10;b++){p+=`<div class="bay">`;for(let s=1;s<=2;s++){const k=lv+(b*2+s),all=BYLOC[k]||[],show=searching()?vis(k):all;
-    p+=`<div class="slot${cls(k)}" data-loc="${k}" title="Platz ${k}: ${all.length} Artikel"><div class="load">${itemsHtml(show,22,6,k)}</div><div class="pallet"></div><div class="lbl">${k}${all.length?`<span class="st ${worst(all)}"></span>`:""}</div></div>`}
+    p+=`<div class="slot${cls(k)}" data-loc="${k}" title="Platz ${k}: ${all.length} Artikel"><div class="load">${itemsHtml(show,22,8,k)}</div><div class="pallet"></div><div class="lbl">${k}${all.length?`<span class="st ${worst(all)}"></span>`:""}</div></div>`}
    p+=`</div>`}
   p+=`</div>`+(lv==="A"?`<div class="floor"></div>`:`<div class="beam"></div>`)}
  $("#rack").innerHTML=p;
