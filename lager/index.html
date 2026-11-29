@@ -83,6 +83,8 @@ h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
 .rklv{position:absolute;left:-34px;bottom:14px;width:26px;height:26px;border-radius:4px;background:var(--k);color:var(--y);font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}
 .bay{display:flex;gap:4px;padding:0 4px;border-left:7px solid #1F5FB0;min-width:0}
 .bay:last-child{border-right:7px solid #1F5FB0}
+.bay{position:relative}.rkrow.lvA .bay::before,.rkrow.lvA .bay:last-child::after{content:"";position:absolute;bottom:0;width:13px;height:16px;background:#F07D1A;border-radius:2px 2px 0 0;z-index:1}
+.rkrow.lvA .bay::before{left:-10px}.rkrow.lvA .bay:last-child::after{right:-10px}
 .slot{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;position:relative;padding-top:4px}
 .load{flex:1;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;align-items:flex-end;gap:2px;padding:0 2px;min-height:0;overflow:hidden}
 .pallet{height:6px;margin:0 1px;background:repeating-linear-gradient(90deg,#B98B4E 0 9px,#8A6436 9px 12px)}
@@ -335,7 +337,7 @@ function plan(){
    h+=`</div>`}
   h+=`</div><div class="feet"><i></i><i></i><i></i></div></div>`}
  $("#regale").innerHTML=h;
- let p="";for(const lv of["C","B","A"]){p+=`<div class="rkrow"><div class="rklv">${lv}</div>`;
+ let p="";for(const lv of["C","B","A"]){p+=`<div class="rkrow lv${lv}"><div class="rklv">${lv}</div>`;
   for(const bay of BAYS){p+=`<div class="bay" style="flex:${bay.length}">`;for(const n of bay){const k=lv+n,all=BYLOC[k]||[],show=searching()?vis(k):all;
     p+=`<div class="slot${cls(k)}" data-loc="${k}" title="Platz ${k}: ${all.length} Artikel"><div class="load">${itemsHtml(show,22,8,k)}</div><div class="pallet"></div><div class="lbl">${k}${all.length?`<span class="st ${worst(all)}"></span>`:""}</div></div>`}
    p+=`</div>`}
