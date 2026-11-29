@@ -64,6 +64,9 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .loadbox{position:absolute;right:10px;top:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
 .loadbox:empty{display:none}
 .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.poscard{margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f6f6f4);font-size:12.5px;line-height:1.35}
+.poscard .pc-pos{font-size:11px;color:var(--muted);letter-spacing:.02em}.poscard .pc-txt{font-weight:600;margin-top:1px}
+.pc-lang summary{cursor:pointer;color:var(--muted);font-size:11.5px;margin-top:4px}.pc-lt{white-space:pre-wrap;font-size:12px;margin-top:4px;max-height:220px;overflow:auto}
 .tools .tool{flex-direction:column;gap:3px;padding:7px 4px;text-align:center;justify-content:center}.tools .tool kbd{display:none}
 .tool{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--fieldline);background:var(--field);color:var(--ink);cursor:pointer;font:inherit;font-size:12.5px;text-align:left}
 .tool kbd{margin-left:auto;font-size:10px;color:var(--muted);font-family:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px}
@@ -162,7 +165,7 @@ tr.sel td{background:var(--ybg)}
     <button data-view="katalog">LV &amp; Katalog</button>
     <button data-view="projekte">Projekte</button>
   </nav>
-  <span class="save-state" id="save-state"><span class="dot"></span><span id="save-txt">Verbinde …</span></span>
+  <span class="save-state" id="save-state" title="Speicherort"><span class="dot"></span><span id="save-txt">Verbinde …</span></span>
 </header>
 
 <main>
@@ -480,6 +483,69 @@ let dirty=false, saving=false, saveTimer=null, lastSavedJSON='';
 
 function setSave(state,txt){const s=$('#save-state');s.className='save-state '+state;$('#save-txt').textContent=txt;}
 
+
+/* =====================================================================
+   SharePoint-Ablage (IV TeamSharing › „Aufmass nach Plan Projekte“)
+   Je Projekt eine Datei <id>.json, Pläne und Fremdaufmaße im Ordner „Plaene“.
+   Anmeldung über Microsoft (MSAL, gleiche App-Registrierung wie Sign Creator / PAPI).
+   ===================================================================== */
+const SP={ clientId:'0c1648f7-5c72-4ffd-89a0-d45be74e0ac0', tenantId:'8a82f600-5e7a-4c00-8761-4a13d8e858e3',
+  host:'innovencede.sharepoint.com', sitePath:'/sites/IVTeamSharing', library:'Aufmass nach Plan Projekte',
+  web:'https://innovencede.sharepoint.com/sites/IVTeamSharing/Aufmass%20nach%20Plan%20Projekte/Forms/AllItems.aspx',
+  app:null, account:null, drive:null, etag:{}, meta:{} };
+const SP_REDIRECT=/\/sign-creator\//.test(location.pathname)?location.origin+'/sign-creator/':location.origin+location.pathname;
+const spWanted=()=>/github\.io$/i.test(location.hostname)||/[?&]sp=1/.test(location.search);
+function loadScriptOnce(src){ return new Promise((res,rej)=>{ const sc=document.createElement('script'); sc.src=src; sc.onload=res; sc.onerror=()=>rej(new Error('Skript nicht ladbar')); document.head.appendChild(sc); }); }
+async function spApp(){ if(SP.app) return SP.app; if(!window.msal) await loadScriptOnce('https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js');
+  SP.app=new msal.PublicClientApplication({auth:{clientId:SP.clientId,authority:'https://login.microsoftonline.com/'+SP.tenantId,redirectUri:SP_REDIRECT},cache:{cacheLocation:'localStorage'}});
+  await SP.app.initialize(); SP.account=SP.app.getAllAccounts()[0]||null; return SP.app; }
+async function spToken(interactive){ const app=await spApp(), scopes=['Sites.ReadWrite.All'];
+  try{ if(!SP.account) throw 0; return (await app.acquireTokenSilent({scopes,account:SP.account})).accessToken; }
+  catch(e){ try{ const r=await app.ssoSilent({scopes,domainHint:'organizations'}); SP.account=r.account; return r.accessToken; }catch(e2){}
+    if(!interactive) throw new Error('Anmeldung erforderlich'); const r=await app.acquireTokenPopup({scopes}); SP.account=r.account; return r.accessToken; } }
+async function gx(url,opt={},raw){ const tok=await spToken(false);
+  const r=await fetch(url.startsWith('http')?url:'https://graph.microsoft.com/v1.0'+url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+tok},opt.headers||{})}));
+  if(raw) return r; if(!r.ok){ const t=await r.text(); const e=new Error('SharePoint '+r.status+': '+t.slice(0,160)); e.status=r.status; throw e; } return r.status===204?null:r.json(); }
+async function spDrive(){ if(SP.drive) return SP.drive; const site=await gx(`/sites/${SP.host}:${SP.sitePath}?$select=id`);
+  const d=await gx(`/sites/${site.id}/lists/${encodeURIComponent(SP.library)}/drive?$select=id`); return SP.drive=d.id; }
+const spPath=p=>p.split('/').map(encodeURIComponent).join('/');
+async function spList(){ const d=await spDrive(); const out=[]; let url=`/drives/${d}/root/children?$top=200&$expand=listItem($expand=fields)`;
+  while(url){ const j=await gx(url); (j.value||[]).forEach(it=>{ if(!it.file||!/\.json$/i.test(it.name)||it.name.startsWith('_')) return; const f=it.listItem?.fields||{}; const id=it.name.replace(/\.json$/i,'');
+      SP.meta[id]={name:f.Title||'',kunde:f.Kunde||''}; let c={}; try{c=JSON.parse(it.description||'{}');}catch(e){}
+      out.push({id,name:f.Title||id,kunde:f.Kunde||'',updated:it.lastModifiedDateTime,counts:c,by:it.lastModifiedBy?.user?.displayName||''}); });
+    url=j['@odata.nextLink']||null; }
+  return out; }
+async function spGetJSON(id){ const d=await spDrive(); const it=await gx(`/drives/${d}/root:/${spPath(id+'.json')}?$select=id,eTag`); SP.etag[id]=it.eTag;
+  const r=await gx(`/drives/${d}/items/${it.id}/content`,{},true); if(!r.ok) throw new Error('Projekt nicht lesbar ('+r.status+')'); return r.json(); }
+async function spPutJSON(id,body,json){ const d=await spDrive(); const h={'Content-Type':'application/json'}; if(SP.etag[id]) h['If-Match']=SP.etag[id];
+  let r=await gx(`/drives/${d}/root:/${spPath(id+'.json')}:/content`,{method:'PUT',headers:h,body:json},true);
+  if(r.status===412){ const e=new Error('conflict'); e.status=412; throw e; }
+  if(!r.ok){ throw new Error('SharePoint '+r.status+': '+(await r.text()).slice(0,140)); }
+  const it=await r.json(); SP.etag[id]=it.eTag;
+  const m=SP.meta[id]||{}; if(m.name!==body.name||m.kunde!==(body.kunde||'')||!m.typed){
+    try{ await gx(`/drives/${d}/items/${it.id}/listItem/fields`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({Title:body.name||id,Kunde:body.kunde||'',Bearbeiter:SP.account?.name||'',Dateiart:'Projekt'})}); SP.meta[id]={name:body.name,kunde:body.kunde||'',typed:true}; }catch(e){} }
+  try{ await gx(`/drives/${d}/items/${it.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:JSON.stringify(body.counts||{})})}); }catch(e){}
+  return it; }
+async function spDelete(id){ const d=await spDrive(); await gx(`/drives/${d}/root:/${spPath(id+'.json')}`,{method:'DELETE'}); }
+async function spUpload(path,blob){ const d=await spDrive();
+  if(blob.size<=3.5*1024*1024){ const it=await gx(`/drives/${d}/root:/${spPath(path)}:/content`,{method:'PUT',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob}); return it; }
+  const ses=await gx(`/drives/${d}/root:/${spPath(path)}:/createUploadSession`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item:{'@microsoft.graph.conflictBehavior':'replace'}})});
+  const CH=327680*16; let it=null;
+  for(let o=0;o<blob.size;o+=CH){ const part=blob.slice(o,Math.min(blob.size,o+CH)); const r=await fetch(ses.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${o}-${o+part.size-1}/${blob.size}`},body:part});
+    if(!r.ok&&r.status!==202) throw new Error('Upload fehlgeschlagen ('+r.status+')'); if(r.status===200||r.status===201) it=await r.json(); setSave('busy',`Lade Plan hoch … ${Math.min(100,Math.round((o+part.size)/blob.size*100))} %`); }
+  return it; }
+async function spDownload(path){ const d=await spDrive(); const r=await gx(`/drives/${d}/root:/${spPath(path)}:/content`,{},true); if(!r.ok) throw new Error('Datei in SharePoint nicht gefunden ('+r.status+')'); return new Uint8Array(await r.arrayBuffer()); }
+async function spStart(interactive){
+  try{ await spToken(interactive); }catch(e){ return false; }
+  Store.mode='sp'; setSave('busy','Lade Projekte aus SharePoint …');
+  try{ projectsIndex=await spList(); }catch(e){ setSave('err','SharePoint nicht erreichbar'); toast('SharePoint-Ablage nicht erreichbar: '+e.message,7000); Store.mode='local'; return false; }
+  try{ const c=await spDownload('_katalog.json'); const j=JSON.parse(new TextDecoder().decode(c)); if(Array.isArray(j.items)) STD_CATALOG=j.items; }catch(e){}
+  renderProjectSelect(); renderProjects();
+  const want=lsGet('aufmass.lastProject',null); const id=projectsIndex.find(p=>p.id===want)?.id||projectsIndex[0]?.id;
+  if(id) await openProject(id); else { P=null; setSave('ok','SharePoint · '+(SP.account?.name||'angemeldet')); renderAll(); showView('projekte'); }
+  return true; }
+async function spLogin(){ const ok=await spStart(true); if(ok) toast('Angemeldet – Projekte werden in SharePoint gespeichert.'); else toast('Anmeldung nicht möglich.',4000); }
+
 async function initStore(){
   const [db,assets,downloads]=await Promise.all([capUse('db'),capUse('assets'),capUse('downloads')]);
   Store.db=db;Store.assets=assets;Store.downloads=downloads;
@@ -498,11 +564,12 @@ async function initStore(){
       }
     },err=>{clearTimeout(failT);setSave('err','Speicherfehler');});
   }else{
+    if(spWanted()){ setSave('busy','Verbinde mit SharePoint …'); if(await spStart(false)) return; }
     Store.mode='local';
     const std=lsGet('aufmass.stdCatalog',null); if(Array.isArray(std)) STD_CATALOG=std;
     const all=lsGet('aufmass.projects',{});
     projectsIndex=Object.values(all).map(x=>({id:x.id,name:x.name,kunde:x.kunde,updated:x.updated,counts:x.counts||{}}));
-    setSave('local','Lokal gespeichert');
+    setSave('local',spWanted()?'Lokal · Anmelden für SharePoint':'Lokal gespeichert');
     const want=lsGet('aufmass.lastProject',null);
     const id=projectsIndex.find(p=>p.id===want)?.id||projectsIndex[0]?.id;
     if(id) openProject(id); else { P=newProject('Beispielprojekt'); persistNow(); renderAll(); }
@@ -530,6 +597,10 @@ async function openProject(id){
         lastSavedJSON=JSON.stringify(serial(P));loadSheets();renderAll();toast('Änderungen eines Kollegen übernommen.');
       }
     },e=>setSave('err','Speicherfehler'));
+  }else if(Store.mode==='sp'){
+    setSave('busy','Lade Projekt …');
+    try{ const data=await spGetJSON(id); P=normalize(data); lastSavedJSON=JSON.stringify(serial(P)); setSave('ok','In SharePoint gespeichert'); afterOpen(); }
+    catch(e){ setSave('err','Projekt nicht ladbar'); toast('Projekt konnte nicht geladen werden: '+e.message,6000); }
   }else{
     const all=lsGet('aufmass.projects',{}); P=normalize(all[id]||newProject());lastSavedJSON=JSON.stringify(serial(P));afterOpen();
   }
@@ -543,8 +614,8 @@ function afterOpen(){ renderAll(); loadSheets(); setTimeout(fitView,30); }
 
 function changed(){ // nach jeder Bearbeitung
   P.rev=(P.rev||0)+1;dirty=true;
-  if(Store.mode==='db') setSave('busy','Ungespeichert …');
-  clearTimeout(saveTimer);saveTimer=setTimeout(persistNow,1200);
+  if(Store.mode==='db'||Store.mode==='sp') setSave('busy','Ungespeichert …');
+  clearTimeout(saveTimer);saveTimer=setTimeout(persistNow,Store.mode==='sp'?2000:1200);
 }
 async function persistNow(){
   if(!P) return; clearTimeout(saveTimer);
@@ -555,6 +626,14 @@ async function persistNow(){
     projectsIndex=Object.values(all).map(x=>({id:x.id,name:x.name,kunde:x.kunde,updated:x.updated,counts:x.counts||{}}));
     setSave('local','Lokal gespeichert');renderProjectSelect();return;
   }
+  if(Store.mode==='sp'){
+    if(saving){dirty=true;return;} saving=true;dirty=false;setSave('busy','Speichere in SharePoint …');
+    try{ await spPutJSON(P.id,body,json); lastSavedJSON=json; setSave('ok','In SharePoint gespeichert');
+      const i=projectsIndex.findIndex(x=>x.id===P.id), row={id:P.id,name:body.name,kunde:body.kunde||'',updated:body.updated,counts:body.counts};
+      if(i>=0) projectsIndex[i]=row; else projectsIndex.push(row); renderProjectSelect(); }
+    catch(e){ if(e.status===412){ setSave('err','Konflikt'); toast('Das Projekt wurde zwischenzeitlich von jemand anderem gespeichert. Bitte Projekt neu öffnen – deine letzte Änderung ist noch nicht gespeichert.',9000); }
+      else { dirty=true; setSave('err','Nicht gespeichert'); toast('Speichern in SharePoint fehlgeschlagen: '+e.message,6000); } }
+    saving=false; if(dirty&&!/Konflikt/.test($('#save-txt').textContent)) saveTimer=setTimeout(persistNow,1500); return; }
   if(saving){dirty=true;return;}
   if(json.length>240000){setSave('err','Projekt zu groß');toast('Das Projekt überschreitet die Speichergrenze. Bitte in mehrere Projekte aufteilen.',5000);return;}
   saving=true;dirty=false;setSave('busy','Speichere …');
@@ -674,6 +753,7 @@ function loadXLSX(){ if(window.XLSX) return Promise.resolve(window.XLSX);
 const docCache={};
 async function sheetBytes(s){
   if(s._bytes) return s._bytes;
+  if(s.spPath) return await spDownload(s.spPath);
   if(s.assetId){const r=await fetch('/_blob/'+s.assetId);if(!r.ok) throw new Error('Plan nicht abrufbar ('+r.status+')');return new Uint8Array(await r.arrayBuffer());}
   const b=await IDB.get(s.idbKey||s.id); if(b) return new Uint8Array(b);
   throw new Error('Plandatei liegt nur auf dem Gerät, auf dem sie hinzugefügt wurde');
@@ -716,6 +796,8 @@ function loadPdfLib(){ if(window.PDFLib) return Promise.resolve(window.PDFLib); 
   return pdfLibP; }
 async function storeBlob(blob,key){ // zentral hochladen oder lokal ablegen
   if(Store.assets){ const r=await Store.assets.upload(blob); return {assetId:r.id}; }
+  if(Store.mode==='sp'){ const ext=(blob.type||'').includes('pdf')?'.pdf':(blob.type||'').includes('jpeg')?'.jpg':(blob.type||'').includes('png')?'.png':'.bin';
+    const path=`Plaene/${P.id}/${key}${ext}`; await spUpload(path,blob); setSave('ok','In SharePoint gespeichert'); return {spPath:path}; }
   if(Store.mode==='db') throw new Error('Keine Berechtigung zum Hochladen von Plänen');
   await IDB.put(key,await blob.arrayBuffer()); return {idbKey:key}; }
 async function rasterPage(doc,pn){ // Notlösung für sehr große Seiten: hochauflösendes Bild
@@ -867,18 +949,27 @@ function setTool(name){ if(name===tool.name&&name!=='select'){} tool.name=name;t
   cv.className=name==='pan'?'pan':name==='select'?'select':'';
   renderToolOpts();setHint();draw(); }
 function setHint(t){ $('#hint').textContent=t??(georef?georefHint():HINTS[tool.name]||''); }
+// Gewählte Position zweizeilig: LV-Pos. / Leistung, Langtext auf Klick
+const langOf=c=>c?(c.lang||P.lv.find(l=>l.oz===(c.lv||c.pos))?.lang||''):'';
+function posCard(c,key){ if(!c) return ''; const pos=c.lv||c.pos||''; const lt=langOf(c);
+  return `<div class="poscard" data-pc="${key}"><div class="pc-pos">${pos?'LV-Pos. '+esc(pos):'ohne LV-Position'}${c.unit?' · '+esc(c.unit):''}</div><div class="pc-txt">${esc(c.text)}</div>
+    <details class="pc-lang"><summary>Langtext</summary>${lt?`<div class="pc-lt">${esc(lt)}</div>`:`<div class="note">Kein Langtext hinterlegt. Er wird beim LV-Import aus X83 bzw. aus einer Excel-Spalte „Langtext“ übernommen – oder hier eintragen:</div>`}
+      ${lt?'<details class="pc-lang"><summary>ändern</summary>':''}<textarea rows="4" data-lt="${esc(c.id)}" placeholder="Langtext eintragen …" style="width:100%;margin-top:6px;font:inherit;font-size:12px">${esc(lt)}</textarea>
+      <button class="btn small" data-ltsave="${esc(c.id)}" style="margin-top:4px">Langtext speichern</button>${lt?'</details>':''}</details></div>`; }
+function wirePosCards(root){ root.querySelectorAll('[data-ltsave]').forEach(b=>b.onclick=()=>{const c=catById(b.dataset.ltsave);const ta=root.querySelector(`[data-lt="${b.dataset.ltsave}"]`);const v=ta.value.trim();if(!v){toast('Bitte zuerst Text eintragen.');return;}snapshot();c.lang=v;changed();renderToolOpts();toast('Langtext gespeichert.');}); }
 function renderToolOpts(){
   const o=$('#tool-opts');let h='';
   if(!P){o.innerHTML='';return;}
   const pick=(cat,key,lbl)=>{const list=catsOf(cat);if(!tool.opt[key]||!list.find(c=>c.id===tool.opt[key])) tool.opt[key]=list[0]?.id||'';
-    return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${catOptions(cat,tool.opt[key],cat==='schacht')}</select>`;};
+    return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${catOptions(cat,tool.opt[key],cat==='schacht')}</select>${posCard(catById(tool.opt[key]),key)}`;};
   const kreisSel=()=>`<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis"><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`;
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
   if(tool.name==='produkt') h=pick('produkt','produkt','Feuer / Produkt')+kreisSel();
   if(tool.name==='trasse') h=pick('trasse','trasse','Trasse / Leistung (optional)')+`<div class="note" style="margin-top:6px">Nur für Trassen, die im Plan nicht erkannt wurden: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden.</div>`;
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
-  o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;});
+  o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;renderToolOpts();});
+  wirePosCards(o);
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
   const ct=$('#opt-count');if(ct) ct.oninput=()=>tool.opt.count=Math.max(1,parseInt(ct.value)||1);
@@ -1565,8 +1656,10 @@ function parseGAEB(xml){
   const walk=(body,prefix)=>{ for(const c of kids(body,'BoQCtgy')){const rn=c.getAttribute('RNoPart')||'';const b=kids(c,'BoQBody')[0];if(b) walk(b,prefix?prefix+'.'+rn:rn);}
     for(const il of kids(body,'Itemlist')) for(const it of kids(il,'Item')){ const rn=it.getAttribute('RNoPart')||'';
       const oz=prefix?prefix+'.'+rn:rn; const q=first(it,'Qty'); const qu=first(it,'QU'); const up=first(it,'UP');
-      let text=txt(first(it,'OutlineText')); if(!text) text=txt(first(it,'DetailTxt')).slice(0,140);
-      out.push({oz,text:text||'(ohne Kurztext)',qty:q?parseFloat(txt(q)):null,unit:txt(qu),ep:up?parseFloat(txt(up)):null}); } };
+      let text=txt(first(it,'OutlineText')); const dt=first(it,'DetailTxt');
+      let lang=''; if(dt){ const ps=[...dt.getElementsByTagNameNS('*','p')]; lang=(ps.length?ps.map(txt).filter(Boolean).join('\n'):txt(dt)).trim(); }
+      if(!text) text=lang.slice(0,140);
+      out.push({oz,text:text||'(ohne Kurztext)',lang,qty:q?parseFloat(txt(q)):null,unit:txt(qu),ep:up?parseFloat(txt(up)):null}); } };
   const body=first(doc,'BoQBody'); if(!body) throw new Error('Keine LV-Positionen in der GAEB-Datei gefunden'); walk(body,'');
   // OZ-Maske aus der LV-Gliederung (z. B. 1223344PPPI)
   try{ let mask='',lvl=0; [...doc.getElementsByTagNameNS('*','BoQBkdn')].forEach(b=>{const ty=txt(first(b,'Type')),len=parseInt(txt(first(b,'Length')))||0;
@@ -1577,12 +1670,12 @@ function parseGAEB(xml){
 function parseLVRows(R){
   let hi=-1,col={};
   for(let i=0;i<Math.min(R.length,40);i++){const r=R[i].map(v=>String(v).toLowerCase().trim());
-    const oz=r.findIndex(v=>/^(oz|pos|position|ordnungszahl|pos\.|pos\.-nr|pos-nr|nr)/.test(v)), tx=r.findIndex(v=>/(kurztext|text|bezeichnung|leistung|beschreibung)/.test(v));
-    if(oz>=0&&tx>=0){hi=i;col={oz,tx,q:r.findIndex(v=>/^(menge|lv-menge|vordersatz|anzahl)/.test(v)),u:r.findIndex(v=>/^(einheit|mengeneinheit)|^(me|eh|me\.)$/.test(v)),ep:r.findIndex(v=>/^(ep|einheitspreis|e-preis)/.test(v))};break;}}
+    const oz=r.findIndex(v=>/^(oz|pos|position|ordnungszahl|pos\.|pos\.-nr|pos-nr|nr)/.test(v)); let tx=r.findIndex(v=>/kurztext/.test(v)); if(tx<0) tx=r.findIndex(v=>/(^text|bezeichnung|leistung|beschreibung)/.test(v)&&!/langtext/.test(v));
+    if(oz>=0&&tx>=0){hi=i;col={oz,tx,q:r.findIndex(v=>/^(menge|lv-menge|vordersatz|anzahl)/.test(v)),u:r.findIndex(v=>/^(einheit|mengeneinheit)|^(me|eh|me\.)$/.test(v)),ep:r.findIndex(v=>/^(ep|einheitspreis|e-preis)/.test(v)),lt:r.findIndex(v=>/langtext/.test(v))};break;}}
   if(hi<0) throw new Error('Spalten „OZ“ und „Kurztext“ nicht gefunden');
   const out=[]; for(let i=hi+1;i<R.length;i++){const r=R[i];const oz=String(r[col.oz]??'').trim();const text=String(r[col.tx]??'').trim();if(!oz||!text) continue;
     const q=col.q>=0?parseNum(r[col.q]):NaN; if(col.q>=0&&!isFinite(q)&&!(col.u>=0&&r[col.u])) continue; // Titelzeilen überspringen
-    out.push({oz,text,qty:isFinite(q)?q:null,unit:col.u>=0?String(r[col.u]??'').trim():'',ep:col.ep>=0&&isFinite(parseNum(r[col.ep]))?parseNum(r[col.ep]):null});}
+    out.push({oz,text,lang:col.lt>=0?String(r[col.lt]??'').trim():'',qty:isFinite(q)?q:null,unit:col.u>=0?String(r[col.u]??'').trim():'',ep:col.ep>=0&&isFinite(parseNum(r[col.ep]))?parseNum(r[col.ep]):null});}
   return out;
 }
 $('#lv-import').onclick=()=>{ if(!P){toast('Bitte zuerst ein Projekt anlegen.');return;} $('#in-lv').click(); };
@@ -1827,7 +1920,8 @@ function parsePdfRows(lines){
   return out;
 }
 async function fremdBytes(d){ if(frDocCache[d.id]?.bytes) return frDocCache[d.id].bytes;
-  let b; if(d.assetId){const r=await fetch('/_blob/'+d.assetId);if(!r.ok) throw new Error('Datei nicht abrufbar');b=new Uint8Array(await r.arrayBuffer());}
+  let b; if(d.spPath){b=await spDownload(d.spPath);}
+  else if(d.assetId){const r=await fetch('/_blob/'+d.assetId);if(!r.ok) throw new Error('Datei nicht abrufbar');b=new Uint8Array(await r.arrayBuffer());}
   else {const x=await IDB.get('fr-'+d.id);if(!x) throw new Error('Datei liegt nur auf dem Gerät, auf dem sie hinzugefügt wurde');b=new Uint8Array(x);}
   (frDocCache[d.id]=frDocCache[d.id]||{}).bytes=b; return b; }
 async function addFremd(files){
@@ -1846,6 +1940,7 @@ async function addFremd(files){
         const lines=await pdfLines(doc); d.rows=parsePdfRows(lines); if(!lines.length) info=' Das PDF enthält keinen Text (Scan). Bitte die Mengen rechts ablesen und eintragen.';}
     }catch(e){info=' Inhalt konnte nicht ausgelesen werden: '+(e.message||e);}
     if(Store.assets){try{const r=await Store.assets.upload(new Blob([bytes],{type:type==='pdf'?'application/pdf':type==='csv'?'text/csv':'application/octet-stream'}));d.assetId=r.id;}catch(e){ if(type==='pdf'||type==='csv'){toast('Datei konnte nicht hochgeladen werden: '+(e.message||e.code),5000);} }}
+    else if(Store.mode==='sp'){try{const path=`Plaene/${P.id}/fremd-${d.id}.${type}`;await spUpload(path,new Blob([bytes]));d.spPath=path;}catch(e){toast('Datei konnte nicht nach SharePoint geladen werden: '+e.message,5000);}}
     else if(Store.mode==='local'){await IDB.put('fr-'+d.id,bytes.buffer.slice(0));}
     (frDocCache[d.id]=frDocCache[d.id]||{}).bytes=bytes;
     snapshot(); P.fremd.push(d); frSel=d.id; frPage=1; changed();
@@ -2032,25 +2127,30 @@ $('#btn-teil-add').onclick=()=>{$('#teil-new').hidden=!$('#teil-new').hidden;$('
 $('#teil-ok').onclick=()=>{const n=$('#teil-name').value.trim();if(!n){toast('Bitte einen Namen eingeben.');return;}snapshot();const t={id:uid('ta'),name:n};P.teil.push(t);P.activeTeil=t.id;$('#teil-name').value='';$('#teil-new').hidden=true;changed();renderTeil();toast(`Neue Objekte landen jetzt in „${n}“.`);};
 function renderProjects(){
   const t=$('#prj-tbl');
-  $('#prj-note').textContent=Store.mode==='db'?'Projekte werden zentral gespeichert und sind für alle mit Zugriff auf diese App sichtbar. Pläne werden mit hochgeladen.':Store.mode==='local'?'Lokaler Modus: Projekte liegen nur in diesem Browser bzw. dieser Mac-App. Über „Projektdatei herunterladen“ sichern.':'';
+  $('#prj-note').innerHTML=Store.mode==='sp'?`Projekte liegen in SharePoint (IV TeamSharing › <a href="${SP.web}" target="_blank" rel="noopener">Aufmass nach Plan Projekte</a>) und sind für alle mit Zugriff auf die Seite sichtbar. Pläne werden mit hochgeladen. Angemeldet: ${esc(SP.account?.name||'')}`:spWanted()?'Lokaler Modus – <a href="#" id="sp-login">mit Microsoft anmelden</a>, um Projekte gemeinsam in SharePoint zu speichern.':esc(Store.mode==='db'?'Projekte werden zentral gespeichert und sind für alle mit Zugriff auf diese App sichtbar. Pläne werden mit hochgeladen.':Store.mode==='local'?'Lokaler Modus: Projekte liegen nur in diesem Browser bzw. dieser Mac-App. Über „Projektdatei herunterladen“ sichern.':'');
+  if($('#sp-login')) $('#sp-login').onclick=e=>{e.preventDefault();spLogin();};
+  if(Store.mode==='sp'){ const all=lsGet('aufmass.projects',{}); const loc=Object.keys(all).filter(id=>!projectsIndex.some(x=>x.id===id)&&all[id].name!=='Beispielprojekt');
+    if(loc.length){ const a=document.createElement('a'); a.href='#'; a.textContent=` ${loc.length} lokale(s) Projekt(e) aus diesem Browser nach SharePoint übertragen`; a.onclick=e=>{e.preventDefault();transferLocal();}; $('#prj-note').append(' ·',a); } }
   if(!projectsIndex.length){t.innerHTML=`<tbody><tr><td class="empty">Noch keine Projekte. Lege mit „+ Neues Projekt“ das erste an.</td></tr></tbody>`;return;}
   t.innerHTML=`<thead><tr><th>Projekt</th><th>Kunde / Ort</th><th class="num">Schächte</th><th class="num">Trassen</th><th class="num">Kabel</th><th class="num">Pläne</th><th>Geändert</th><th></th></tr></thead><tbody>`+
    projectsIndex.slice().sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).map(p=>`<tr><td><b>${esc(p.name)}</b>${P&&P.id===p.id?' <span class="badge b-ok">geöffnet</span>':''}</td><td>${esc(p.kunde)}</td>
    <td class="num">${p.counts.schaechte??'–'}</td><td class="num">${p.counts.trassen??'–'}</td><td class="num">${p.counts.kabel??'–'}</td><td class="num">${p.counts.plaene??'–'}</td>
    <td>${p.updated?new Date(p.updated).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'–'}</td>
-   <td style="white-space:nowrap"><button class="btn small primary" data-open="${esc(p.id)}">Öffnen</button> <button class="btn small" data-exp="${esc(p.id)}">Projektdatei</button> <button class="btn small danger" data-pdel="${esc(p.id)}">Löschen</button></td></tr>
+   <td style="white-space:nowrap"><button class="btn small primary" data-open="${esc(p.id)}">Öffnen</button> <button class="btn small" data-exp="${esc(p.id)}" title="Projekt mit allen Plänen als eine Datei sichern oder in eine andere Ablage übertragen">Projektdatei (mit Plänen)</button> <button class="btn small danger" data-pdel="${esc(p.id)}">Löschen</button></td></tr>
    <tr hidden id="pc-${esc(p.id)}"><td colspan="8"><div class="confirm">Projekt „${esc(p.name)}“ endgültig löschen?<div class="row" style="margin-top:6px"><button class="btn small danger" data-pdelok="${esc(p.id)}">Endgültig löschen</button><button class="btn small" data-pdelno="${esc(p.id)}">Abbrechen</button></div></div></td></tr>`).join('')+'</tbody>';
   t.querySelectorAll('[data-open]').forEach(b=>b.onclick=()=>{openProject(b.dataset.open);showView('plan');});
   t.querySelectorAll('[data-pdel]').forEach(b=>b.onclick=()=>{document.getElementById('pc-'+b.dataset.pdel).hidden=false;});
   t.querySelectorAll('[data-pdelno]').forEach(b=>b.onclick=()=>{document.getElementById('pc-'+b.dataset.pdelno).hidden=true;});
   t.querySelectorAll('[data-pdelok]').forEach(b=>b.onclick=async()=>{const id=b.dataset.pdelok;
     if(Store.mode==='db'){try{await Store.db.doc('projects/'+id).delete();}catch(e){toast('Löschen nicht möglich: '+(e.message||e.code),4000);return;}}
+    else if(Store.mode==='sp'){try{await spDelete(id);projectsIndex=projectsIndex.filter(x=>x.id!==id);}catch(e){toast('Löschen nicht möglich: '+e.message,4000);return;}}
     else {const all=lsGet('aufmass.projects',{});delete all[id];lsSet('aufmass.projects',all);projectsIndex=projectsIndex.filter(x=>x.id!==id);}
     if(P&&P.id===id){P=null;const nx=projectsIndex.find(x=>x.id!==id);if(nx) openProject(nx.id); else renderAll();}
     renderProjects();renderProjectSelect();toast('Projekt gelöscht.');});
-  t.querySelectorAll('[data-exp]').forEach(b=>b.onclick=async()=>{let data;
-    if(P&&P.id===b.dataset.exp) data=serial(P); else if(Store.mode==='db'){const s=await Store.db.doc('projects/'+b.dataset.exp).get();data=s.data();} else data=lsGet('aufmass.projects',{})[b.dataset.exp];
-    saveFile(`Aufmass-Projekt_${(data.name||'Projekt').replace(/[^\wäöüÄÖÜß\-]+/g,'_')}.json`,JSON.stringify(data,null,1),'application/json');});
+  t.querySelectorAll('[data-exp]').forEach(b=>b.onclick=async()=>{let data; b.disabled=true; const old=b.textContent; b.textContent='Packe …';
+    if(P&&P.id===b.dataset.exp) data=serial(P); else if(Store.mode==='sp') data=await spGetJSON(b.dataset.exp); else if(Store.mode==='db'){const s=await Store.db.doc('projects/'+b.dataset.exp).get();data=s.data();} else data=lsGet('aufmass.projects',{})[b.dataset.exp];
+    try{ const pkg=await packProject(clone(data)); saveFile(`Aufmass-Projekt_${(data.name||'Projekt').replace(/[^\wäöüÄÖÜß\-]+/g,'_')}.json`,JSON.stringify(pkg),'application/json'); }
+    catch(e){ toast('Projektdatei konnte nicht erstellt werden: '+e.message,5000); } b.disabled=false; b.textContent=old; });
 }
 $('#prj-new').onclick=()=>{$('#prj-new-form').hidden=false;$('#np-name').focus();};
 $('#np-cancel').onclick=()=>{$('#prj-new-form').hidden=true;};
@@ -2059,8 +2159,32 @@ $('#np-ok').onclick=async()=>{const name=$('#np-name').value.trim();if(!name){to
   const p=newProject(name,$('#np-kunde').value.trim(),$('#np-crs').value.trim()); P=p; $('#prj-new-form').hidden=true; $('#np-name').value='';$('#np-kunde').value='';
   if(Store.mode==='db'){ await persistNow(); openProject(p.id);} else { await persistNow(); openProject(p.id);} showView('plan'); toast('Projekt angelegt.'); };
 $('#prj-import').onclick=()=>$('#in-prj').click();
-$('#in-prj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f) return;try{const d=JSON.parse(await f.text());if(!d||!Array.isArray(d.nodes)) throw new Error('Keine Projektdatei');
-  d.id=uid('p');d.name=(d.name||'Projekt')+' (Import)';P=normalize(d);await persistNow();openProject(P.id);showView('plan');toast('Projekt importiert. Pläne bitte erneut hinzufügen, falls sie fehlen.',4500);}catch(er){toast('Datei konnte nicht gelesen werden: '+er.message,4500);}};
+$('#in-prj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f) return;try{let d=JSON.parse(await f.text());const files=d&&d.aufmassPaket?d.files||{}:{}; if(d&&d.aufmassPaket) d=d.project;
+  if(!d||!Array.isArray(d.nodes)) throw new Error('Keine Projektdatei');
+  if(projectsIndex.some(x=>x.id===d.id)){ d.id=uid('p'); d.name=(d.name||'Projekt')+' (Kopie)'; }
+  P=normalize(d); const n=await unpackFiles(P,files); await persistNow(); await openProject(P.id); showView('plan');
+  toast(n?`Projekt „${P.name}“ mit ${n} Datei(en) übernommen.`:'Projekt importiert. Pläne bitte erneut hinzufügen, falls sie fehlen.',6000);}catch(er){toast('Datei konnte nicht gelesen werden: '+er.message,5000);}};
+const b64=u8=>{let s='';const C=0x8000;for(let i=0;i<u8.length;i+=C) s+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(s);};
+const unb64=t=>{const s=atob(t),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i);return u;};
+async function packProject(data){ // Projekt + Plan-/Fremddateien in einer Datei (Übertragung zwischen Ablagen)
+  const files={};
+  for(const sh of data.sheets||[]){ try{ const live=P&&P.id===data.id?P.sheets.find(x=>x.id===sh.id):null; const bytes=live?await sheetBytes(live):await sheetBytes(sh); files['sheet:'+sh.id]=b64(bytes); }catch(e){} }
+  for(const fr of data.fremd||[]){ try{ const bytes=await fremdBytes(fr); if(bytes) files['fremd:'+fr.id]=b64(bytes); }catch(e){} }
+  return {aufmassPaket:1,created:new Date().toISOString(),project:data,files}; }
+async function unpackFiles(p,files){ let n=0;
+  for(const sh of p.sheets){ const f=files['sheet:'+sh.id]; if(!f) continue; const bytes=unb64(f); delete sh.assetId; delete sh.idbKey; delete sh.spPath;
+    const type=sh.kind==='image'?'image/jpeg':'application/pdf'; Object.assign(sh,await storeBlob(new Blob([bytes],{type}),sh.id)); sh._bytes=bytes; n++; }
+  for(const fr of p.fremd){ const f=files['fremd:'+fr.id]; if(!f) continue; const bytes=unb64(f); delete fr.assetId; delete fr.spPath;
+    if(Store.assets){ try{const r=await Store.assets.upload(new Blob([bytes]));fr.assetId=r.id;}catch(e){} }
+    else if(Store.mode==='sp'){ try{const path=`Plaene/${p.id}/fremd-${fr.id}.${fr.type||'bin'}`;await spUpload(path,new Blob([bytes]));fr.spPath=path;}catch(e){} }
+    else await IDB.put('fr-'+fr.id,bytes.buffer.slice(0)); n++; }
+  return n; }
+async function transferLocal(){ const all=lsGet('aufmass.projects',{}); const ids=Object.keys(all).filter(id=>!projectsIndex.some(x=>x.id===id)&&all[id].name!=='Beispielprojekt');
+  if(!ids.length){toast('Keine lokalen Projekte zum Übertragen.');return;} let k=0;
+  for(const id of ids){ const d=normalize(clone(all[id])); const files={};
+    for(const sh of d.sheets){ try{ const b=await IDB.get(sh.idbKey||sh.id); if(b){ delete sh.idbKey; Object.assign(sh,await storeBlob(new Blob([b],{type:sh.kind==='image'?'image/jpeg':'application/pdf'}),sh.id)); } }catch(e){} }
+    const prev=P; P=d; await persistNow(); P=prev; k++; }
+  projectsIndex=await spList(); renderProjects(); renderProjectSelect(); toast(`${k} lokale(s) Projekt(e) nach SharePoint übertragen.`,5000); }
 
 /* =====================================================================
    Import Schachtliste (Excel / CSV)
@@ -2103,6 +2227,7 @@ $$('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
 $$('#tools .tool').forEach(b=>b.onclick=()=>{ if(b.dataset.noop) return; setTool(b.dataset.tool); });
 $('#btn-fit').onclick=fitView;
 $('#sel-plan').onchange=e=>choosePlan(e.target.value);
+$('#save-state').addEventListener('click',()=>{ if(Store.mode==='local'&&spWanted()) spLogin(); });
 $('#btn-plan-set').onclick=()=>{const h=$('#plan-set');h.hidden=!h.hidden;$('#btn-plan-set').setAttribute('aria-expanded',String(!h.hidden));$('#btn-plan-set').textContent=h.hidden?'Plan einstellen …':'Einstellungen schließen';};
 // Bereiche links ein-/ausklappen – Zustand je Browser merken
 {const PNL=Object.assign({projekt:false},lsGet('aufmass.panels',{}));
