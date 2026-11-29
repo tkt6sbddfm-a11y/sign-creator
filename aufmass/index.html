@@ -45,6 +45,11 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .panel{background:var(--card);border-radius:14px;box-shadow:var(--shadow);padding:11px 12px}
 .panel h3{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;align-items:center;gap:6px}
 .panel h3 .grow{flex:1}
+.panel[data-pnl]>h3{cursor:pointer;user-select:none}
+.panel[data-pnl]>h3::before{content:"";width:0;height:0;border:4px solid transparent;border-top:5px solid currentColor;margin:3px 2px 0 0;transition:transform .15s}
+.panel.closed>h3::before{transform:rotate(-90deg);margin:0 2px 0 0}
+.panel.closed>h3{margin:0}.panel.closed>.pbody{display:none}
+#sel-plan{width:100%;font-weight:600}
 .stage{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;min-height:420px}
 .stagebar{display:flex;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .stagebar .grow{flex:1}
@@ -55,7 +60,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .hintbox:empty{display:none}
 .loadbox{position:absolute;right:10px;top:10px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:12px}
 .loadbox:empty{display:none}
-.tools{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+.tools .tool{flex-direction:column;gap:3px;padding:7px 4px;text-align:center;justify-content:center}.tools .tool kbd{display:none}
 .tool{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:10px;border:1px solid var(--fieldline);background:var(--field);color:var(--ink);cursor:pointer;font:inherit;font-size:12.5px;text-align:left}
 .tool kbd{margin-left:auto;font-size:10px;color:var(--muted);font-family:inherit;border:1px solid var(--line);border-radius:4px;padding:0 4px}
 .tool:hover{border-color:var(--yd)}
@@ -160,42 +166,46 @@ tr.sel td{background:var(--ybg)}
 <!-- ============ PLAN ============ -->
 <section class="view active" id="view-plan">
   <div class="side">
-    <div class="panel">
-      <h3>Projekt</h3>
-      <select id="sel-project" aria-label="Projekt wählen"></select>
-      <label class="f" for="sel-teil">Aktives Teilaufmaß</label>
-      <div class="row"><select id="sel-teil"></select><button class="btn small" id="btn-teil-add" title="Neues Teilaufmaß">+ Neu</button></div>
-      <div id="teil-new" hidden class="row" style="margin-top:6px"><input type="text" id="teil-name" placeholder="z. B. Bauphase 2 / KW 49"><button class="btn small primary" id="teil-ok">Anlegen</button></div>
+    <div class="panel" data-pnl="plan">
+      <h3>Plan <span class="grow"></span><button class="btn small dark" id="btn-add-pdf" title="PDF-Plan hinzufügen">+ Plan</button></h3>
+      <div class="pbody">
+        <select id="sel-plan" aria-label="Plan wählen"></select>
+        <div class="row" style="margin-top:6px"><button class="btn small" id="btn-plan-set" aria-expanded="false">Plan einstellen …</button></div>
+        <div id="plan-set" hidden>
+          <ul class="list" id="sheet-list" style="margin-top:8px"></ul>
+          <div id="sheet-detail"></div>
+          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-import-list">Schachtliste (Excel / CSV) …</button></div>
+        </div>
+        <input type="file" id="in-pdf" accept=".pdf,application/pdf,.png,.jpg,.jpeg" multiple hidden>
+        <input type="file" id="in-list" accept=".xlsx,.xls,.csv,.txt" hidden>
+      </div>
     </div>
-    <div class="panel">
+    <div class="panel" data-pnl="tools">
       <h3>Werkzeuge</h3>
+      <div class="pbody">
       <div class="tools" id="tools">
         <button class="tool" data-tool="select"><svg viewBox="0 0 16 16"><path d="M3 2l9 5-4 1.2L6.5 13z" fill="currentColor"/></svg>Auswahl<kbd>V</kbd></button>
-        
-        <button class="tool" data-tool="schacht"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>Schacht anwählen<kbd>S</kbd></button>
-        <button class="tool" data-tool="produkt"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#e11d1d" stroke="currentColor"/></svg>Feuer anwählen<kbd>P</kbd></button>
+        <button class="tool" data-tool="schacht"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>Schacht<kbd>S</kbd></button>
+        <button class="tool" data-tool="produkt"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#e11d1d" stroke="currentColor"/></svg>Feuer<kbd>P</kbd></button>
         <button class="tool" data-tool="trasse"><svg viewBox="0 0 16 16"><path d="M2 13 L7 5 L14 4" stroke="#7c3aed" stroke-width="3" fill="none"/></svg>Trasse<kbd>T</kbd></button>
         <button class="tool" data-tool="kabel"><svg viewBox="0 0 16 16"><path d="M2 12 C6 2 10 14 14 4" stroke="#e5c000" stroke-width="2.4" fill="none"/></svg>Kabel<kbd>K</kbd></button>
         <button class="tool" data-tool="messen"><svg viewBox="0 0 16 16"><path d="M1 11 L11 1 L15 5 L5 15z M4 8l2 2M6 6l1.5 1.5M8 4l2 2" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>Messen<kbd>M</kbd></button>
-        <button class="tool" id="btn-fit" data-noop="1"><svg viewBox="0 0 16 16"><path d="M1 5V1h4M11 1h4v4M15 11v4h-4M5 15H1v-4" stroke="currentColor" fill="none" stroke-width="1.6"/></svg>Alles zeigen<kbd>F</kbd></button>
       </div>
       <div id="tool-opts"></div>
+      </div>
     </div>
-    <div class="panel">
-      <h3>Ansicht</h3>
-      <div class="viewopts" id="viewopts"></div>
+    <div class="panel" data-pnl="view">
+      <h3>Anzeigen</h3>
+      <div class="pbody"><div class="viewopts" id="viewopts"></div></div>
     </div>
-    <div class="panel">
-      <h3>Pläne <span class="grow"></span><button class="btn small dark" id="btn-add-pdf">+ Plan</button></h3>
-      <input type="file" id="in-pdf" accept=".pdf,application/pdf,.png,.jpg,.jpeg" multiple hidden>
-      <ul class="list" id="sheet-list"></ul>
-      <div id="sheet-detail"></div>
-    </div>
-    <div class="panel">
-      <h3>Import</h3>
-      <button class="btn small" id="btn-import-list">Schachtliste (Excel / CSV) …</button>
-      <input type="file" id="in-list" accept=".xlsx,.xls,.csv,.txt" hidden>
-      <div class="note" style="margin-top:6px">Erkennt Spalten wie „Schacht-Nr“, „Rechts“, „Hoch“, „Typ“. Vorhandene Schächte gleichen Namens werden aktualisiert.</div>
+    <div class="panel" data-pnl="projekt">
+      <h3>Projekt</h3>
+      <div class="pbody">
+      <select id="sel-project" aria-label="Projekt wählen"></select>
+      <label class="f" for="sel-teil">Teilaufmaß</label>
+      <div class="row"><select id="sel-teil"></select><button class="btn small" id="btn-teil-add" title="Neues Teilaufmaß">+</button></div>
+      <div id="teil-new" hidden class="row" style="margin-top:6px"><input type="text" id="teil-name" placeholder="z. B. Bauphase 2 / KW 49"><button class="btn small primary" id="teil-ok">Anlegen</button></div>
+      </div>
     </div>
   </div>
 
@@ -205,6 +215,7 @@ tr.sel td{background:var(--ybg)}
       <span class="grow"></span>
       <button class="btn small dark" id="btn-check">Prüfen</button>
       <button class="btn small" id="btn-undo" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
+      <button class="btn small" id="btn-fit" title="Alles zeigen (F)">⤢</button>
       <button class="btn small" id="btn-rot-l" title="Ansicht 15° nach links drehen (Q, Alt+Mausrad)" aria-label="Links drehen">⟲</button>
       <button class="btn small" id="btn-rot-n" title="Norden oben (N)">N↑</button>
       <button class="btn small" id="btn-rot-p" title="Ansicht am Plan ausrichten – Planschrift waagrecht (A)">Plan ▭</button>
@@ -998,13 +1009,23 @@ function fitView(){ if(!P||!W) return; let xs=[],ys=[];
 /* =====================================================================
    Planblätter: Liste, Ebenen, Einpassen
    ===================================================================== */
+function renderPlanSelect(){ const el=$('#sel-plan'); if(!el) return; if(!P||!P.sheets.length){el.innerHTML='<option value="">Noch kein Plan – „+ Plan“</option>';el.disabled=true;return;}
+  el.disabled=false; const vis=P.sheets.filter(x=>x.visible); const cur=vis.length===1?vis[0].id:vis.length?'*':'';
+  el.innerHTML=P.sheets.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x._err?' (Fehler)':x._loading?' (lädt …)':x.T?'':' (nicht eingepasst)'}</option>`).join('')+
+    (P.sheets.length>1?'<option value="*">Alle Pläne übereinander</option>':'')+'<option value="">Kein Plan (nur Netz)</option>';
+  el.value=cur; }
+function choosePlan(v){ if(!P) return; P.sheets.forEach(x=>x.visible=v==='*'||x.id===v); if(v&&v!=='*') activeSheet=v; VW.plaene=true; lsSet('aufmass.view',VW);
+  const x=P.sheets.find(q=>q.id===v);
+  if(x&&x.T&&x._w){const xs=[],ys=[];[[0,0],[x._w,0],[0,x._h],[x._w,x._h]].forEach(q=>{const w=p2w(x.T,q[0],q[1]);xs.push(w[0]);ys.push(w[1]);});fitTo(xs,ys,30,10);updateScale();}
+  changed(); renderSheets(); renderViewOpts(); draw(); }
 function renderSheets(){
+  renderPlanSelect();
   const ul=$('#sheet-list'); if(!P){ul.innerHTML='';return;}
   if(!P.sheets.length){ul.innerHTML=`<li class="note">Noch kein Plan. Mit „+ PDF“ Lagepläne hinzufügen. Mehrere Blätter werden über Koordinaten zusammengesetzt.</li>`;$('#sheet-detail').innerHTML='';return;}
   ul.innerHTML=P.sheets.map(s=>`<li><input type="checkbox" data-vis="${s.id}" ${s.visible?'checked':''} aria-label="Plan anzeigen">
     <span class="nm" title="${esc(s.name)}"><a href="#" data-act="${s.id}" style="color:inherit;${activeSheet===s.id?'font-weight:700':''}">${esc(s.name)}</a></span>
     ${s._err?'<span class="badge b-bad">Fehler</span>':s._loading?'<span class="badge b-info">lädt</span>':s.T?'<span class="badge b-ok">eingepasst</span>':'<span class="badge b-warn">offen</span>'}</li>`).join('');
-  ul.querySelectorAll('[data-vis]').forEach(c=>c.onchange=()=>{const s=P.sheets.find(x=>x.id===c.dataset.vis);s.visible=c.checked;changed();draw();});
+  ul.querySelectorAll('[data-vis]').forEach(c=>c.onchange=()=>{const s=P.sheets.find(x=>x.id===c.dataset.vis);s.visible=c.checked;changed();renderPlanSelect();draw();});
   ul.querySelectorAll('[data-act]').forEach(a=>a.onclick=e=>{e.preventDefault();activeSheet=activeSheet===a.dataset.act?null:a.dataset.act;renderSheets();});
   const s=P.sheets.find(x=>x.id===activeSheet); const d=$('#sheet-detail'); if(!s){d.innerHTML='';return;}
   const layers=s._layers||[]; const hid=new Set(s.hidden||[]);
@@ -1103,8 +1124,10 @@ let VW=Object.assign({},VIEW_DEF,lsGet('aufmass.view',{}));
 function renderViewOpts(){ const el=$('#viewopts'); if(!el) return;
   const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer'],['prim','Primärtrassen'],['sek','Sekundärtrassen'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
   const systems=[...new Set(P?P.circuits.map(k=>k.system).filter(Boolean):[])];
-  el.innerHTML=`<label class="full" for="vw-filter" style="flex-direction:column;align-items:stretch;gap:3px"><span class="note">Anzeigen für</span><select id="vw-filter"><option value="">alle Stromkreise</option>${systems.map(sy=>`<option value="sys:${esc(sy)}" ${VW.filter==='sys:'+sy?'selected':''}>System ${esc(sy)} (alle Kreise)</option>`).join('')}${P?P.circuits.map(k=>`<option value="${esc(k.id)}" ${VW.filter===k.id?'selected':''}>${esc(k.name)}</option>`).join(''):''}</select></label>`+
-    it.map(([k,l])=>`<label class="${k==='fehlt'?'full':''}"><input type="checkbox" data-vw="${k}" ${VW[k]?'checked':''}> ${l}</label>`).join('');
+  el.innerHTML=`<label class="full" for="vw-filter" style="flex-direction:column;align-items:stretch;gap:3px"><span class="note">Stromkreis / System</span><select id="vw-filter"><option value="">alle Stromkreise</option>${systems.map(sy=>`<option value="sys:${esc(sy)}" ${VW.filter==='sys:'+sy?'selected':''}>System ${esc(sy)} (alle Kreise)</option>`).join('')}${P?P.circuits.map(k=>`<option value="${esc(k.id)}" ${VW.filter===k.id?'selected':''}>${esc(k.name)}</option>`).join(''):''}</select></label>`+
+    `<details class="full" id="vw-more" ${lsGet('aufmass.vwmore',false)?'open':''}><summary class="note" style="cursor:pointer;margin-top:4px">Was wird gezeigt? (Ebenen)</summary><div class="viewopts" style="margin-top:6px">`+
+    it.map(([k,l])=>`<label class="${k==='fehlt'?'full':''}"><input type="checkbox" data-vw="${k}" ${VW[k]?'checked':''}> ${l}</label>`).join('')+`</div></details>`;
+  $('#vw-more').ontoggle=e=>lsSet('aufmass.vwmore',e.target.open);
   $('#vw-filter').onchange=e=>{VW.filter=e.target.value;lsSet('aufmass.view',VW);draw();if(VW.filter) fitFilter();};
   el.querySelectorAll('[data-vw]').forEach(c=>c.onchange=()=>{VW[c.dataset.vw]=c.checked;lsSet('aufmass.view',VW);draw();}); }
 function inFilterKreis(kid){ const f=VW.filter; if(!f) return true; if(!kid) return false; if(f.startsWith('sys:')) return kreisById(kid)?.system===f.slice(4); return kid===f; }
@@ -1946,6 +1969,12 @@ function history2(v){ try{window.history.replaceState(null,'','#'+v);}catch(e){}
 $$('nav button').forEach(b=>b.onclick=()=>showView(b.dataset.view));
 $$('#tools .tool').forEach(b=>b.onclick=()=>{ if(b.dataset.noop) return; setTool(b.dataset.tool); });
 $('#btn-fit').onclick=fitView;
+$('#sel-plan').onchange=e=>choosePlan(e.target.value);
+$('#btn-plan-set').onclick=()=>{const h=$('#plan-set');h.hidden=!h.hidden;$('#btn-plan-set').setAttribute('aria-expanded',String(!h.hidden));$('#btn-plan-set').textContent=h.hidden?'Plan einstellen …':'Einstellungen schließen';};
+// Bereiche links ein-/ausklappen – Zustand je Browser merken
+{const PNL=Object.assign({projekt:false},lsGet('aufmass.panels',{}));
+ document.querySelectorAll('.panel[data-pnl]').forEach(pn=>{const k=pn.dataset.pnl; if(PNL[k]===false) pn.classList.add('closed');
+  pn.querySelector('h3').addEventListener('click',e=>{ if(e.target.closest('button,select,input,a')) return; pn.classList.toggle('closed'); PNL[k]=!pn.classList.contains('closed'); lsSet('aufmass.panels',PNL); });});}
 $('#btn-undo').onclick=undo;
 $('#btn-check').onclick=()=>{prScope=VW.filter||'';showView('pruefung');runPruefung();};
 $('#btn-rot-l').onclick=()=>setRot(rotDeg()+15);
