@@ -533,7 +533,7 @@ const BM_ANB={A:"A = Angebot offen",B:"B = beauftragt",N:"N = verloren",0:"0 = i
 const nT=n=>n==0||n=="0"?"Hauptauftrag":"Nachtrag "+n;
 async function spHistory(list,id){try{const v=(await sp(`web/lists/getbytitle('${encodeURIComponent(list)}')/items(${id})/versions?$select=VersionLabel,Created,Status,Manuell,Editor&$top=100`)).value||[];
   v.sort((a,b)=>parseFloat(a.VersionLabel)-parseFloat(b.VersionLabel));const out=[];let last=null;
-  for(const r of v){if(r.Status!==last){out.push({t:r.Created,st:r.Status,man:r.Manuell,by:r.Editor&&(r.Editor.LookupValue||r.Editor.Title)});last=r.Status}}return out}catch(e){return null}}
+  for(const r of v){if(r.Status!==last){out.push({t:/Z$|[+-]\d\d:\d\d$/.test(r.Created)?r.Created:r.Created+'Z',st:r.Status,man:r.Manuell,by:r.Editor&&(r.Editor.LookupValue||r.Editor.Title)});last=r.Status}}return out}catch(e){return null}}
 async function renderHK(kind,x){
   const el=$("#dHK");if(!el)return;el.innerHTML=`<h3>Herkunft der Daten</h3><div class="meta">Lade BauManager-Daten und Verlauf …</div>`;
   const [M,hist]=await Promise.all([bmx(),spHistory(kind=="A"?SP.angebote:SP.auftraege,x.Id)]);
