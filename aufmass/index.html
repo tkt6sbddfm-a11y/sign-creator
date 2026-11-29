@@ -177,7 +177,7 @@ tr.sel td{background:var(--ybg)}
         <div id="plan-set" hidden>
           <ul class="list" id="sheet-list" style="margin-top:8px"></ul>
           <div id="sheet-detail"></div>
-          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-import-list">Schachtliste (Excel / CSV) …</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-import-list" title="Optional: Schächte mit Koordinaten (Schacht-Nr, Rechts, Hoch) aus einer Excel- oder CSV-Liste übernehmen">Schachtliste importieren (optional) …</button></div>
         </div>
         <input type="file" id="in-pdf" accept=".pdf,application/pdf,.png,.jpg,.jpeg" multiple hidden>
         <input type="file" id="in-list" accept=".xlsx,.xls,.csv,.txt" hidden>
@@ -1016,7 +1016,7 @@ function fitView(){ if(!P||!W) return; let xs=[],ys=[];
 /* =====================================================================
    Planblätter: Liste, Ebenen, Einpassen
    ===================================================================== */
-function renderPlanSelect(){ const el=$('#sel-plan'); if(!el) return; if(!P||!P.sheets.length){el.innerHTML='<option value="">Noch kein Plan – „+ Plan“</option>';el.disabled=true;return;}
+function renderPlanSelect(){ const el=$('#sel-plan'); if(!el) return; if(!P||!P.sheets.length){el.innerHTML='<option value="">Noch kein Plan – rechts auf „+ Plan“</option>';el.disabled=true;return;}
   el.disabled=false; const vis=P.sheets.filter(x=>x.visible); const cur=vis.length===1?vis[0].id:vis.length?'*':'';
   el.innerHTML=P.sheets.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}${x._err?' (Fehler)':x._loading?' (lädt …)':x.T?'':' (nicht eingepasst)'}</option>`).join('')+
     (P.sheets.length>1?'<option value="*">Alle Pläne übereinander</option>':'')+'<option value="">Kein Plan (nur Netz)</option>';
@@ -1028,7 +1028,7 @@ function choosePlan(v){ if(!P) return; P.sheets.forEach(x=>x.visible=v==='*'||x.
 function renderSheets(){
   renderPlanSelect();
   const ul=$('#sheet-list'); if(!P){ul.innerHTML='';return;}
-  if(!P.sheets.length){ul.innerHTML=`<li class="note">Noch kein Plan. Mit „+ PDF“ Lagepläne hinzufügen. Mehrere Blätter werden über Koordinaten zusammengesetzt.</li>`;$('#sheet-detail').innerHTML='';return;}
+  if(!P.sheets.length){ul.innerHTML=`<li class="note">Noch kein Plan im Projekt. Oben auf <b>„+ Plan“</b> klicken und die PDF wählen. Der erste Plan wird über zwei bekannte Punkte eingepasst, alle weiteren Pläne desselben Projekts legt die App automatisch darüber.</li>`;$('#sheet-detail').innerHTML='';return;}
   ul.innerHTML=P.sheets.map(s=>`<li><input type="checkbox" data-vis="${s.id}" ${s.visible?'checked':''} aria-label="Plan anzeigen">
     <span class="nm" title="${esc(s.name)}"><a href="#" data-act="${s.id}" style="color:inherit;${activeSheet===s.id?'font-weight:700':''}">${esc(s.name)}</a></span>
     ${s._err?'<span class="badge b-bad">Fehler</span>':s._loading?'<span class="badge b-info">lädt</span>':s.T?'<span class="badge b-ok">eingepasst</span>':'<span class="badge b-warn">offen</span>'}</li>`).join('');
