@@ -131,6 +131,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 #dd .ddk{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 14px}#dd .ddk div{background:#f6f6f2;border-radius:10px;padding:8px 12px;min-width:130px}#dd .ddk small{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--g);font-weight:700}#dd .ddk b{font-size:17px}#dd .ddk div.hl{background:var(--k);color:#fff}#dd .ddk div.hl small{color:var(--y)}
 #dd .ddb{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;font-size:12px}#dd .ddb span{background:#f1f1ee;border-radius:999px;padding:3px 10px}#dd .ddb em{font-style:normal;color:var(--g);margin-right:4px}
 #dd td.hl,#dd th.hl{background:#FFF6C2}
+.lv table.vt td.t{white-space:normal;color:var(--k);font-weight:600;width:auto}.lv table.vt tr.r:hover td{background:#FFF6C2}
 </style>
 </head>
 <body>
@@ -461,6 +462,27 @@ function vAus(){
    Erinnerung: Angebote, die länger als ${REMIND_DAYS} Tage im Status „Angebot" stehen, erhält der Ersteller per E-Mail eine Nachfrage mit Antwort-Buttons.</div></div>`;
 }
 
+// ===== Versionen eines Angebots + zugehörige Aufträge =====
+const angBase=t=>(t||"").replace(/\s*rev\.?\s*\d*\s*$/i,"").trim().split(".")[0].trim();
+function versionsHtml(title,curA,curB){
+  const base=angBase(title);if(!base)return"";
+  const dg=(base.match(/\d+$/)||[""])[0];
+  const vers=A.filter(a=>angBase(a.Title)==base).sort((a,b)=>(a.Title).localeCompare(b.Title,"de",{numeric:true}));
+  const anrs=new Set(vers.map(a=>a.Auftragsnummer).filter(Boolean));
+  const re=new RegExp("(^|[^0-9])"+dg+"([^0-9]|$)");
+  const ords=B.filter(b=>anrs.has(b.Title)||(b.Angebotsnummer&&(angBase(b.Angebotsnummer)==base||(b.Angebotsnummer.split(/[,;\/+]/).some(p=>angBase(p.trim())==base))||(/^\s*\d+\s*$/.test((b.Angebotsnummer.split(",")[1]||""))&&re.test(b.Angebotsnummer.split(",").slice(1).join(","))&&b.Angebotsnummer.startsWith(base.replace(/\d+$/,""))))))
+    .sort((a,b)=>(a.Auftragsdatum||"").localeCompare(b.Auftragsdatum||""));
+  if(vers.length<=1&&!ords.length)return`<h3 style="margin-top:16px">Versionen &amp; Aufträge</h3><div class="meta">Keine weiteren Versionen und kein Auftrag im BauManager.</div>`;
+  const tr=(on,attr,cells)=>`<tr class="r" ${attr} style="cursor:pointer${on?";background:#FFF6C2":""}">${cells}</tr>`;
+  let h=`<h3 style="margin-top:16px">Versionen &amp; Aufträge <small class="meta">${esc(base)}</small></h3>`;
+  h+=`<table class="vt"><thead><tr><th>Version</th><th>Datum</th><th>Status</th><th class="num">Angebotswert</th></tr></thead><tbody>${vers.map(a=>tr(a.Id==curA,`data-va="${a.Id}"`,`<td class="t">${esc(a.Title)}${a.Id==curA?' <span class="meta">(diese)</span>':""}</td><td>${fmt(a.Angebotsdatum)}</td><td>${chip(a.Status)}</td><td class="num">${eur(a.Angebotswert)}</td>`)).join("")}</tbody></table>`;
+  if(ords.length){
+    h+=`<table class="vt" style="margin-top:8px"><thead><tr><th>Auftrag</th><th>Datum</th><th>Status</th><th class="num">Bestellwert</th><th class="num">Abgerechnet</th></tr></thead><tbody>${ords.map(b=>tr(b.Id==curB,`data-vb="${b.Id}"`,`<td class="t">${esc(b.Title)}<br><span class="meta">zu ${esc(b.Angebotsnummer||"–")}</span></td><td>${fmt(b.Auftragsdatum)}</td><td>${chipA(b.Status)}</td><td class="num">${eur(b.Auftragswert)}</td><td class="num">${eur(b.Abgerechnet)}</td>`)).join("")}
+    ${ords.length>1?`<tr style="font-weight:700;border-top:2px solid var(--k)"><td>Summe</td><td></td><td></td><td class="num">${eur(sum(ords.filter(b=>b.Status!="Storniert"),x=>x.Auftragswert))}</td><td class="num">${eur(sum(ords,x=>x.Abgerechnet))}</td></tr>`:""}</tbody></table>`;
+  }else h+=`<div class="meta" style="margin-top:6px">Zu keiner Version ist im BauManager ein Auftrag angelegt.</div>`;
+  return h;
+}
+function bindVersions(){$$("#dr [data-va]").forEach(r=>r.onclick=()=>openA(+r.dataset.va));$$("#dr [data-vb]").forEach(r=>r.onclick=()=>openB(+r.dataset.vb))}
 // ===== Drawer / Status setzen =====
 let CUR=null;
 function openA(id){
@@ -472,9 +494,10 @@ function openA(id){
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div>
   <label class="f" style="margin-top:6px"><span>Kommentar</span><textarea id="dCmt" rows="3" placeholder="z. B. Grund für Verlust, Ansprechpartner, nächste Schritte">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill y" id="dSave">Kommentar speichern</button><span class="meta">${CANWRITE?"":"Nur Lesen – zum Ändern bitte mit Schreibrecht anmelden."}</span></div>
+  <div class="lv">${versionsHtml(x.Title,x.Id,null)}</div>
   <div id="dLV" class="lv"></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";renderLV(x.Auftragsnummer,"Angebot");
+  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderLV(x.Auftragsnummer,"Angebot");
   $$("#dr [data-set]").forEach(b=>b.onclick=()=>setStatus(x.Id,b.dataset.set,$("#dCmt").value));
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert");
 }
@@ -485,9 +508,10 @@ function openB(id){
   <div class="kv"><b>Auftragsdatum</b><span>${fmt(x.Auftragsdatum)}</span><b>Auftragswert</b><span>${eur(x.Auftragswert,2)}</span><b>Abgerechnet</b><span>${eur(x.Abgerechnet,2)} (${x.AnzahlRechnungen||0} Rechnungen, letzte ${fmt(x.LetzteRechnung)})</span><b>Backlog</b><span><b>${eur(x.Backlog,2)}</b></span><b>Auftragsart</b><span>${esc(x.Auftragsart||"–")}</span><b>Baustelle</b><span>${esc(x.Baustelle||"–")}</span><b>Ersteller / Bearbeiter</b><span>${esc(who(x.Ersteller))} / ${esc(x.Bearbeiter||"–")}</span><b>Angebot</b><span>${ang?`<a href="#" onclick="openA(${ang.Id});return false">${esc(ang.Title)}</a> · ${eur(ang.Angebotswert)}`:esc(x.Angebotsnummer||"–")}</span><b>BauManager</b><span>Status ${esc(x.StatusBM||"–")} · importiert ${fmtDT(x.Importiert)}</span></div>
   <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="3">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
+  <div class="lv">${x.Angebotsnummer?versionsHtml(x.Angebotsnummer,ang?ang.Id:null,x.Id):""}</div>
   <div id="dLV" class="lv"></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Auftr%C3%A4ge/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";renderLV(x.Title,"Auftrag");
+  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderLV(x.Title,"Auftrag");
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert",SP.auftraege);
 }
 
