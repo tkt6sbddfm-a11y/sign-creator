@@ -26,3 +26,6 @@ Rechner für Serienkreise 6,6 A (Befeuerung): Kreisleistung, Kabelverluste, CCR-
 
 **Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/kreisberechnung/ – eingebettet in SharePoint (IV TeamSharing › Kreisleistungsberechnung).
 Weitere Apps im Repo: aes/, tracker/, wct-panel/, kreisberechnung/, papi/.
+
+## Lager-App IV – Web-Lagerplan (`lager/`)
+Breite Browser-Ansicht der Lager-App (gleiche SharePoint-Liste „LagerListe PowerApps“). Lagerplan mit Fachregalen 1–8 und Palettenregal A/B/C, Draufsicht, Artikelliste, Warenbewegung, Buchen und Umlagern per Drag & Drop. Daten über Power-Automate-Flows „Lager Web - Lesen/Schreiben“ (URLs per `#r=…&w=…` übergeben).

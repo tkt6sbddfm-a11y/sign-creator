@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lager-App IV · Lagerplan</title>
+<link rel="icon" href="../tracker/favicon.png">
+<style>
+:root{--y:#FDD913;--yd:#E5C000;--k:#0D1112;--yl:#FFF8DC;--bg:#F2F2F0;--g:#6b7075;--line:#e4e4df;--ok:#107C10;--low:#E9B100;--out:#A4262C;--okb:#e3f4e6;--lowb:#FFF4CE;--outb:#fde3e3;--free:#d9d3c4}
+@font-face{font-family:"NeoSansWCT";src:url(../tracker/NeoSansStd-Bold.otf?v=2) format("opentype");font-weight:700;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--k);font:14px/1.4 "Neo Sans Std","Lato","Segoe UI",system-ui,sans-serif}
+button{font:inherit}
+header{background:var(--k);border-bottom:4px solid var(--y);padding:14px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{height:46px;width:46px;border-radius:50%;background:var(--y);color:var(--k);display:grid;place-items:center;font:700 13px/1 "NeoSansWCT","Segoe UI",sans-serif}
+.ttl{color:#fff;font:700 20px/1.1 "NeoSansWCT","Neo Sans Std","Segoe UI",sans-serif}
+.sub{color:#cfd2d4;font-size:11px;margin-top:2px}
+.sp{flex:1}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;color:var(--k)}
+.pill:hover{border-color:var(--k)}
+.pill.y{background:var(--y);border-color:var(--y);font-weight:700}.pill.y:hover{background:var(--yd)}
+.pill[disabled]{opacity:.5;cursor:default}
+nav .pill{background:transparent;color:#fff;border-color:#555}
+nav .pill.on{background:var(--y);color:var(--k);border-color:var(--y);font-weight:700}
+.inno{height:16px;margin-left:10px;padding-left:16px;border-left:1px solid #444}
+.who{color:#cfd2d4;font-size:12px;cursor:pointer;border:1px solid #444;border-radius:999px;padding:6px 12px;background:none}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;padding:20px 24px 50px;max-width:1720px;margin:0 auto}
+.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border-top:4px solid var(--y);border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:10px 14px;cursor:pointer;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.kpi b{display:block;font:700 26px/1.1 "NeoSansWCT","Segoe UI",sans-serif}
+.kpi span{font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a6d00}
+.kpi.low b{color:#7A5E00}.kpi.out{border-top-color:var(--out)}.kpi.out b{color:var(--out)}
+.kpi.on{outline:2px solid var(--k)}
+.bar{display:flex;gap:10px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.search{flex:1 1 320px;border:2px solid var(--line);border-radius:22px;padding:10px 18px;font:inherit;background:#fff}
+.search:focus{outline:2px solid var(--y);border-color:var(--yd)}
+.leg{display:flex;gap:16px;font-size:11px;color:var(--g);align-items:center;flex-wrap:wrap;margin:4px 0 10px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.leg .tip{margin-left:auto}
+h3{font:700 15px/1.2 "NeoSansWCT","Segoe UI",sans-serif;margin:16px 0 8px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
+.sec{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.05);padding:14px 16px}
+.err{background:var(--outb);color:#a12020;border-radius:10px;padding:10px 14px;margin-bottom:10px}
+.note{background:var(--yl);border-left:5px solid var(--y);border-radius:10px;padding:10px 14px;margin-bottom:10px;font-size:13px}
+.hidden{display:none!important}
+/* Fachregale */
+.regale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 18px}
+.reg{position:relative;padding-left:38px;min-width:0}
+.sign{position:absolute;left:0;top:22px;width:32px;height:46px;background:#fff;border:2px solid var(--k);border-radius:3px;font:900 28px/1 "NeoSansWCT","Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;box-shadow:2px 2px 0 rgba(0,0,0,.2)}
+.signl{position:absolute;left:0;top:4px;font-size:9px;letter-spacing:1px;color:var(--g);font-weight:800}
+.frame{display:flex;min-width:0}
+.col{flex:1;min-width:0;border-left:6px solid #B7BCC2;padding-bottom:9px;background-image:radial-gradient(#8C939A 1px,transparent 1.3px);background-size:6px 8px}
+.col:last-child{border-right:6px solid #B7BCC2}
+.shelf{height:40px;display:flex;align-items:flex-end;position:relative;border-bottom:4px solid #9CA3AA;background:#F4F5F6;padding:0 4px 2px;gap:2px;cursor:pointer;overflow:visible}
+.shelf .in{display:flex;align-items:flex-end;gap:2px;flex:1;min-width:0;overflow:hidden;height:100%;padding-top:3px;padding-right:12px}
+.shelf .sk{position:absolute;bottom:-4px;left:6px;transform:translateY(50%);background:#fff;border:1.5px solid var(--k);border-radius:2px;font-size:10px;font-weight:900;padding:0 4px;z-index:2;line-height:1.3}
+.shelf .st{position:absolute;right:4px;top:4px;width:9px;height:9px;border-radius:50%}
+.st.ok{background:var(--ok)}.st.low{background:var(--low)}.st.out{background:var(--out)}
+.shelf.free .sk{border-color:#B8AE97;color:#A39A86}
+.shelf.sel,.slot.sel{background:#FFF4CE;outline:3px solid var(--y);outline-offset:-3px}
+.shelf.hit,.slot.hit{background:#E3F0FF;outline:2px dashed #1F5FB0;outline-offset:-2px}
+.shelf.drop,.slot.drop{background:#DFF5DF;outline:3px solid var(--ok);outline-offset:-3px}
+.feet{display:flex;justify-content:space-between;height:6px}.feet i{width:6px;background:#B7BCC2}
+/* Gegenstände */
+.it{flex:none;position:relative;cursor:grab;display:inline-block}
+.it:active{cursor:grabbing}
+.box{background:linear-gradient(#D9B98A,#C9A574);border:1px solid #A9864F;border-radius:2px}
+.box::after{content:"";position:absolute;left:42%;width:16%;top:0;bottom:0;background:rgba(255,255,255,.35)}
+.drum{border-radius:50%;background:radial-gradient(circle,#7a5a32 0 18%,#2b2b2b 19% 62%,#9b7444 63% 100%);border:1px solid #6b4f2a}
+.drum.red{background:radial-gradient(circle,#7a5a32 0 18%,#C0392B 19% 62%,#9b7444 63% 100%)}
+.drum.ylw{background:radial-gradient(circle,#7a5a32 0 18%,#d4a017 19% 62%,#9b7444 63% 100%)}
+.it .dot{position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;border:1px solid #fff}
+.dot.ok{background:var(--ok)}.dot.low{background:var(--low)}.dot.out{background:var(--out)}
+.more{font-size:9px;color:var(--g);align-self:center;margin-left:2px}
+.it.dragging{opacity:.35}
+/* Palettenregal */
+.rack{position:relative;padding-left:34px;overflow-x:auto}
+.rkrow{display:flex;align-items:stretch;height:96px;position:relative}
+.rklv{position:absolute;left:-34px;bottom:14px;width:26px;height:26px;border-radius:4px;background:var(--k);color:var(--y);font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center}
+.bay{display:flex;gap:4px;padding:0 4px;border-left:7px solid #1F5FB0;flex:1;min-width:0}
+.bay:last-child{border-right:7px solid #1F5FB0}
+.slot{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;cursor:pointer;position:relative;padding-top:4px}
+.load{flex:1;display:flex;flex-wrap:wrap-reverse;align-content:flex-start;align-items:flex-end;gap:2px;padding:0 2px;min-height:0;overflow:hidden}
+.pallet{height:6px;margin:0 1px;background:repeating-linear-gradient(90deg,#B98B4E 0 9px,#8A6436 9px 12px)}
+.slot.free .pallet{background:none;border-top:1px dashed #C9C1AE}
+.lbl{background:#fff;border:1.5px solid var(--k);border-radius:2px;font-size:10px;font-weight:900;padding:0 3px;margin:2px auto 0;width:max-content;line-height:1.3;position:relative}
+.slot.free .lbl{border-color:#B8AE97;color:#A39A86}
+.lbl .st{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;vertical-align:0}
+.beam{height:7px;background:#F07D1A}
+.floor{height:8px;background:#8E8E8E;border-radius:0 0 3px 3px}
+.other{display:flex;gap:12px;flex-wrap:wrap}
+.ot{flex:1 1 200px;background:#fff;border-radius:12px;padding:10px 14px;border-left:5px solid var(--low);font-size:12px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.05)}
+.ot b{font-size:15px;display:block}
+/* Draufsicht */
+.plan svg{width:100%;height:auto;display:block}
+.plan .z{cursor:pointer}.plan .z:hover rect.zb{stroke:#1F5FB0;stroke-width:3}
+/* Seitenleiste */
+.side{display:flex;flex-direction:column;gap:12px;position:sticky;top:12px;align-self:start;max-height:calc(100vh - 24px)}
+.card{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:14px}
+.card.y{background:var(--yl);border:2px solid var(--y)}
+.card .pill{display:block;width:100%;text-align:center;margin-top:8px;text-decoration:none}
+.det{overflow:auto;min-height:120px}
+.det h4{margin:0;font:700 18px/1.2 "NeoSansWCT","Segoe UI",sans-serif}
+.det .s{font-size:11px;color:var(--g);margin:2px 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 4px;border-top:1px solid #EFEFEF;font-size:12px;cursor:pointer;border-radius:6px}
+.row:hover{background:var(--yl)}
+.row .h{color:var(--g);font-size:10px}
+.chip{border-radius:999px;padding:3px 10px;font-weight:700;font-size:11px;white-space:nowrap}
+.chip.ok{background:var(--okb);color:var(--ok)}.chip.low{background:var(--lowb);color:#7A5E00}.chip.out{background:var(--outb);color:var(--out)}.chip.unk{background:#eee;color:#555}
+/* Tabellen */
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#8a6d00;padding:6px 8px;border-bottom:2px solid var(--line);cursor:pointer;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #eee;vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--yl)}
+.num{text-align:right;white-space:nowrap}
+.pos{color:var(--ok);font-weight:700}.neg{color:var(--out);font-weight:700}
+/* Dialog */
+dialog{border:0;border-radius:18px;padding:0;max-width:880px;width:94vw;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(13,17,18,.55)}
+.dh{background:var(--k);color:#fff;padding:14px 20px;border-bottom:4px solid var(--y);display:flex;align-items:center;gap:12px}
+.dh b{font:700 18px/1.2 "NeoSansWCT","Segoe UI",sans-serif}
+.dh .x{margin-left:auto;background:none;border:0;color:var(--y);font-size:22px;cursor:pointer}
+.db{padding:18px 20px;display:grid;grid-template-columns:300px 1fr;gap:20px}
+.pic{width:300px;height:300px;background:#F1F2F4;border-radius:12px;display:grid;place-items:center;overflow:hidden;color:var(--g);font-size:12px;text-align:center}
+.pic img{max-width:100%;max-height:100%;object-fit:contain}
+.thumbs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.thumbs button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}
+.thumbs button.on{background:var(--y);border-color:var(--y)}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:4px 12px;font-size:13px}
+.kv span{color:var(--g)}
+.bigq{background:var(--k);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;display:flex;align-items:baseline;gap:10px}
+.bigq b{font:700 26px/1 "NeoSansWCT","Segoe UI",sans-serif}
+.bigq small{color:var(--y);font-size:10px;letter-spacing:.06em;text-transform:uppercase}
+.form{background:var(--yl);border-radius:12px;padding:12px;margin-top:12px}
+.form .seg{display:flex;gap:6px;margin-bottom:8px}
+.form .seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px;cursor:pointer;font-weight:700}
+.form .seg button.on{background:var(--k);color:var(--y);border-color:var(--k)}
+.form input{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;margin-bottom:6px;background:#fff}
+.form input.bad{border-color:var(--out);background:#fff6f6}
+.form .msg{font-size:12px;color:var(--out);min-height:16px}
+.form .okm{color:var(--ok)}
+.hist{font-size:12px;margin-top:10px}
+.hist div{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:4px 0;gap:8px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 18px;border-radius:999px;border-bottom:3px solid var(--y);z-index:99;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-transform:uppercase;margin-top:24px}
+@media (max-width:1200px){.wrap{grid-template-columns:1fr}.side{position:static;max-height:none}.regale{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">LAGER</div>
+ <div><div class="ttl" id="ttl">Lager-App IV · Lagerplan</div><div class="sub" id="sub">Live aus „LagerListe PowerApps“ · dieselben Daten wie die App in Teams</div></div>
+ <div class="sp"></div>
+ <nav id="nav">
+  <button class="pill on" data-v="plan">Lagerplan</button>
+  <button class="pill" data-v="top">Draufsicht</button>
+  <button class="pill" data-v="list">Artikelliste</button>
+  <button class="pill" data-v="moves">Warenbewegung</button>
+ </nav>
+ <button class="who" id="who" title="Name für Buchungen">👤 <span id="whoN">Name?</span></button>
+ <button class="pill" id="reload" style="background:transparent;color:#fff;border-color:#555" title="Neu laden">⟳</button>
+ <a href="https://www.innovence.de" target="_blank" rel="noopener"><img class="inno" src="../tracker/innovence.png" alt="INNOVENCE" onerror="this.style.display='none'"></a>
+</header>
+
+<div class="wrap">
+ <main>
+  <div id="msg"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="bar">
+   <input class="search" id="q" placeholder="🔍 Artikel, Hersteller oder Lagerplatz suchen … (Treffer werden im Plan markiert)">
+   <button class="pill on" data-f="all">Alle</button><button class="pill" data-f="low">Knapp</button><button class="pill" data-f="out">Leer</button>
+  </div>
+  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · ◉ Trommel = Kabel (m)</span><span class="tip">Tipp: Karton per Maus auf einen anderen Platz ziehen = umlagern</span></div>
+
+  <section id="vPlan">
+   <h3>Fachregale 1 – 8 <small>je Regal 2 Felder × 6 Böden · große Regalnummer vorn · Aufkleber x.1 – x.12 am Boden · Klick zeigt die Artikel rechts</small></h3>
+   <div class="sec"><div class="regale" id="regale"></div></div>
+   <h3>Palettenregal <small>Ebene A Boden · B Mitte · C oben · Plätze von links nach rechts 1 – 20 · Aufkleber an der Traverse</small></h3>
+   <div class="sec"><div class="rack" id="rack"></div></div>
+   <h3>Weitere Lagerorte</h3>
+   <div class="other" id="other"></div>
+  </section>
+
+  <section id="vTop" class="hidden">
+   <h3>Draufsicht Lagerhalle <small>schematisch · vorne = Halleneingang · Klick auf einen Bereich springt in den Lagerplan</small></h3>
+   <div class="sec plan" id="plan"></div>
+  </section>
+
+  <section id="vList" class="hidden">
+   <h3>Artikelliste <small id="lcnt"></small></h3>
+   <div class="sec" style="overflow:auto"><table><thead><tr>
+    <th data-s="t">Artikel</th><th data-s="h">Hersteller</th><th data-s="lp">Lagerplatz</th><th data-s="q" class="num">Menge</th><th data-s="p" class="num">Preis EK</th><th data-s="w" class="num">Wert</th></tr></thead><tbody id="tb"></tbody></table></div>
+  </section>
+
+  <section id="vMoves" class="hidden">
+   <h3>Warenbewegung <small>letzte 300 Buchungen aus „Articel Movement“</small></h3>
+   <div class="sec" style="overflow:auto"><table><thead><tr><th>Datum</th><th>Artikel</th><th class="num">Alt → Neu</th><th class="num">Menge</th><th>Projekt / Bestellung</th><th>Von</th></tr></thead><tbody id="mb"></tbody></table></div>
+  </section>
+  <footer>Innovence Airport Systems GmbH · Lager-App IV · V 1.2</footer>
+ </main>
+
+ <aside class="side">
+  <div class="card y"><b style="font-size:15px">Lager-App IV</b>
+   <a class="pill y" href="https://apps.powerapps.com/play/e/default-8a82f600-5e7a-4c00-8761-4a13d8e858e3/a/bd931db3-2a5c-44e4-a834-4dd6bf2181bd?tenantId=8a82f600-5e7a-4c00-8761-4a13d8e858e3" target="_blank" rel="noopener">Lager-App öffnen (Handy-Ansicht)</a>
+   <a class="pill" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Freigegebene%20Dokumente/Lager-App%20Handbuch/Lager-App_IV_v1.2_Info.pdf" target="_blank" rel="noopener">Handbuch V 1.2 (PDF)</a>
+   <a class="pill" href="https://innovencede.sharepoint.com/sites/IVTeamSharing/Lists/LagerListe%20PowerApps1/AllItems.aspx" target="_blank" rel="noopener">Liste in SharePoint</a>
+  </div>
+  <div class="card det" id="det"><div class="s">Fach oder Palettenplatz anklicken, um die Artikel zu sehen.</div></div>
+ </aside>
+</div>
+<dialog id="dlg"></dialog>
+
+<script>
+// ===== Konfiguration (gleiche Technik wie AES / Warranty Case Tracker) =====
+// Lese-Flow-URL (#r=…) und Schreib-Flow-URL (#w=…) werden einmalig per Link übergeben und im Browser gemerkt.
+const _h=new URLSearchParams(location.hash.slice(1));
+for(const [k,s] of [["r","lager-read"],["w","lager-write"]]){if(_h.get(k)){try{localStorage.setItem(s,_h.get(k))}catch(e){}}}
+if(_h.get("r")||_h.get("w")){history.replaceState(null,"",location.pathname)}
+const _ls=k=>{try{return localStorage.getItem(k)||""}catch(e){return""}};
+const CFG={get read(){return _ls("lager-read")},get write(){return _ls("lager-write")},sp:"https://innovencede.sharepoint.com"};
+const LOW=10;
+// Fach-Nummerierung: linkes Feld oben→unten x.1–x.6, rechtes Feld x.7–x.12
+const FACH_ORDER=[[1,2,3,4,5,6],[7,8,9,10,11,12]];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtN=n=>n==null||n===""?"–":Number(n).toLocaleString("de-DE",{maximumFractionDigits:2});
+const fmtE=n=>n==null?"–":Number(n).toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+let ITEMS=[],MOVES=[],BYLOC={},filt="all",selLoc=null,sortK="t",sortD=1,view="plan";
+
+function st(q){return q==null?"unk":q<=0?"out":q<=LOW?"low":"ok"}
+function worst(list){let r="ok";for(const i of list){const s=st(i.q);if(s==="out")return"out";if(s==="low")r="low"}return list.length?r:"free"}
+function locs(raw){return String(raw||"").split(/\s*(?:,|\+|\/|;|\bund\b)\s*/i).map(s=>s.trim().toUpperCase()).filter(Boolean)}
+function isCable(i){return /^(m|meter|mtr)\.?$/i.test(String(i.u||"").trim())}
+function norm(x){const att=(x.AttachmentFiles||[]).map(a=>({name:a.FileName,url:a.ServerRelativeUrl}));
+ return{id:x.ID,t:x.Title||"",h:x.field_1||"",p:x.field_2,q:x.field_3,u:(x.field_4||"").trim(),lp:(x.field_5||"").trim(),det:x.field_6||"",desc:x.Description||"",mod:x.Modified,att}}
+function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
+
+async function load(){
+ $("#msg").innerHTML="";
+ if(!CFG.read){$("#msg").innerHTML=`<div class="note">Keine Datenverbindung hinterlegt. Bitte die Seite über den Link auf der TeamSharing-Seite „Lager-App“ öffnen.</div>`;return}
+ $("#kpis").innerHTML=`<div class="note" style="grid-column:1/-1">Lade Bestände …</div>`;
+ try{const r=await fetch(CFG.read,{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json();ITEMS=(j.items||[]).map(norm);MOVES=j.moves||[];
+  $("#sub").textContent=`Live aus „LagerListe PowerApps“ · ${ITEMS.length} Artikel · Stand ${new Date(j.ts||Date.now()).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}`;
+  if(!CFG.write)$("#msg").innerHTML=`<div class="note">Nur Ansicht – Buchen und Umlagern sind über diesen Link nicht freigeschaltet.</div>`;
+ }catch(e){$("#msg").innerHTML=`<div class="err">Daten konnten nicht geladen werden (${esc(e.message)}).</div>`;ITEMS=[]}
+ index();render();
+}
+function index(){BYLOC={};for(const i of ITEMS){const l=locs(i.lp);(l.length?l:["OHNE"]).forEach(k=>(BYLOC[k]=BYLOC[k]||[]).push(i))}}
+function matches(i){const q=$("#q").value.trim().toLowerCase();
+ const okF=filt==="all"||st(i.q)===filt;if(!okF)return false;if(!q)return true;
+ return [i.t,i.h,i.lp,i.desc,i.det].join(" ").toLowerCase().includes(q)}
+function vis(k){return (BYLOC[k]||[]).filter(matches)}
+const searching=()=>!!$("#q").value.trim()||filt!=="all";
+
+// ===== Gegenstand (Karton / Trommel) =====
+function itemEl(i,size,loc){
+ const s=st(i.q),q=Number(i.q)||0,cab=isCable(i);
+ if(cab){const d=Math.round(size*(0.75+Math.min(1,Math.log10(q+1)/3.3)*0.6));const col=/rot|red|\bre\b/i.test(i.t)?" red":/gn\/ge|gelb/i.test(i.t)?" ylw":"";
+  return `<span class="it drum${col}" draggable="true" data-id="${i.id}" data-loc="${loc}" title="${esc(i.t)} · ${fmtN(i.q)} ${esc(i.u)}" style="width:${d}px;height:${d}px"><span class="dot ${s}"></span></span>`}
+ const h=Math.round(size*(0.45+Math.min(1,Math.log10(q+1)/3)*0.75)),w=Math.round(size*(0.75+Math.min(1,Math.log10(q+1)/3)*0.35));
+ return `<span class="it box" draggable="true" data-id="${i.id}" data-loc="${loc}" title="${esc(i.t)} · ${fmtN(i.q)} ${esc(i.u)}" style="width:${w}px;height:${h}px"><span class="dot ${s}"></span></span>`}
+function itemsHtml(list,size,max,loc){const a=list.slice(0,max).map(i=>itemEl(i,size,loc)).join("");return a+(list.length>max?`<span class="more">+${list.length-max}</span>`:"")}
+
+// ===== Rendering =====
+function render(){
+ document.querySelectorAll("#nav .pill").forEach(b=>b.classList.toggle("on",b.dataset.v===view));
+ $("#vPlan").classList.toggle("hidden",view!=="plan");$("#vTop").classList.toggle("hidden",view!=="top");
+ $("#vList").classList.toggle("hidden",view!=="list");$("#vMoves").classList.toggle("hidden",view!=="moves");
+ kpis();
+ if(view==="plan")plan();if(view==="top")topView();if(view==="list")list();if(view==="moves")moves();
+ det();
+}
+function kpis(){
+ const n=ITEMS.length,lo=ITEMS.filter(i=>st(i.q)==="low").length,ou=ITEMS.filter(i=>st(i.q)==="out").length;
+ const w=ITEMS.reduce((s,i)=>s+(Number(i.q)||0)*(Number(i.p)||0),0),pl=Object.keys(BYLOC).filter(k=>k!=="OHNE").length;
+ $("#kpis").innerHTML=`<button class="kpi${filt==="all"?" on":""}" data-f="all"><span>Artikel</span><b>${n}</b></button>
+ <button class="kpi" data-v2="top"><span>Belegte Lagerplätze</span><b>${pl}</b></button>
+ <button class="kpi low${filt==="low"?" on":""}" data-f="low"><span>Knapp (≤ ${LOW})</span><b>${lo}</b></button>
+ <button class="kpi out${filt==="out"?" on":""}" data-f="out"><span>Leer</span><b>${ou}</b></button>
+ <button class="kpi" data-v2="list"><span>Lagerwert</span><b>${Math.round(w).toLocaleString("de-DE")} €</b></button>`;
+}
+function cls(k){const all=BYLOC[k]||[];const v=vis(k);let c=all.length?"":" free";if(searching()&&v.length)c+=" hit";if(selLoc===k)c+=" sel";return c}
+function plan(){
+ let h="";
+ for(let r=1;r<=8;r++){h+=`<div class="reg"><div class="signl">REGAL</div><div class="sign">${r}</div><div class="frame">`;
+  for(const colF of FACH_ORDER){h+=`<div class="col">`;for(const f of colF){const k=r+"."+f,all=BYLOC[k]||[],show=searching()?vis(k):all;
+    h+=`<div class="shelf${cls(k)}" data-loc="${k}" title="Fach ${k}: ${all.length} Artikel"><div class="in">${itemsHtml(show,16,6,k)}</div>${all.length?`<span class="st ${worst(all)}"></span>`:""}<span class="sk">${k}</span></div>`}
+   h+=`</div>`}
+  h+=`</div><div class="feet"><i></i><i></i><i></i></div></div>`}
+ $("#regale").innerHTML=h;
+ let p="";for(const lv of["C","B","A"]){p+=`<div class="rkrow"><div class="rklv">${lv}</div>`;
+  for(let b=0;b<10;b++){p+=`<div class="bay">`;for(let s=1;s<=2;s++){const k=lv+(b*2+s),all=BYLOC[k]||[],show=searching()?vis(k):all;
+    p+=`<div class="slot${cls(k)}" data-loc="${k}" title="Platz ${k}: ${all.length} Artikel"><div class="load">${itemsHtml(show,22,6,k)}</div><div class="pallet"></div><div class="lbl">${k}${all.length?`<span class="st ${worst(all)}"></span>`:""}</div></div>`}
+   p+=`</div>`}
+  p+=`</div>`+(lv==="A"?`<div class="floor"></div>`:`<div class="beam"></div>`)}
+ $("#rack").innerHTML=p;
+ const known=k=>/^[1-8]\.(\d|1[0-2])$/.test(k)||/^[ABC]([1-9]|1\d|20)$/.test(k);
+ const oth=Object.keys(BYLOC).filter(k=>!known(k)).sort((a,b)=>BYLOC[b].length-BYLOC[a].length);
+ $("#other").innerHTML=oth.map(k=>{const a=BYLOC[k],w=worst(a),v=vis(k);
+  return `<div class="ot${selLoc===k?" sel":""}" data-loc="${k}" style="border-left-color:${w==="out"?"var(--out)":w==="low"?"var(--low)":"var(--ok)"}${searching()&&v.length?";outline:2px dashed #1F5FB0":""}"><b>${k==="OHNE"?"Ohne Lagerplatz":esc(k)}</b>${a.length} Artikel · ${a.filter(i=>st(i.q)==="low").length} knapp · ${a.filter(i=>st(i.q)==="out").length} leer</div>`}).join("");
+}
+function zoneStat(keys){const a=keys.flatMap(k=>BYLOC[k]||[]);return{n:a.length,w:worst(a),hit:searching()&&keys.some(k=>vis(k).length)}}
+function topView(){
+ // Halle: vorne (unten) Eingang, links Gang mit Bauzaun, rechts vorne Palettenregal entlang der Wand, hinten quer die Fachregale 1–8
+ const W=1000,H=620,col={ok:"#107C10",low:"#E9B100",out:"#A4262C",free:"#C9C1AE"};
+ let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI,sans-serif">
+ <rect x="20" y="20" width="960" height="560" fill="#ECEAE4" stroke="#0D1112" stroke-width="4" rx="4"/>
+ <line x1="230" y1="160" x2="230" y2="580" stroke="#9aa0a6" stroke-width="3" stroke-dasharray="10 6"/>
+ <text x="125" y="380" text-anchor="middle" fill="#6b7075" font-size="13" transform="rotate(-90 125 380)">Gang · Bauzaun</text>
+ <rect x="440" y="575" width="220" height="10" fill="#FDD913"/><text x="550" y="606" text-anchor="middle" font-size="13" font-weight="700">Eingang / vorne</text>
+ <text x="500" y="45" text-anchor="middle" font-size="12" fill="#6b7075">hinten</text>`;
+ // Fachregale quer hinten
+ for(let r=1;r<=8;r++){const keys=Array.from({length:12},(_,i)=>r+"."+(i+1)),z=zoneStat(keys);const x=245+(r-1)*90,y=58;
+  s+=`<g class="z" data-go="reg" data-r="${r}"><rect class="zb" x="${x}" y="${y}" width="78" height="92" rx="3" fill="#D5D9DD" stroke="${z.hit?"#1F5FB0":"#8C939A"}" stroke-width="${z.hit?4:2}" ${z.hit?'stroke-dasharray="6 3"':""}/>
+  <rect x="${x}" y="${y}" width="78" height="10" fill="${col[z.w]}"/>
+  <text x="${x+39}" y="${y+56}" text-anchor="middle" font-size="30" font-weight="900">${r}</text>
+  <text x="${x+39}" y="${y+80}" text-anchor="middle" font-size="11" fill="#444">${z.n} Art.</text></g>`}
+ s+=`<text x="600" y="172" text-anchor="middle" font-size="12" fill="#6b7075">Fachregale 1 – 8 (quer)</text>`;
+ // Palettenregal vorne rechts entlang der Wand, 20 Plätze von vorne nach hinten
+ const x0=870,yB=560;
+ for(let i=1;i<=20;i++){const keys=["A"+i,"B"+i,"C"+i],z=zoneStat(keys);const y=yB-i*18;
+  s+=`<g class="z" data-go="pal" data-p="${i}"><rect class="zb" x="${x0}" y="${y}" width="90" height="16" fill="${z.n?"#E8D3AE":"#F4F1EA"}" stroke="${z.hit?"#1F5FB0":"#1F5FB0"}" stroke-width="${z.hit?3:1}"/>
+  <rect x="${x0}" y="${y}" width="8" height="16" fill="${col[z.w]}"/><text x="${x0+50}" y="${y+12}" text-anchor="middle" font-size="10">${i} · ${z.n}</text></g>`}
+ s+=`<rect x="862" y="${yB-20*18}" width="6" height="${20*18}" fill="#F07D1A"/>
+ <text x="840" y="${yB-10*18}" text-anchor="middle" font-size="12" fill="#6b7075" transform="rotate(-90 840 ${yB-10*18})">Palettenregal A/B/C · Plätze 1 – 20</text>
+ <text x="560" y="380" text-anchor="middle" font-size="12" fill="#9aa0a6">Fahrweg / Stellfläche</text></svg>
+ <div class="leg" style="margin-top:8px"><span>Maße schematisch – die echten Längen und Breiten kann ich eintragen, sobald sie vorliegen.</span></div>`;
+ $("#plan").innerHTML=s;
+}
+function list(){
+ const a=ITEMS.filter(matches).map(i=>({...i,w:(Number(i.q)||0)*(Number(i.p)||0)}));
+ const key={t:i=>i.t.toLowerCase(),h:i=>i.h.toLowerCase(),lp:i=>i.lp,q:i=>Number(i.q)||0,p:i=>Number(i.p)||0,w:i=>i.w}[sortK];
+ a.sort((x,y)=>{const A=key(x),B=key(y);return(A>B?1:A<B?-1:0)*sortD});
+ $("#lcnt").textContent=`${a.length} von ${ITEMS.length} Artikeln`;
+ $("#tb").innerHTML=a.map(i=>`<tr data-id="${i.id}"><td><b>${esc(i.t)}</b><div style="font-size:11px;color:var(--g)">${esc(i.desc)}</div></td><td>${esc(i.h)}</td><td>${esc(i.lp)}</td>
+  <td class="num"><span class="chip ${st(i.q)}">${fmtN(i.q)} ${esc(i.u)}</span></td><td class="num">${i.p!=null?fmtE(i.p):"–"}</td><td class="num">${i.p!=null?fmtE(i.w):"–"}</td></tr>`).join("");
+}
+function moves(){
+ $("#mb").innerHTML=MOVES.map(m=>{const d=Number(m.transaktion_menge);const w=m.Title&&/^Web:/.test(m.Title)?m.Title.replace(/^Web:\s*/,"")+" (Web)":(m.Author&&m.Author.Title)||"";
+  return `<tr data-id="${m.LagerlisteID}"><td>${new Date(m.Created).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}</td><td>${esc(m.Artikel_Bew)}</td><td class="num">${fmtN(m.old_artikel_menge)} → ${fmtN(m.Artikel_Bew_Zahl)}</td>
+  <td class="num ${d>0?"pos":"neg"}">${d>0?"+":""}${esc(m.transaktion_menge)}</td><td>${esc(m.Project_x002f_PurchaseNo)}</td><td>${esc(w)}</td></tr>`}).join("");
+}
+function det(){
+ const el=$("#det");if(!selLoc){el.innerHTML=`<div class="s">Fach oder Palettenplatz anklicken, um die Artikel zu sehen.</div>`;return}
+ const a=BYLOC[selLoc]||[],typ=/^[ABC]\d/.test(selLoc)?`Palettenregal · Ebene ${selLoc[0]}`:/^\d\./.test(selLoc)?`Fachregal ${selLoc.split(".")[0]}`:"Lagerort";
+ el.innerHTML=`<h4>${/^\d\./.test(selLoc)?"Fach":/^[ABC]\d/.test(selLoc)?"Platz":""} ${esc(selLoc==="OHNE"?"ohne Lagerplatz":selLoc)}</h4><div class="s">${typ} · ${a.length} Artikel · ${a.filter(i=>st(i.q)==="low").length} knapp · ${a.filter(i=>st(i.q)==="out").length} leer</div>
+ ${a.length?a.map(i=>`<div class="row" data-id="${i.id}"><div><b>${esc(i.t)}</b><div class="h">${esc(i.h)}${locs(i.lp).length>1?" · auch "+esc(locs(i.lp).filter(x=>x!==selLoc).join(", ")):""}</div></div><span class="chip ${st(i.q)}">${fmtN(i.q)} ${esc(i.u)}</span></div>`).join(""):`<div class="s">Dieser Platz ist frei. Kartons können hierher gezogen werden.</div>`}`;
+}
+
+// ===== Popup =====
+let CUR=null,dir=1;
+function openItem(id){
+ const i=ITEMS.find(x=>x.id==id);if(!i)return;CUR=i;dir=1;const d=$("#dlg"),s=st(i.q);
+ const hist=MOVES.filter(m=>m.LagerlisteID==i.id).slice(0,6);
+ d.innerHTML=`<div class="dh"><b>${esc(i.t)}</b><span class="chip ${s}">${s==="ok"?"Bestand ok":s==="low"?"knapp":s==="out"?"leer":"–"}</span><button class="x" onclick="dlg.close()">✕</button></div>
+ <div class="db"><div><div class="pic" id="pic">${i.att.length?"Bild wird geladen …":"📷<br>kein Bild"}</div>
+  ${i.att.length>1?`<div class="thumbs">${i.att.map((a,n)=>`<button data-n="${n}"${n?"":` class="on"`}>Bild ${n+1}</button>`).join("")}</div>`:""}</div>
+  <div><div class="bigq"><div><small>Lagermenge</small><br><b>${fmtN(i.q)} ${esc(i.u||"St.")}</b></div><div style="margin-left:auto;text-align:right"><small>Lagerplatz</small><br><b style="font-size:18px">${esc(i.lp||"–")}</b></div></div>
+  <div class="kv"><span>Hersteller</span><div>${esc(i.h)||"–"}</div><span>Beschreibung</span><div>${esc(i.desc)||"–"}</div><span>Details</span><div>${esc(i.det)||"–"}</div>
+   <span>Preis EK</span><div>${i.p!=null?fmtE(i.p):"–"}</div><span>Lagerwert</span><div>${i.p!=null?fmtE((Number(i.q)||0)*i.p):"–"}</div><span>Geändert</span><div>${i.mod?new Date(i.mod).toLocaleDateString("de-DE"):"–"}</div></div>
+  ${CFG.write?`<div class="form"><div class="seg"><button class="on" data-d="1">＋ Zugang</button><button data-d="-1">－ Abgang</button></div>
+   <input id="fq" type="number" min="1" step="any" placeholder="Menge *"><input id="fp" placeholder="Projekt- / Bestellnummer *">
+   <div class="msg" id="fm"></div><button class="pill y" id="fb" style="width:100%">Buchen</button>
+   <div style="display:flex;gap:6px;margin-top:10px"><input id="fl" placeholder="Umlagern nach … (z. B. 2.5 oder B7)" style="margin:0"><button class="pill" id="fmv">Umlagern</button></div></div>`:""}
+  ${hist.length?`<div class="hist"><b>Letzte Buchungen</b>${hist.map(m=>`<div><span>${new Date(m.Created).toLocaleDateString("de-DE")} · ${esc(m.Project_x002f_PurchaseNo||"")}</span><span class="${Number(m.transaktion_menge)>0?"pos":"neg"}">${Number(m.transaktion_menge)>0?"+":""}${esc(m.transaktion_menge)}</span></div>`).join("")}</div>`:""}
+ </div></div>`;
+ d.showModal();if(i.att.length)showPic(0);
+ d.querySelectorAll(".thumbs button").forEach(b=>b.onclick=()=>{d.querySelectorAll(".thumbs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");showPic(+b.dataset.n)});
+ d.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{d.querySelectorAll(".seg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");dir=+b.dataset.d});
+ if(CFG.write){$("#fb").onclick=book;$("#fmv").onclick=()=>{const to=$("#fl").value.trim().toUpperCase();if(!to)return;const from=locs(i.lp)[0]||"";askMove(i,from,to)}}
+}
+const PICS={};
+async function showPic(n){const i=CUR,a=i.att[n],box=$("#pic");if(!a)return;const key=i.id+"/"+a.name;
+ if(PICS[key]){box.innerHTML=`<img src="${PICS[key]}" alt="">`;return}
+ const url=CFG.sp+encodeURI(a.url);const img=new Image();
+ img.onload=()=>{PICS[key]=url;if(CUR===i)box.innerHTML="";box.appendChild(img)};
+ img.onerror=async()=>{try{const r=await fetch(CFG.read,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({op:"img",id:i.id,file:a.name})});const j=await r.json();
+   PICS[key]=`data:${j.type||"image/jpeg"};base64,${j.b64}`;if(CUR===i)box.innerHTML=`<img src="${PICS[key]}" alt="">`}catch(e){if(CUR===i)box.textContent="Bild konnte nicht geladen werden."}};
+ img.src=url;
+}
+function user(){let n=_ls("lager-user");if(!n){n=(prompt("Wer bucht? Bitte Vor- und Nachnamen eingeben (wird im Buchungsprotokoll vermerkt).")||"").trim();if(n){try{localStorage.setItem("lager-user",n)}catch(e){}}}$("#whoN").textContent=n||"Name?";return n}
+async function post(body){const r=await fetch(CFG.write,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(j.error?(j.error+(j.verfuegbar!=null?` – verfügbar: ${fmtN(j.verfuegbar)}`:"")):"HTTP "+r.status);return j}
+async function book(){
+ const i=CUR,q=Number($("#fq").value),p=$("#fp").value.trim(),m=$("#fm");
+ $("#fq").classList.toggle("bad",!(q>0));$("#fp").classList.toggle("bad",!p);
+ const miss=[!(q>0)&&"Menge",!p&&"Projekt- / Bestellnummer"].filter(Boolean);
+ if(miss.length){m.className="msg";m.textContent="⚠ Bitte ausfüllen: "+miss.join(", ");return}
+ if(dir<0&&q>(Number(i.q)||0)){m.className="msg";m.textContent=`⚠ Nicht genug Bestand – verfügbar: ${fmtN(i.q)} ${i.u}`;return}
+ const u=user();if(!u){m.textContent="⚠ Bitte einen Namen angeben.";return}
+ $("#fb").disabled=true;m.className="msg okm";m.textContent="Wird gebucht …";
+ try{const j=await post({op:"book",id:i.id,delta:dir*q,projekt:p,user:u});toast(`Gebucht: ${i.t} ${dir>0?"+":"−"}${fmtN(q)} → neuer Bestand ${fmtN(j.neu)}`);dlg.close();await load()}
+ catch(e){$("#fb").disabled=false;m.className="msg";m.textContent="⚠ "+e.message}
+}
+function askMove(i,from,to){
+ if(!/^([1-8]\.(\d|1[0-2])|[ABC]([1-9]|1\d|20)|[A-Z0-9][A-Z0-9 .\-]*)$/.test(to)){toast("Ungültiger Lagerplatz");return}
+ const L=locs(i.lp);let nl=L.length?L.map(x=>x===from?to:x):[to];nl=[...new Set(nl)];const neu=nl.join(", ");
+ if(neu===locs(i.lp).join(", ")){toast("Kein neuer Lagerplatz");return}
+ const d=$("#dlg");d.innerHTML=`<div class="dh"><b>Umlagern</b><button class="x" onclick="dlg.close()">✕</button></div>
+ <div style="padding:20px"><p style="margin-top:0"><b>${esc(i.t)}</b> (${fmtN(i.q)} ${esc(i.u)})</p>
+ <p>von <b>${esc(from||"–")}</b> nach <b>${esc(to)}</b><br><small style="color:var(--g)">Lagerplatz neu: ${esc(neu)} · die Menge bleibt gleich</small></p>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" onclick="dlg.close()">Abbrechen</button><button class="pill y" id="mvok">Umlagern</button></div><div class="msg" id="mvm" style="color:var(--out);font-size:12px;margin-top:6px"></div></div>`;
+ if(!d.open)d.showModal();
+ $("#mvok").onclick=async()=>{const u=user();if(!u)return;$("#mvok").disabled=true;
+  try{await post({op:"move",id:i.id,lagerplatz:neu,user:u});toast(`${i.t}: ${from||"–"} → ${to}`);d.close();selLoc=to;await load()}
+  catch(e){$("#mvok").disabled=false;$("#mvm").textContent="⚠ "+e.message}};
+}
+
+// ===== Ereignisse =====
+document.addEventListener("click",e=>{
+ const nv=e.target.closest("#nav .pill");if(nv){view=nv.dataset.v;render();return}
+ const k2=e.target.closest("[data-v2]");if(k2){view=k2.dataset.v2;render();return}
+ const f=e.target.closest("[data-f]");if(f){filt=f.dataset.f;document.querySelectorAll(".bar [data-f]").forEach(b=>b.classList.toggle("on",b.dataset.f===filt));render();return}
+ const it=e.target.closest(".it");if(it){openItem(it.dataset.id);return}
+ const row=e.target.closest(".row,#tb tr,#mb tr");if(row&&row.dataset.id){openItem(row.dataset.id);return}
+ const lc=e.target.closest("[data-loc]");if(lc&&!e.target.closest("dialog")){selLoc=lc.dataset.loc;render();return}
+ const z=e.target.closest(".z");if(z){view="plan";render();setTimeout(()=>{const t=z.dataset.go==="reg"?document.querySelectorAll(".reg")[z.dataset.r-1]:$("#rack");t&&t.scrollIntoView({behavior:"smooth",block:"center"})},50);return}
+ const th=e.target.closest("th[data-s]");if(th){if(sortK===th.dataset.s)sortD=-sortD;else{sortK=th.dataset.s;sortD=1}list();return}
+});
+$("#q").addEventListener("input",()=>render());
+$("#reload").onclick=load;
+$("#who").onclick=()=>{try{localStorage.removeItem("lager-user")}catch(e){}user()};
+// Drag & Drop
+document.addEventListener("dragstart",e=>{const it=e.target.closest&&e.target.closest(".it");if(!it)return;if(!CFG.write){e.preventDefault();toast("Umlagern ist über diesen Link nicht freigeschaltet");return}
+ e.dataTransfer.setData("text/plain",it.dataset.id+"|"+it.dataset.loc);e.dataTransfer.effectAllowed="move";it.classList.add("dragging")});
+document.addEventListener("dragend",e=>{document.querySelectorAll(".dragging,.drop").forEach(x=>x.classList.remove("dragging","drop"))});
+document.addEventListener("dragover",e=>{const t=e.target.closest&&e.target.closest(".shelf,.slot,.ot");if(!t)return;e.preventDefault();document.querySelectorAll(".drop").forEach(x=>x!==t&&x.classList.remove("drop"));t.classList.add("drop")});
+document.addEventListener("dragleave",e=>{const t=e.target.closest&&e.target.closest(".shelf,.slot,.ot");if(t&&!t.contains(e.relatedTarget))t.classList.remove("drop")});
+document.addEventListener("drop",e=>{const t=e.target.closest&&e.target.closest(".shelf,.slot,.ot");if(!t)return;e.preventDefault();t.classList.remove("drop");
+ const [id,from]=(e.dataTransfer.getData("text/plain")||"").split("|");const to=t.dataset.loc;if(!id||!to||to===from||to==="OHNE")return;
+ const i=ITEMS.find(x=>x.id==id);if(i)askMove(i,from==="OHNE"?"":from,to)});
+
+$("#whoN").textContent=_ls("lager-user")||"Name?";
+load();
+</script>
+</body>
+</html>
