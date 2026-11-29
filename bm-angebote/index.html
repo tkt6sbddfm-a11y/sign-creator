@@ -144,6 +144,9 @@ details.hk>summary::before,.lvw>summary::before{content:"▸ ";color:var(--k)}de
 @media(max-width:900px){.dgrid{grid-template-columns:1fr}}
 .dhst{margin-left:auto}.dhst>*{font-size:16px!important;padding:7px 16px!important;border-radius:999px!important;font-weight:700}
 .stbox{background:#f6f6f2;border-radius:12px;padding:10px 12px;margin:4px 0 14px}.stbox h3{margin:0 0 6px;font-size:14px}.stbox .stbtns{margin:0}.stbox .stbtns .pill{background:#fff}.stbox .stbtns .pill.on{background:var(--k);color:var(--y)}
+.tlvt{width:100%;border-collapse:collapse;font-size:12px}.tlvt th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--g);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}.tlvt th.num,.tlvt td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tlvt td{padding:4px 6px;border-bottom:1px dashed var(--line);vertical-align:top}.tlvt td:first-child{white-space:nowrap;color:var(--g)}.tlvt tr.t td{font-weight:700;background:#fafaf7;color:var(--k)}.tlvt tr.ts td{font-weight:700;font-size:11px;color:var(--g)}
+details.lt>summary{cursor:pointer;font-size:11px;color:var(--g)}details.lt>div{white-space:pre-line;font-size:11px;color:#555;padding:4px 0}
 </style>
 </head>
 <body>
@@ -509,10 +512,10 @@ function openA(id){
   </div><div class="dc2"><div class="stbox"><h3>Status setzen</h3>
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div></div>
   <div class="lv">${versionsHtml(x.Title,x.Id,null)}</div>
-  <div id="dHK" class="lv"></div>
-  <details class="lvw"><summary>LV-Positionen</summary><div id="dLV" class="lv"></div></details></div></div>
+  <details class="lvw" open><summary>LV-Positionen des Angebots</summary><div id="dLV" class="lv"></div></details>
+  <div id="dHK" class="lv"></div></div></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderHK("A",x);renderLV(x.Auftragsnummer,"Angebot");
+  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderHK("A",x);renderTLV(x);
   $$("#dr [data-set]").forEach(b=>b.onclick=()=>setStatus(x.Id,b.dataset.set,$("#dCmt").value));
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert");
 }
@@ -571,6 +574,52 @@ async function renderHK(kind,x){
     if(/Angebot \(Projekt|Auftragseingang/.test(sm.textContent))det.open=true;d.replaceWith(det)});
   bindVersions();
   $$("#dr .vna").forEach(sp_=>{const n=M.naByAng[sp_.dataset.t];if(n&&n.length)sp_.innerHTML=` <span class="vin" title="Im BauManager als Auftragseingang gebucht">→ ${esc(n.map(z=>z.ANR+" "+nT(z.NANR)).join(", "))}</span>`});
+}
+// ===== Angebots-LV aus BauManager-Datei (.tlv, vom PC-Export nach tlv\ kopiert) =====
+function parseTLV(t){
+  const L=t.replace(/\r/g,"").split("\n");const res={head:{},items:[],log:[],sum:null};
+  let cur=null,mode=null,titles={};
+  const cents=v=>{v=(v||"").trim();if(!v)return 0;if(v.includes(","))return parseFloat(v.replace(/\./g,"").replace(",","."))||0;return (parseInt(v,10)||0)/100};
+  for(let i=0;i<L.length;i++){const l=L[i];
+    const lg=l.match(/^(\d\d\.\d\d\.\d{4}) (\S+)\t(.*)$/);if(lg){res.log.push({d:lg[1],u:lg[2],t:lg[3].trim()});continue}
+    if(l.startsWith("#")){const f=l.split(";");const k=f[0];mode=null;
+      if(k=="#K02"){res.head.nr=f[1];res.head.nanr=f[2];res.head.projekt=f[6]}
+      else if(k=="#K09"){res.head.sum=parseFloat((f[3]||"").replace(",","."))||null}
+      else if(k=="#K10"){res.head.angelegt=f[1];res.head.angelegtVon=f[2];res.head.geaendert=f[3];res.head.geaendertVon=f[4]}
+      else if(/^#P[1-5]$/.test(k)){cur={typ:"T",lvl:+k[2],oz:f[2],text:""};res.items.push(cur);mode="ttl"}
+      else if(k=="#PP"){cur={typ:"P",oz:f[2],eh:f[15]||"",text:"",lang:[]};res.items.push(cur);mode=null}
+      else if(k=="#F1"&&cur&&cur.typ=="P"){cur.menge=parseFloat((f[27]||"").replace(",","."))||0;cur.ep=cents(f[32])+cents(f[41]);cur.gp=Math.round(cur.menge*cur.ep*100)/100;cur.ek=cents(f[8])}
+      else if(k=="#F2"&&cur&&cur.typ=="P"){mode="txt"}
+      else if(k=="#X"){cur=null}
+      continue}
+    if(mode=="ttl"&&cur&&!cur.text&&l.trim()){cur.text=l.trim();mode=null;continue}
+    if(mode=="txt"&&cur){if(!cur.text){if(l.trim())cur.text=l.trim()}else cur.lang.push(l)}
+  }
+  res.items.forEach(p=>{if(p.lang){p.lang=p.lang.join("\n").trim()}});
+  res.sum=Math.round(res.items.filter(p=>p.typ=="P").reduce((s,p)=>s+(p.gp||0),0)*100)/100;
+  res.prev=[...new Set(res.log.map(x=>(x.t.match(/Angebot Nr\.\s*(\S+)/)||[])[1]).filter(Boolean))];
+  return res}
+
+const TLVC={};
+async function tlvGet(nr){const k=(nr||"").replace(/[\\/:*?"<>|]/g,"_").trim();if(k in TLVC)return TLVC[k];try{TLVC[k]=parseTLV(await expText("tlv/"+k+".tlv"))}catch(e){TLVC[k]=null}return TLVC[k]}
+async function renderTLV(x){
+  const el=$("#dLV");if(!el)return;el.innerHTML=`<div class="meta">Lade Angebots-LV …</div>`;
+  const r=await tlvGet(x.Title);if($("#dLV")!==el)return;
+  if(!r){el.innerHTML=`<div class="meta">Zu ${esc(x.Title)} liegt keine BauManager-LV-Datei im Export. Der PC kopiert die .tlv-Dateien bei jedem Export in den Ordner „tlv“; nicht gefundene Dateien stehen in out/tlv_index.csv.</div>`;return}
+  const pos=r.items.filter(i=>i.typ=="P"),diff=x.Angebotswert!=null?Math.abs(r.sum-x.Angebotswert):null;
+  let h=`<div class="meta" style="margin-bottom:6px">${pos.length} Positionen · Summe <b>${eur(r.sum,2)}</b>${diff!=null?(diff<1.5?` <span style="color:#146c43">✓ passt zum Angebotswert</span>`:` <span style="color:#B42318">Angebotsbuch ${eur(x.Angebotswert,2)}</span>`):""} · LV-Datei angelegt ${esc(r.head.angelegt||"–")} (${esc(r.head.angelegtVon||"")}), geändert ${esc(r.head.geaendert||"–")} (${esc(r.head.geaendertVon||"")})</div>
+  <table class="tlvt"><thead><tr><th>OZ</th><th>Bezeichnung</th><th class="num">Menge</th><th>EH</th><th class="num">EP</th><th class="num">GP</th></tr></thead><tbody>`;
+  let tsum=null,tcur=null;const flush=()=>{if(tcur!=null){h+=`<tr class="ts"><td></td><td>Summe ${esc(tcur)}</td><td></td><td></td><td></td><td class="num">${eur(tsum,2)}</td></tr>`}};
+  for(const i of r.items){if(i.typ=="T"){flush();tcur=(i.oz?i.oz+" ":"")+(i.text||"");tsum=0;h+=`<tr class="t"><td>${esc(i.oz||"")}</td><td colspan="5">${esc(i.text||"")}</td></tr>`}
+    else{tsum=(tsum||0)+(i.gp||0);h+=`<tr><td>${esc(i.oz)}</td><td>${esc(i.text||"")}${i.lang?`<details class="lt"><summary>Langtext</summary><div>${esc(i.lang)}</div></details>`:""}</td><td class="num">${(i.menge||0).toLocaleString("de-DE")}</td><td>${esc(i.eh)}</td><td class="num">${eur(i.ep,2)}</td><td class="num">${eur(i.gp,2)}</td></tr>`}}
+  flush();h+=`<tr class="ts" style="border-top:2px solid var(--k)"><td></td><td>Gesamt netto</td><td></td><td></td><td></td><td class="num">${eur(r.sum,2)}</td></tr></tbody></table>`;
+  if(r.log.length)h+=`<details class="lt" style="margin-top:8px"><summary>Verlauf in der LV-Datei (${r.log.length})</summary><table class="tlvt"><tbody>${r.log.map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.u)}</td><td>${esc(l.t.replace(/C:\\Users\\Baumanager\\(OneDrive - Innovence Airport Systems GmbH\\)?/i,""))}</td></tr>`).join("")}</tbody></table></details>`;
+  el.innerHTML=h;
+  // Frühere Versionen, die nur in der LV-Datei (Druckprotokoll) vorkommen
+  const known=new Set(A.map(a=>a.Title));const extra=r.prev.filter(n=>!known.has(n));
+  const vt=$("#dr .lv table.vt tbody");
+  if(extra.length){const rows=extra.map(n=>{const d=r.log.find(l=>l.t.includes("Angebot Nr. "+n));return`<tr><td class="t">${esc(n)}<span class="vin" style="color:#7a5b00">nur in der LV-Datei – nicht im Angebotsbuch</span></td><td>${esc(d?(d.t.match(/vom ([\d.]+)/)||[])[1]||d.d:"")}</td><td><span class="meta">gedruckt</span></td><td class="num"></td></tr>`}).join("");
+    if(vt)vt.insertAdjacentHTML("afterbegin",rows);else{const box=$("#dr .dc2 .lv:not(#dHK)");if(box)box.insertAdjacentHTML("beforeend",`<div class="meta" style="margin-top:6px">Frühere Version laut LV-Datei: ${extra.map(esc).join(", ")} (nicht im Angebotsbuch)</div>`)}}
 }
 // ===== LV-Positionen (aus out/lvpos.csv des Exports, bei Bedarf geladen) =====
 let LVP=null,LVP_ERR=null;
