@@ -94,7 +94,7 @@ select:focus,input:focus,button:focus-visible{outline:2px solid var(--y);outline
 .kv span:nth-child(odd){color:var(--muted)}
 .kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums}
 .big{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.sw{width:12px;height:12px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.25)}
+.sw{display:inline-block;vertical-align:middle;width:14px;height:14px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.35)}
 .qty{width:64px!important;text-align:right;padding:3px 6px!important}
 .layers{max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:8px;padding:4px 6px;margin-top:6px}
 .layers label{display:flex;gap:5px;align-items:center;font-size:11.5px;padding:2px 0;word-break:break-all}
@@ -301,14 +301,15 @@ tr.sel td{background:var(--ybg)}
 <section class="view" id="view-kreise"><div class="page"><div class="page-inner">
   <div class="card">
     <div class="toolbar"><h2>Stromkreise</h2><span class="grow"></span><button class="btn primary" id="kr-add">+ Stromkreis</button></div>
-    <p class="note" style="margin:8px 0 0;max-width:95ch">Jeder Stromkreis bündelt seine Kabelabschnitte (Vor- und Rücklauf), Steckverbindungen, Kabelschilder und Feuer. Kabel und Feuer ordnest du im Plan einem Stromkreis zu. Der Standard-Kabeltyp wird beim Kabelziehen vorgeschlagen.</p>
+    <p class="note" style="margin:8px 0 0;max-width:95ch">Jeder Stromkreis bündelt seine Kabelabschnitte (Vor- und Rücklauf), Steckverbindungen, Kabelschilder und Feuer. Kabel und Feuer ordnest du im Plan einem Stromkreis zu. Beim Kabelziehen wird zwischen Schächten das Primärkabel vorgeschlagen, vom Feuer zum Schacht das Sekundärkabel (H07RN-F). Farben: TXE blau, STB rot, REH/APH weiß, TXC grün oder gelb.</p>
     <div id="kr-form" hidden class="georef"><div class="row" style="flex-wrap:wrap;gap:8px">
       <label class="f" style="flex:1 1 110px">Station<input type="text" id="kr-st" placeholder="ANW"></label>
       <label class="f" style="flex:1 1 110px">System<input type="text" id="kr-sy" placeholder="TXC" list="kr-sys"></label>
       <datalist id="kr-sys"><option>TXC</option><option>TXE</option><option>STB</option><option>TGS</option><option>RGL</option><option>REH</option><option>RCL</option><option>SFL</option><option>THR</option><option>RVZ</option></datalist>
       <label class="f" style="flex:1 1 90px">Nr.<input type="text" id="kr-nr" placeholder="14"></label>
-      <label class="f" style="flex:2 1 220px">Standard-Kabeltyp<select id="kr-cat"></select></label>
-      <label class="f" style="flex:0 1 70px">Farbe<input type="color" id="kr-col" value="#e5c000"></label></div>
+      <label class="f" style="flex:2 1 220px">Primärkabel<select id="kr-cat"></select></label>
+      <label class="f" style="flex:1 1 170px">Sekundärkabel<select id="kr-sek"></select></label>
+      <label class="f" style="flex:0 1 150px">Farbe<span class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><input type="color" id="kr-col" value="#16a34a" style="flex:none;width:46px"><span id="kr-sw" class="row" style="gap:4px;flex-wrap:nowrap"></span></span></label></div>
       <div class="row" style="margin-top:8px"><button class="btn primary" id="kr-ok">Anlegen</button><button class="btn" id="kr-x">Abbrechen</button></div></div>
     <div class="tbl"><table id="kr-tbl"></table></div>
   </div>
@@ -809,6 +810,7 @@ function draw(){
     r.segs.forEach(sg=>{const k=sg.edge?(perEdge[sg.edge]=(perEdge[sg.edge]||0)+1):1;const off=(k-1)*4-2+((k%2)?0:0);
       const isSel=sel&&sel.type==='cable'&&sel.id===c.id;
       if(isSel) strokePts(sg.pts,8,'rgba(253,217,19,.8)',off);
+      if(/^#(f[0-9a-f]){3}|^#fff/i.test(col)) strokePts(sg.pts,4.6,'#0d1112',off,sg.edge?null:[6,4]);
       strokePts(sg.pts,2.4,col,off,sg.edge?null:[6,4]);});
   });
   // Laufende Werkzeuge
@@ -967,7 +969,8 @@ function kabelClick(sx,sy,dbl){
 }
 function finishTool(){
   if(tool.name==='kabel'&&tool.state&&tool.state.wp.length>=2){ snapshot();
-    const c={id:uid('c'),cat:tool.opt.kabel||'',wp:tool.state.wp.slice(),count:tool.opt.count||1,leiter:tool.opt.leiter||'VR',kreis:tool.opt.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:''};
+    const kk=kreisById(tool.opt.kreis), wps=tool.state.wp, endsF=[wps[0],wps[wps.length-1]].some(id=>nodeById(id)?.kind==='produkt');
+    const c={id:uid('c'),cat:(endsF&&kk?.sek)?kk.sek:(tool.opt.kabel||''),wp:tool.state.wp.slice(),count:tool.opt.count||1,leiter:tool.opt.leiter||'VR',kreis:tool.opt.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:''};
     P.cables.push(c);sel={type:'cable',id:c.id};changed();renderInspector();
     const r=cableRoute(c); toast(`Kabel angelegt: ${fmt(r.total,2)} m${r.straight?' (teilweise Luftlinie, keine Trasse gefunden)':''}`,3500); }
   if(tool.name==='trasse'&&tool.state){ // offenen Startpunkt ohne Trasse entfernen
@@ -1613,13 +1616,25 @@ function lvAbrechnung(sum){
    Stromkreise
    ===================================================================== */
 let krSel=null;
+// Farben je System (Innovence-Vorgabe): TXE blau, STB rot, REH/APH weiß, TXC grün oder gelb
+const SYS_COL={TXE:['#2563eb'],STB:['#dc2626'],REH:['#ffffff'],APH:['#ffffff'],TXC:['#16a34a','#e5c000']};
+const isPrim=c=>!/H07RN|Sekundär|demont|zurück|NS-|FM-|Fernmelde|Steuer/i.test(c.text)&&/FLYCY|Primär|Spezialkabel|kV/i.test(c.text);
+const SEK_TYPES=[['2,5','2 x 2,5'],['4','2 x 4'],['6','2 x 6']];
+function sekCats(){ return SEK_TYPES.map(([q,lab])=>{ const re=new RegExp('H07RN[^\\d]*(2\\s*[x×]\\s*)?'+q.replace(',','[,.]')+'\\s*(mm|qmm)','i'); const c=catsOf('kabel').find(x=>re.test(x.text)); return {q,lab,id:c?c.id:'new:'+q,text:c?catLabel(c):`Sekundärkabel H07RN-F ${lab} mm² (neu im Katalog)`}; }); }
+function ensureSek(v){ if(!v||!v.startsWith('new:')) return v; const q=v.slice(4), lab=SEK_TYPES.find(x=>x[0]===q)[1]; const id='k-h07rn-'+q.replace(',','');
+  if(!catById(id)) P.catalog.push({id,pos:'',text:`Sekundärkabel H07RN-F ${lab} mm² einziehen`,cat:'kabel',unit:'m',color:'#64748b'}); return id; }
+function sysCol(sy,cur){ const l=SYS_COL[(sy||'').toUpperCase()]; if(!l) return cur; return l.includes(cur)?cur:l[0]; }
+function renderSysSwatches(){ const sy=$('#kr-sy').value.trim().toUpperCase(), el=$('#kr-sw'); const l=SYS_COL[sy]||[];
+  el.innerHTML=l.map(c=>`<button type="button" class="sw" data-c="${c}" title="${c}" style="width:22px;height:22px;border-radius:6px;border:${$('#kr-col').value===c?'2px solid #0d1112':'1px solid #9ca3af'};background:${c};cursor:pointer;padding:0"></button>`).join('');
+  el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{$('#kr-col').value=b.dataset.c;renderSysSwatches();}); }
 function renderKreise(){
   if(!P) return; const t=$('#kr-tbl');
-  $('#kr-cat').innerHTML=`<option value="">– keiner –</option>`+catsOf('kabel').map(c=>`<option value="${esc(c.id)}">${esc(catLabel(c))}</option>`).join('');
+  $('#kr-cat').innerHTML=`<option value="">– keiner –</option>`+catsOf('kabel').filter(isPrim).map(c=>`<option value="${esc(c.id)}">${esc(catLabel(c))}</option>`).join('');
+  $('#kr-sek').innerHTML=`<option value="">– keiner –</option>`+sekCats().map(x=>`<option value="${esc(x.id)}" ${x.q==='4'?'selected':''}>H07RN-F ${x.lab} mm²</option>`).join('');
   if(!P.circuits.length){t.innerHTML=`<tbody><tr><td class="empty">Noch keine Stromkreise. Lege z. B. „ANW TXC 14“ an.</td></tr></tbody>`;$('#kr-detail').hidden=true;return;}
-  t.innerHTML=`<thead><tr><th></th><th>Stromkreis</th><th>Standard-Kabel</th><th class="num">Kabelabschnitte</th><th class="num">Kabel gesamt m</th><th class="num">Feuer</th><th></th></tr></thead><tbody>`+P.circuits.map(k=>{
+  t.innerHTML=`<thead><tr><th></th><th>Stromkreis</th><th>Primär- / Sekundärkabel</th><th class="num">Kabelabschnitte</th><th class="num">Kabel gesamt m</th><th class="num">Feuer</th><th></th></tr></thead><tbody>`+P.circuits.map(k=>{
     const cs=P.cables.filter(c=>c.kreis===k.id), fs=P.nodes.filter(n=>n.kind==='produkt'&&n.kreis===k.id); const L=cs.reduce((a,c)=>a+cableRoute(c).total*(c.stand??100)/100,0);
-    return `<tr data-kr="${esc(k.id)}" class="${krSel===k.id?'sel':''}" style="cursor:pointer"><td><span class="sw" style="background:${esc(k.color||'#e5c000')}"></span></td><td><b>${esc(k.name)}</b></td><td>${esc(catById(k.cat)?.text||'–')}</td><td class="num">${cs.length}</td><td class="num">${fmt(L,1)}</td><td class="num">${fs.length}</td>
+    return `<tr data-kr="${esc(k.id)}" class="${krSel===k.id?'sel':''}" style="cursor:pointer"><td><span class="sw" style="background:${esc(k.color||'#e5c000')};border:1px solid #9ca3af"></span></td><td><b>${esc(k.name)}</b></td><td>${esc(catById(k.cat)?.text||'–')}${k.sek?`<div class="note">Sek.: ${esc(catById(k.sek)?.text||'')}</div>`:''}</td><td class="num">${cs.length}</td><td class="num">${fmt(L,1)}</td><td class="num">${fs.length}</td>
       <td style="white-space:nowrap"><button class="btn small" data-kram="${esc(k.id)}">Aufmaß</button> <button class="btn small danger" data-krdel="${esc(k.id)}">✕</button></td></tr>`;}).join('')+'</tbody>';
   t.querySelectorAll('[data-kr]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button')) return;krSel=tr.dataset.kr;renderKreise();});
   t.querySelectorAll('[data-kram]').forEach(b=>b.onclick=()=>{amKreis=b.dataset.kram;showView('aufmass');});
@@ -1629,7 +1644,8 @@ function renderKreise(){
   const cs=P.cables.filter(c=>c.kreis===k.id), fs=P.nodes.filter(n=>n.kind==='produkt'&&n.kreis===k.id).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de',{numeric:true}));
   const am=aufmass(null,k.id);
   d.innerHTML=`<div class="toolbar"><h2>${esc(k.name)}</h2><span class="grow"></span>
-      <label class="note" for="krd-cat">Standard-Kabel</label><select id="krd-cat" style="width:auto">${'<option value="">– keiner –</option>'+catsOf('kabel').map(c=>`<option value="${esc(c.id)}" ${c.id===k.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>
+      <label class="note" for="krd-cat">Primär</label><select id="krd-cat" style="width:auto">${'<option value="">– keiner –</option>'+catsOf('kabel').filter(c=>isPrim(c)||c.id===k.cat).map(c=>`<option value="${esc(c.id)}" ${c.id===k.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>
+      <label class="note" for="krd-sek">Sekundär</label><select id="krd-sek" style="width:auto"><option value="">– keiner –</option>${sekCats().map(x=>`<option value="${esc(x.id)}" ${x.id===k.sek?'selected':''}>H07RN-F ${x.lab} mm²</option>`).join('')}</select>
       <input type="color" id="krd-col" value="${esc(k.color||'#e5c000')}" aria-label="Farbe">
       <label class="note" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="krd-elst" ${k.elst?'checked':''}> mit Einzellampensteuerung (ELST)</label>
       <button class="btn small" id="krd-plan">Im Plan zeigen</button><button class="btn small primary" id="krd-pr">Kreis prüfen</button></div>
@@ -1641,17 +1657,21 @@ function renderKreise(){
     <h3 style="margin:14px 0 4px">Mengen dieses Stromkreises</h3>
     <div class="tbl"><table><thead><tr><th>Pos.</th><th>Leistung</th><th class="num">Menge</th><th>Einheit</th></tr></thead><tbody>${am.sum.map(x=>`<tr><td>${esc(x.cat.lv||x.cat.pos||'')}</td><td>${esc(x.cat.text)}</td><td class="num"><b>${fmt(x.qty,x.cat.unit==='m'?2:2)}</b></td><td>${esc(x.cat.unit)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">–</td></tr>'}</tbody></table></div>`;
   $('#krd-cat').onchange=e=>{snapshot();k.cat=e.target.value;changed();renderKreise();};
+  $('#krd-sek').onchange=e=>{snapshot();k.sek=ensureSek(e.target.value);changed();renderKreise();};
   $('#krd-col').onchange=e=>{snapshot();k.color=e.target.value;changed();draw();renderKreise();};
   $('#krd-elst').onchange=e=>{snapshot();k.elst=e.target.checked;changed();};
   $('#krd-plan').onclick=()=>{VW.filter=k.id;lsSet('aufmass.view',VW);showView('plan');renderViewOpts();setTimeout(()=>fitFilter(),60);};
   $('#krd-pr').onclick=()=>{prScope=k.id;showView('pruefung');runPruefung();};
 }
-$('#kr-add').onclick=()=>{$('#kr-form').hidden=false;$('#kr-st').focus();};
+$('#kr-add').onclick=()=>{$('#kr-form').hidden=false;$('#kr-st').focus();renderSysSwatches();};
+$('#kr-sy').addEventListener('input',()=>{const sy=$('#kr-sy').value.trim().toUpperCase(); $('#kr-col').value=sysCol(sy,$('#kr-col').value);
+  const g=catsOf('kabel').filter(isPrim).find(c=>new RegExp('\\b'+sy+'\\b','i').test(c.text)); if(g&&sy.length>=3) $('#kr-cat').value=g.id; renderSysSwatches();});
+$('#kr-col').addEventListener('input',renderSysSwatches);
 $('#kr-x').onclick=()=>$('#kr-form').hidden=true;
 $('#kr-ok').onclick=()=>{const st=$('#kr-st').value.trim(),sy=$('#kr-sy').value.trim().toUpperCase(),nr=$('#kr-nr').value.trim();if(!sy){toast('Bitte das System angeben, z. B. TXC.');return;}
   const name=[st.toUpperCase(),sy,nr].filter(Boolean).join(' '); if(P.circuits.some(k=>k.name===name)){toast('Diesen Stromkreis gibt es schon.');return;}
-  snapshot();const k={id:'k'+uid(),name,station:st.toUpperCase(),system:sy,nr,cat:$('#kr-cat').value,color:$('#kr-col').value};
-  if(!k.cat){const guess=catsOf('kabel').find(c=>new RegExp('\\b'+sy+'\\b','i').test(c.text));if(guess) k.cat=guess.id;}
+  snapshot();const k={id:'k'+uid(),name,station:st.toUpperCase(),system:sy,nr,cat:$('#kr-cat').value,sek:ensureSek($('#kr-sek').value),color:$('#kr-col').value};
+  if(!k.cat){const guess=catsOf('kabel').filter(isPrim).find(c=>new RegExp('\\b'+sy+'\\b','i').test(c.text));if(guess) k.cat=guess.id;}
   P.circuits.push(k);krSel=k.id;$('#kr-nr').value='';$('#kr-form').hidden=true;changed();renderKreise();renderToolOpts();toast(`Stromkreis ${name} angelegt.`);};
 
 /* =====================================================================
