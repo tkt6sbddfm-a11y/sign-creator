@@ -30,7 +30,7 @@ Weitere Apps im Repo: aes/, tracker/, wct-panel/, kreisberechnung/, papi/, aufma
 ## Lager-App IV – Web-Lagerplan (`lager/`)
 Breite Browser-Ansicht der Lager-App (gleiche SharePoint-Liste „LagerListe PowerApps“). Lagerplan mit Fachregalen 1–8 und Palettenregal A/B/C, Draufsicht, Artikelliste, Warenbewegung, Buchen und Umlagern per Drag & Drop. Daten über Power-Automate-Flows „Lager Web - Lesen/Schreiben“ (URLs per `#r=…&w=…` übergeben).
 
-## Aufmaß-App (`aufmass/`)
-Aufmaß für Kabeltiefbau und Befeuerung: PDF-Pläne einlesen und in Gauß-Krüger einpassen (auch Nachbarblätter), Schächte und Feuer aus dem Plan anwählen, Trassen und Kabelwege messen, Schachtausbau je Stromkreis, Feuer mit Leistungspaket, Teil-/Gesamtaufmaß, Abrechnung gegen LV (X83/Excel/CSV), Fremdaufmaße (PDF/Excel/CSV/D12), Prüfung mit Fehlmeldungen, Ansicht je Stromkreis/System, drehbare Karte, Export D12 (REB 23.004 für BauManager).
+## Aufmaß nach Plan (`aufmass/`)
+Aufmaß für Kabelzug und Befeuerung: PDF-Pläne einlesen und automatisch in Gauß-Krüger einpassen (über gleiche CAD-Ebenen bereits eingepasster Pläne; sonst zwei Punkte oder Nachbarblatt), Schächte und Feuer aus dem Plan anwählen, Trassen und Kabelwege messen, Schachtausbau je Stromkreis, Feuer mit Leistungspaket, Teil-/Gesamtaufmaß, Abrechnung gegen LV (X83/Excel/CSV), Fremdaufmaße (PDF/Excel/CSV/D12), Prüfung mit Fehlmeldungen, Ansicht je Stromkreis/System, drehbare Karte, Export D12 (REB 23.004 für BauManager).
 
-**Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/aufmass/ – eingebettet in SharePoint (IV TeamSharing › Aufmaß). Projektdaten werden in dieser Version lokal im Browser gespeichert (Export/Import als JSON); Kundendaten gehören nicht ins Repo.
+**Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/aufmass/ – eingebettet in SharePoint (IV TeamSharing › Aufmaß nach Plan). Projektdaten werden in dieser Version lokal im Browser gespeichert (Export/Import als JSON); Kundendaten gehören nicht ins Repo.

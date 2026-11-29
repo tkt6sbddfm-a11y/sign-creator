@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Innovence Aufmaß</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Aufmaß nach Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: Innovence-Kopfband (schwarz/gelb) + Arbeitsfläche: Werkzeugleiste links, Plan mittig, Eigenschaften rechts */
@@ -147,7 +147,7 @@ tr.sel td{background:var(--ybg)}
   <span class="brand">INNOVENCE</span>
   <svg class="app-icon" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="8" fill="#1a1f21"/><rect x="6" y="9" width="7" height="7" rx="1.5" fill="none" stroke="#fdd913" stroke-width="2"/><rect x="27" y="24" width="7" height="7" rx="1.5" fill="none" stroke="#fdd913" stroke-width="2"/><path d="M13 12.5 H21 V27.5 H27" fill="none" stroke="#fff" stroke-width="2.4"/><circle cx="21" cy="12.5" r="1.8" fill="#fff"/></svg>
   <div>
-    <h1 id="h-title">Aufmaß</h1>
+    <h1 id="h-title">Aufmaß nach Plan</h1>
     <div class="sub" id="h-sub">Schächte · Trassen · Kabel · Schachtausbau · Produkte</div>
   </div>
   <nav aria-label="Ansichten">
@@ -187,7 +187,6 @@ tr.sel td{background:var(--ybg)}
         <button class="tool" data-tool="select"><svg viewBox="0 0 16 16"><path d="M3 2l9 5-4 1.2L6.5 13z" fill="currentColor"/></svg>Auswahl<kbd>V</kbd></button>
         <button class="tool" data-tool="schacht"><svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" fill="none" stroke="currentColor" stroke-width="2"/></svg>Schacht<kbd>S</kbd></button>
         <button class="tool" data-tool="produkt"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#e11d1d" stroke="currentColor"/></svg>Feuer<kbd>P</kbd></button>
-        <button class="tool" data-tool="trasse"><svg viewBox="0 0 16 16"><path d="M2 13 L7 5 L14 4" stroke="#7c3aed" stroke-width="3" fill="none"/></svg>Trasse<kbd>T</kbd></button>
         <button class="tool" data-tool="kabel"><svg viewBox="0 0 16 16"><path d="M2 12 C6 2 10 14 14 4" stroke="#e5c000" stroke-width="2.4" fill="none"/></svg>Kabel<kbd>K</kbd></button>
         <button class="tool" data-tool="messen"><svg viewBox="0 0 16 16"><path d="M1 11 L11 1 L15 5 L5 15z M4 8l2 2M6 6l1.5 1.5M8 4l2 2" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>Messen<kbd>M</kbd></button>
       </div>
@@ -755,6 +754,9 @@ async function addPdfFiles(files){
   // Blätter nebeneinander vorläufig auslegen
   let off=0; added.forEach(s=>{ if(s._w){provisional(s); if(added.length>1&&s._tmpT){s._tmpT.b[0]+=off; off+=s._w*s._tmpT.a[0]*1.03;}} });
   renderSheets(); draw();
+  for(const s of added){ if(s._text&&!s.T) await autoGeoref(s,true); }
+  const open=added.filter(s=>!s.T);
+  if(!open.length) return;
   if(added.length===1) startGeoref(added[0]);
   else toast(`${added.length} Blätter hinzugefügt. Ein Blatt mit bekannten Schächten einpassen, die übrigen über „An Nachbarblatt anschließen“.`,7000);
 }
@@ -790,13 +792,14 @@ function draw(){
   ctx.setTransform(DPR,0,0,DPR,0,0);
   // Trassen
   const FS=filterSets();
-  for(const e of P.edges){const pts=edgePts(e);if(!pts) continue;const c=catById(e.cat); const isSek=e.kind==='sek'; if(FS&&!FS.edges.has(e.id)) continue;
-    if(isSek?!VW.sek:!VW.prim) continue;
+  for(const e of P.edges){const pts=edgePts(e);if(!pts) continue;const c=catById(e.cat); const isSek=e.kind==='sek'; const dim=FS&&!FS.edges.has(e.id);
+    if(isSek?!VW.sek:!VW.prim) continue; ctx.globalAlpha=dim?0.22:1;
     ctx.lineCap='round';ctx.lineJoin='round';
     if(sel&&sel.type==='edge'&&sel.id===e.id){strokePts(pts,12,'rgba(253,217,19,.75)');}
     strokePts(pts,isSek?2.5:6,c?.color||(isSek?'rgba(124,58,237,.55)':'rgba(124,58,237,.8)'),0,isSek?[5,4]:null);
-    if(view.s>0.6&&!isSek&&VW.namen){const L=edgeLen(e);const m=midPoint(pts);const [sx,sy]=w2s(...m);label(fmt(L,1)+' m',sx,sy-8,c?.color||'#7c3aed',true);}
+    if(view.s>0.6&&!isSek&&VW.namen&&!dim){const L=edgeLen(e);const m=midPoint(pts);const [sx,sy]=w2s(...m);label(fmt(L,1)+' m',sx,sy-8,c?.color||'#7c3aed',true);}
   }
+  ctx.globalAlpha=1;
   // Kabel
   const perEdge={};
   if(VW.kabel) P.cables.forEach(c=>{ if(FS&&!FS.cables.has(c.id)) return; const r=cableRoute(c);const cat=catById(c.cat);const col=kreisById(c.kreis)?.color||cat?.color||'#e5c000';
@@ -811,15 +814,16 @@ function draw(){
   const showNames=view.s>0.35;
   const conn=VW.fehlt?connectedSet():null;
   for(const n of P.nodes){const [sx,sy]=w2s(n.x,n.y); if(sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
-    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; if(FS&&!FS.nodes.has(n.id)) continue;
+    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; const dim=FS&&!FS.nodes.has(n.id); ctx.globalAlpha=dim?0.3:1;
     if(conn&&n.kind!=='punkt'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
     const isSel=sel&&sel.type==='node'&&sel.id===n.id, isHov=hover&&hover.type==='node'&&hover.id===n.id;
     if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
     if(n.kind==='schacht'){const rb=n.status==='rueckbau';ctx.fillStyle=n.cat?'#fdd913':'#fff';ctx.strokeStyle=rb?'#b91c1c':'#0d1112';ctx.lineWidth=2;ctx.fillRect(sx-6,sy-6,12,12);ctx.strokeRect(sx-6,sy-6,12,12);ctx.beginPath();ctx.moveTo(sx-6,sy-6);ctx.lineTo(sx+6,sy+6);if(rb){ctx.moveTo(sx+6,sy-6);ctx.lineTo(sx-6,sy+6);}ctx.stroke();}
     else if(n.kind==='produkt'){const c=catById(n.cat);ctx.fillStyle=n.cat?(kreisById(n.kreis)?.color||c?.color||'#e11d1d'):'rgba(120,120,120,.55)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,6.5,0,7);ctx.fill();ctx.stroke();}
     else {ctx.fillStyle='#0d1112';ctx.beginPath();ctx.arc(sx,sy,3.5,0,7);ctx.fill();}
-    if(VW.namen&&showNames&&n.name&&(n.kind!=='produkt'||view.s>2.5)) label(n.name,sx+9,sy-8,'#0d1112',false);
+    if(VW.namen&&showNames&&!dim&&n.name&&(n.kind!=='produkt'||view.s>2.5)) label(n.name,sx+9,sy-8,'#0d1112',false);
   }
+  ctx.globalAlpha=1;
   // Messen
   if(tool.name==='messen'&&tool.state&&tool.state.pts.length){const pts=tool.state.pts.concat(mouseW?[mouseW]:[]);strokePts(pts,2,'#e11d1d',0,[5,4]);
     const [sx,sy]=w2s(...pts[pts.length-1]);label(fmt(polyLen(pts),2)+' m',sx+10,sy+18,'#e11d1d',true);}
@@ -987,7 +991,7 @@ document.addEventListener('keydown',ev=>{
   if(k==='enter'){finishTool();return;}
   if(!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ if(k==='q'){setRot(rotDeg()+15);return;} if(k==='e'){setRot(rotDeg()-15);return;} if(k==='n'){setRot(0);return;} if(k==='a'){alignToPlan();return;} }
   if(k==='delete'||k==='backspace'){if(sel){ev.preventDefault();deleteSel();}return;}
-  const map={v:'select',s:'schacht',p:'produkt',t:'trasse',k:'kabel',m:'messen'};
+  const map={v:'select',s:'schacht',p:'produkt',k:'kabel',m:'messen'};
   if(map[k]){setTool(map[k]);return;} if(k==='f'){fitView();}
 });
 function deleteSel(){ if(!sel) return;
@@ -1035,7 +1039,7 @@ function renderSheets(){
     <label class="f" for="sh-op">Deckkraft</label><input type="range" id="sh-op" min="0.15" max="1" step="0.05" value="${s.opacity??1}" style="width:100%">
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
       <button class="btn small primary" id="sh-geo">${s.T?'Neu einpassen':'Einpassen'}</button>
-      <button class="btn small" id="sh-auto" title="Grob über Schachtnummern im Plan">Automatisch</button>
+      <button class="btn small" id="sh-auto" title="Über gleiche Beschriftungen in schon eingepassten Plänen, sonst grob über Schachtnummern">Automatisch</button>
       <button class="btn small danger" id="sh-del">Entfernen</button></div>
     ${s.T?`<div class="note" style="margin-top:6px">Maßstab 1 : ${fmt(Math.hypot(...s.T.a)/0.000352778,0)} · Drehung ${fmt(Math.atan2(s.T.a[1],s.T.a[0])*180/Math.PI,2)}°${s.rms!=null?` · Restfehler ${fmt(s.rms,2)} m`:''}</div>`:''}
     <div id="sh-confirm"></div>
@@ -1099,8 +1103,79 @@ function applyGeoref(){ const s=P.sheets.find(x=>x.id===georef.sheet);
     if(W2.some(x=>!x)){toast('Bitte jedem Punkt einen Schacht oder Koordinaten zuordnen.');return;}
     snapshot(); s.T=simFrom2(georef.pts[0].p,georef.pts[1].p,W2[0],W2[1]); s.rms=null; }
   delete s._tmpT; georef=null; changed(); renderSheets(); renderInspector(); setHint(); fitView(); toast('Plan eingepasst.'); }
-function autoGeoref(s){
-  if(!s._text){toast('Plan ist noch nicht geladen.');return;}
+/* Vektor-Ebenen eines PDF lesen: je Ebene die Mittelpunkte der gezeichneten Pfade (Seitenkoordinaten).
+   Grundlage für das automatische Einpassen gegen schon eingepasste Pläne aus demselben CAD-Projekt. */
+async function layerGeom(s){
+  if(s._lg) return s._lg; if(!s._doc||!s._layers||!s._layers.length) return null;
+  const lib=await loadPdfjs(), O=lib.OPS; const page=await s._doc.getPage(s.page||1); const vp1=page.getViewport({scale:1});
+  const ol=await page.getOperatorList(); const nameOf=new Map(s._layers.map(l=>[String(l.id),l.name]));
+  const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+  let ctm=[1,0,0,1,0,0]; const st=[], mc=[], out=new Map();
+  const add=(xs,ys)=>{ if(!xs.length) return; const lay=mc.length?mc[mc.length-1]:null; if(!lay) return; let sx=0,sy=0; for(let i=0;i<xs.length;i++){sx+=xs[i];sy+=ys[i];} sx/=xs.length; sy/=xs.length;
+    const X=ctm[0]*sx+ctm[2]*sy+ctm[4], Y=ctm[1]*sx+ctm[3]*sy+ctm[5]; const v=vp1.convertToViewportPoint(X,Y); (out.get(lay)||out.set(lay,[]).get(lay)).push(v); };
+  const fn=ol.fnArray, ar=ol.argsArray;
+  for(let i=0;i<fn.length;i++){ const f=fn[i], a=ar[i];
+    if(f===O.save) st.push(ctm.slice()); else if(f===O.restore){ if(st.length) ctm=st.pop(); }
+    else if(f===O.transform) ctm=mul(ctm,a);
+    else if(f===O.paintFormXObjectBegin){ st.push(ctm.slice()); if(a&&a[0]) ctm=mul(ctm,a[0]); } else if(f===O.paintFormXObjectEnd){ if(st.length) ctm=st.pop(); }
+    else if(f===O.beginMarkedContentProps){ const isOC=a&&a[0]==='OC'; const id=isOC?(typeof a[1]==='object'&&a[1]?(a[1].id||''):a[1]):null; mc.push(isOC?(nameOf.get(String(id))||null):(mc.length?mc[mc.length-1]:null)); }
+    else if(f===O.beginMarkedContent) mc.push(mc.length?mc[mc.length-1]:null);
+    else if(f===O.endMarkedContent) mc.pop();
+    else if(f===O.constructPath){ const xs=[],ys=[];
+      if(Array.isArray(a[0])){ const ops=a[0], c=a[1]; let k=0; // pdf.js 4.x
+        for(const o of ops){ if(o===O.rectangle){xs.push(c[k]+c[k+2]/2);ys.push(c[k+1]+c[k+3]/2);k+=4;} else if(o===O.moveTo||o===O.lineTo){xs.push(c[k]);ys.push(c[k+1]);k+=2;}
+          else if(o===O.curveTo){xs.push(c[k+4]);ys.push(c[k+5]);k+=6;} else if(o===O.curveTo2||o===O.curveTo3){xs.push(c[k+2]);ys.push(c[k+3]);k+=4;} } }
+      else { const d=a[1]&&a[1][0]; if(d&&d.length){ let k=0; while(k<d.length){ const o=d[k++]; // pdf.js 5+: DrawOPS
+          if(o===0||o===1){xs.push(d[k]);ys.push(d[k+1]);k+=2;} else if(o===2){xs.push(d[k+4]);ys.push(d[k+5]);k+=6;} else if(o===3){xs.push(d[k+2]);ys.push(d[k+3]);k+=4;} else if(o!==4) break; } } }
+      add(xs,ys); } }
+  s._lg=out; return out; }
+const layKey=n=>{const a=String(n).split('|').pop(); return a.split('$').pop().trim().toLowerCase();};
+async function autoFromLayers(s){
+  const refs=P.sheets.filter(r=>r!==s&&r.T&&r._doc&&r._layers&&r._layers.length); if(!refs.length) return null;
+  const g=await layerGeom(s); if(!g||!g.size) return null; const cands=[];
+  const PAPER=/blattrahmen|schriftfeld|plankopf|ansichtsfenster|stmp|legende|rahmen|^0$|defpoints|viewport/i;
+  for(const r of refs){ const gr=await layerGeom(r); if(!gr) continue;
+    for(const [ln,pts] of g){ if(pts.length<6||pts.length>4000) continue; const k=layKey(ln);
+      if(PAPER.test(ln)) continue;
+      for(const [rn,rp] of gr){ if(rp.length!==pts.length||layKey(rn)!==k) continue;
+        const pairs=pts.map((p,i)=>({p,w:p2w(r.T,rp[i][0],rp[i][1])}));
+        const xs=pairs.map(q=>q.w[0]), ys=pairs.map(q=>q.w[1]); const spread=Math.hypot(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys)); if(spread<30) continue;
+        const f=simLSQ(pairs); if(f.rms<Math.max(0.15,spread*0.0005)) cands.push({T:f.T,rms:f.rms,n:pairs.length,layer:k,pairs}); } } }
+  if(!cands.length) return null;
+  // Ebenen, die dieselbe Lage ergeben, stützen sich gegenseitig – die Lage mit den meisten Stützen gewinnt
+  const C=[[0,0],[s._w,0],[0,s._h],[s._w,s._h]], agree=(A,B)=>C.every(q=>dist(p2w(A,...q),p2w(B,...q))<0.5);
+  cands.forEach(c=>{c.sup=cands.filter(d=>agree(c.T,d.T)).reduce((a,d)=>a+d.n,0); c.nl=cands.filter(d=>agree(c.T,d.T)).length;});
+  cands.sort((a,b)=>b.sup-a.sup||a.rms-b.rms); const top=cands[0]; const sup=cands.filter(d=>agree(top.T,d.T));
+  const all=sup.flatMap(d=>d.pairs); const f=all.length<=20000?simLSQ(all):top;
+  return {T:f.T,rms:f.rms,n:all.length,layer:top.layer,layers:sup.length}; }
+/* Automatisch einpassen über gleiche Beschriftungen in schon eingepassten Plänen.
+   Pläne aus demselben CAD-Projekt tragen viele identische Texte (Kabel-, Schacht-, Messpunktnummern) an
+   derselben Stelle. Gleiche, eindeutige Texte → Punktpaare → robuste Ähnlichkeitstransformation (RANSAC). */
+function autoFromPlans(s){
+  const refs=P.sheets.filter(r=>r!==s&&r.T&&r._text&&r._text.length); if(!s._text||!s._text.length||!refs.length) return null;
+  const norm=t=>t.replace(/\s+/g,'').toUpperCase(); const ok=k=>k.length>=4&&/\d/.test(k)||k.length>=8;
+  const uniq=arr=>{const m=new Map(),dup=new Set();arr.forEach(t=>{const k=norm(t.str);if(!ok(k))return;if(m.has(k))dup.add(k);else m.set(k,t);});dup.forEach(k=>m.delete(k));return m;};
+  const ms=uniq(s._text); const cand=[];
+  refs.forEach(r=>{const mr=uniq(r._text); ms.forEach((t,k)=>{const u=mr.get(k); if(u) cand.push({p:[t.x,t.y],w:p2w(r.T,u.x,u.y),k});});});
+  if(cand.length<6) return {fail:`nur ${cand.length} gemeinsame Beschriftungen`};
+  let best=null; const tol=1.5, N=cand.length;
+  for(let it=0;it<600;it++){ const i=Math.floor(Math.random()*N), j=Math.floor(Math.random()*N); if(i===j) continue;
+    if(dist(cand[i].p,cand[j].p)<40) continue; const T=simFrom2(cand[i].p,cand[j].p,cand[i].w,cand[j].w); const sc=Math.hypot(...T.a); if(!(sc>1e-4&&sc<50)) continue;
+    let n=0; for(const c of cand) if(dist(p2w(T,c.p[0],c.p[1]),c.w)<tol) n++; if(!best||n>best.n) best={n,T}; }
+  if(!best||best.n<6) return {fail:`keine stimmige Zuordnung (${best?best.n:0} von ${N})`};
+  let inl=cand.filter(c=>dist(p2w(best.T,c.p[0],c.p[1]),c.w)<tol); let r=simLSQ(inl);
+  inl=cand.filter(c=>dist(p2w(r.T,c.p[0],c.p[1]),c.w)<Math.max(0.5,3*r.rms)); if(inl.length>=6) r=simLSQ(inl);
+  // Treffer nur im Schriftfeld (eng beieinander) sind kein Lagebezug
+  const px=inl.map(c=>c.p[0]),py=inl.map(c=>c.p[1]); if(Math.hypot(Math.max(...px)-Math.min(...px),Math.max(...py)-Math.min(...py))<0.25*Math.hypot(s._w,s._h)) return {fail:'nur Schriftfeld-Treffer'};
+  return {T:r.T,rms:r.rms,n:inl.length,of:N}; }
+async function autoGeoref(s,quiet){
+  if(!s._text){toast('Plan ist noch nicht geladen.');return false;}
+  let ap=null; try{ ap=await autoFromLayers(s); if(ap) ap.via=ap.layers>1?`${ap.layers} gleiche Plan-Ebenen (z. B. „${ap.layer}“)`:`gleiche Plan-Ebene „${ap.layer}“ (${ap.n} Objekte)`; }catch(e){ console.warn(e); }
+  if(!ap){ ap=autoFromPlans(s); if(ap&&ap.T) ap.via=`${ap.n} gleiche Beschriftungen`; }
+  if(ap&&ap.T){ snapshot(); s.T=ap.T; s.rms=ap.rms; delete s._tmpT; if(georef&&georef.sheet===s.id){georef=null;P.sheets.forEach(x=>delete x._hideGeo);setHint();}
+    changed(); renderSheets(); renderInspector(); fitView();
+    toast(`Automatisch eingepasst über ${ap.via} aus vorhandenen Plänen · Restfehler ${fmt(ap.rms,2)} m · Maßstab 1 : ${fmt(Math.hypot(...s.T.a)/0.000352778,0)}`,7000); return true; }
+  if(quiet) return false;
   const norm=t=>t.replace(/\s+/g,'').toUpperCase(); const pairs=[];
   // zerteilte Beschriftungen zusammensetzen, z. B. „KS“ + „213“
   const txt=s._text.slice(); s._text.forEach(t=>{ if(!/^[A-Za-z]{1,4}[-_ ]?$/.test(t.str)) return;
@@ -1128,7 +1203,7 @@ function renderViewOpts(){ const el=$('#viewopts'); if(!el) return;
     `<details class="full" id="vw-more" ${lsGet('aufmass.vwmore',false)?'open':''}><summary class="note" style="cursor:pointer;margin-top:4px">Was wird gezeigt? (Ebenen)</summary><div class="viewopts" style="margin-top:6px">`+
     it.map(([k,l])=>`<label class="${k==='fehlt'?'full':''}"><input type="checkbox" data-vw="${k}" ${VW[k]?'checked':''}> ${l}</label>`).join('')+`</div></details>`;
   $('#vw-more').ontoggle=e=>lsSet('aufmass.vwmore',e.target.open);
-  $('#vw-filter').onchange=e=>{VW.filter=e.target.value;lsSet('aufmass.view',VW);draw();if(VW.filter) fitFilter();};
+  $('#vw-filter').onchange=e=>{VW.filter=e.target.value;lsSet('aufmass.view',VW);draw();if(VW.filter){const fs=filterSets(); if(!fs||!fs.nodes.size) toast('Für diesen Stromkreis ist noch nichts erfasst. Alle anderen Objekte sind blass dargestellt und weiter anklickbar.',6000); fitFilter();}};
   el.querySelectorAll('[data-vw]').forEach(c=>c.onchange=()=>{VW[c.dataset.vw]=c.checked;lsSet('aufmass.view',VW);draw();}); }
 function inFilterKreis(kid){ const f=VW.filter; if(!f) return true; if(!kid) return false; if(f.startsWith('sys:')) return kreisById(kid)?.system===f.slice(4); return kid===f; }
 function filterSets(){ // sichtbare Objekte bei aktivem Kreis-/Systemfilter
@@ -1986,7 +2061,7 @@ $('#btn-zoom-out').onclick=()=>zoomAt(1/1.4,[view.cx,view.cy],W/2,H/2);
 $('#btn-add-pdf').onclick=()=>{ if(!P){toast('Bitte zuerst ein Projekt anlegen.');return;} if(Store.mode==='db'&&!Store.assets){toast('Du hast keine Berechtigung, Pläne hochzuladen.',4000);return;} $('#in-pdf').click(); };
 $('#in-pdf').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length) addPdfFiles(fs);};
 function renderAll(){
-  $('#h-title').textContent=P?`Aufmaß · ${P.name}`:'Aufmaß';
+  $('#h-title').textContent=P?`Aufmaß nach Plan · ${P.name}`:'Aufmaß nach Plan';
   renderProjectSelect();renderTeil();renderToolOpts();renderViewOpts();renderSheets();renderInspector();setHint();draw();
   if($('#view-aufmass').classList.contains('active')) renderAufmass();
   if($('#view-katalog').classList.contains('active')) renderCatalog();
