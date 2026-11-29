@@ -147,6 +147,7 @@ details.hk>summary::before,.lvw>summary::before{content:"▸ ";color:var(--k)}de
 .tlvt{width:100%;border-collapse:collapse;font-size:12px}.tlvt th{font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:var(--g);text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}.tlvt th.num,.tlvt td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tlvt td{padding:4px 6px;border-bottom:1px dashed var(--line);vertical-align:top}.tlvt td:first-child{white-space:nowrap;color:var(--g)}.tlvt tr.t td{font-weight:700;background:#fafaf7;color:var(--k)}.tlvt tr.ts td{font-weight:700;font-size:11px;color:var(--g)}
 details.lt>summary{cursor:pointer;font-size:11px;color:var(--g)}details.lt>div{white-space:pre-line;font-size:11px;color:#555;padding:4px 0}
+.tlvt tr.nz td{color:#999}.tlvt .kz{font-size:10px;background:#eee;border-radius:6px;padding:1px 6px;color:#666}
 </style>
 </head>
 <body>
@@ -577,26 +578,35 @@ async function renderHK(kind,x){
 }
 // ===== Angebots-LV aus BauManager-Datei (.tlv, vom PC-Export nach tlv\ kopiert) =====
 function parseTLV(t){
-  const L=t.replace(/\r/g,"").split("\n");const res={head:{},items:[],log:[],sum:null};
-  let cur=null,mode=null,titles={};
+  const L=t.replace(/\r/g,"").split("\n");const res={head:{},items:[],log:[],zuschlag:[]};
+  let cur=null,mode=null,par=null,tgt=null;
   const cents=v=>{v=(v||"").trim();if(!v)return 0;if(v.includes(","))return parseFloat(v.replace(/\./g,"").replace(",","."))||0;return (parseInt(v,10)||0)/100};
+  const num=v=>parseFloat((v||"").replace(",","."))||0;
+  const KZ={P:"",E:"Eventualposition",A:"Alternativposition",Z:"Zuschlagsposition",M:"Musterposition",T:"Text",X:"Text"};
   for(let i=0;i<L.length;i++){const l=L[i];
     const lg=l.match(/^(\d\d\.\d\d\.\d{4}) (\S+)\t(.*)$/);if(lg){res.log.push({d:lg[1],u:lg[2],t:lg[3].trim()});continue}
     if(l.startsWith("#")){const f=l.split(";");const k=f[0];mode=null;
-      if(k=="#K02"){res.head.nr=f[1];res.head.nanr=f[2];res.head.projekt=f[6]}
-      else if(k=="#K09"){res.head.sum=parseFloat((f[3]||"").replace(",","."))||null}
+      if(k=="#K02"){res.head.nr=f[1];res.head.projekt=f[6]}
+      else if(k=="#K09"){res.head.sum=num(f[3])||null}
       else if(k=="#K10"){res.head.angelegt=f[1];res.head.angelegtVon=f[2];res.head.geaendert=f[3];res.head.geaendertVon=f[4]}
-      else if(/^#P[1-5]$/.test(k)){cur={typ:"T",lvl:+k[2],oz:f[2],text:""};res.items.push(cur);mode="ttl"}
-      else if(k=="#PP"){cur={typ:"P",oz:f[2],eh:f[15]||"",text:"",lang:[]};res.items.push(cur);mode=null}
-      else if(k=="#F1"&&cur&&cur.typ=="P"){cur.menge=parseFloat((f[27]||"").replace(",","."))||0;cur.ep=cents(f[32])+cents(f[41]);cur.gp=Math.round(cur.menge*cur.ep*100)/100;cur.ek=cents(f[8])}
-      else if(k=="#F2"&&cur&&cur.typ=="P"){mode="txt"}
-      else if(k=="#X"){cur=null}
+      else if(/^#G(0[1-9]|1[0-2])$/.test(k)){const v=cents(f[3])||cents(f[7]);if(v)res.zuschlag.push({text:f[1],wert:v})}
+      else if(/^#P[1-5]$/.test(k)){cur={typ:"T",lvl:+k[2],oz:f[2],text:""};res.items.push(cur);par=null;tgt=null;mode="ttl"}
+      else if(k=="#PQ"){tgt=par?{sub:true}:null;mode=null}
+      else if(/^#P[A-Z]$/.test(k)){const kz=k[2];
+        if(kz=="T"||kz=="X"){cur=null;par=null;tgt=null;continue}
+        cur={typ:"P",kz,art:KZ[kz]??kz,oz:f[2],eh:f[15]||"",text:"",lang:[],menge:0,lines:[],faktor:1};res.items.push(cur);par=cur;tgt={sub:false};mode=null}
+      else if(k=="#F1"&&par&&tgt){const q=num(f[27]),vk=cents(f[32])+cents(f[40])+cents(f[41]);
+        if(!tgt.sub&&!tgt.done){par.menge=q;par.faktor=num(f[6])||1;par.lines.push({q:1,vk});tgt.done=true}else par.lines.push({q,vk})}
+      else if(k=="#F2"&&cur&&tgt&&!tgt.sub){mode="txt"}
+      else if(k=="#X"){cur=null;par=null;tgt=null}
       continue}
     if(mode=="ttl"&&cur&&!cur.text&&l.trim()){cur.text=l.trim();mode=null;continue}
     if(mode=="txt"&&cur){if(!cur.text){if(l.trim())cur.text=l.trim()}else cur.lang.push(l)}
   }
-  res.items.forEach(p=>{if(p.lang){p.lang=p.lang.join("\n").trim()}});
-  res.sum=Math.round(res.items.filter(p=>p.typ=="P").reduce((s,p)=>s+(p.gp||0),0)*100)/100;
+  res.items.forEach(p=>{if(p.typ!="P")return;p.lang=p.lang.join("\n").trim();p.ep=Math.round(p.lines.reduce((s,x)=>s+x.q*x.vk,0)*p.faktor*100)/100;p.gp=Math.round(p.menge*p.ep*100)/100;p.zaehlt=p.kz=="P";delete p.lines});
+  res.posSum=Math.round(res.items.filter(p=>p.zaehlt).reduce((s,p)=>s+p.gp,0)*100)/100;
+  res.zSum=Math.round(res.zuschlag.reduce((s,z)=>s+z.wert,0)*100)/100;
+  res.sum=Math.round((res.posSum+res.zSum)*100)/100;
   res.prev=[...new Set(res.log.map(x=>(x.t.match(/Angebot Nr\.\s*(\S+)/)||[])[1]).filter(Boolean))];
   return res}
 
@@ -606,13 +616,14 @@ async function renderTLV(x){
   const el=$("#dLV");if(!el)return;el.innerHTML=`<div class="meta">Lade Angebots-LV …</div>`;
   const r=await tlvGet(x.Title);if($("#dLV")!==el)return;
   if(!r){el.innerHTML=`<div class="meta">Zu ${esc(x.Title)} liegt keine BauManager-LV-Datei im Export. Der PC kopiert die .tlv-Dateien bei jedem Export in den Ordner „tlv“; nicht gefundene Dateien stehen in out/tlv_index.csv.</div>`;return}
-  const pos=r.items.filter(i=>i.typ=="P"),diff=x.Angebotswert!=null?Math.abs(r.sum-x.Angebotswert):null;
-  let h=`<div class="meta" style="margin-bottom:6px">${pos.length} Positionen · Summe <b>${eur(r.sum,2)}</b>${diff!=null?(diff<1.5?` <span style="color:#146c43">✓ passt zum Angebotswert</span>`:` <span style="color:#B42318">Angebotsbuch ${eur(x.Angebotswert,2)}</span>`):""} · LV-Datei angelegt ${esc(r.head.angelegt||"–")} (${esc(r.head.angelegtVon||"")}), geändert ${esc(r.head.geaendert||"–")} (${esc(r.head.geaendertVon||"")})</div>
+  const pos=r.items.filter(i=>i.typ=="P"&&i.zaehlt),diff=x.Angebotswert!=null?Math.abs(r.sum-x.Angebotswert):null;
+  let h=`<div class="meta" style="margin-bottom:6px">${pos.length} Positionen · Summe <b>${eur(r.sum,2)}</b>${diff!=null?(diff<1.5?` <span style="color:#146c43">✓ passt zum Angebotswert</span>`:` <span style="color:#B42318" title="Die Summe aus den Positionen weicht vom Angebotswert ab, z. B. bei Zuschlagspositionen oder Sonderkalkulationen – maßgeblich ist der Wert im Angebotsbuch">≠ Angebotswert ${eur(x.Angebotswert,2)}</span>`):""} · LV-Datei angelegt ${esc(r.head.angelegt||"–")} (${esc(r.head.angelegtVon||"")}), geändert ${esc(r.head.geaendert||"–")} (${esc(r.head.geaendertVon||"")})</div>
   <table class="tlvt"><thead><tr><th>OZ</th><th>Bezeichnung</th><th class="num">Menge</th><th>EH</th><th class="num">EP</th><th class="num">GP</th></tr></thead><tbody>`;
   let tsum=null,tcur=null;const flush=()=>{if(tcur!=null){h+=`<tr class="ts"><td></td><td>Summe ${esc(tcur)}</td><td></td><td></td><td></td><td class="num">${eur(tsum,2)}</td></tr>`}};
   for(const i of r.items){if(i.typ=="T"){flush();tcur=(i.oz?i.oz+" ":"")+(i.text||"");tsum=0;h+=`<tr class="t"><td>${esc(i.oz||"")}</td><td colspan="5">${esc(i.text||"")}</td></tr>`}
-    else{tsum=(tsum||0)+(i.gp||0);h+=`<tr><td>${esc(i.oz)}</td><td>${esc(i.text||"")}${i.lang?`<details class="lt"><summary>Langtext</summary><div>${esc(i.lang)}</div></details>`:""}</td><td class="num">${(i.menge||0).toLocaleString("de-DE")}</td><td>${esc(i.eh)}</td><td class="num">${eur(i.ep,2)}</td><td class="num">${eur(i.gp,2)}</td></tr>`}}
-  flush();h+=`<tr class="ts" style="border-top:2px solid var(--k)"><td></td><td>Gesamt netto</td><td></td><td></td><td></td><td class="num">${eur(r.sum,2)}</td></tr></tbody></table>`;
+    else{if(i.zaehlt)tsum=(tsum||0)+(i.gp||0);h+=`<tr${i.zaehlt?"":' class="nz"'}><td>${esc(i.oz)}</td><td>${i.zaehlt?"":`<span class="kz">${esc(i.art)} – nicht in der Summe</span> `}${esc(i.text||"")}${i.lang?`<details class="lt"><summary>Langtext</summary><div>${esc(i.lang)}</div></details>`:""}</td><td class="num">${(i.menge||0).toLocaleString("de-DE")}</td><td>${esc(i.eh)}</td><td class="num">${eur(i.ep,2)}</td><td class="num">${eur(i.gp,2)}</td></tr>`}}
+  flush();for(const z of r.zuschlag)h+=`<tr><td></td><td>${esc(z.text||"Zuschlag")}</td><td></td><td></td><td></td><td class="num">${eur(z.wert,2)}</td></tr>`;
+  h+=`<tr class="ts" style="border-top:2px solid var(--k)"><td></td><td>Gesamt netto</td><td></td><td></td><td></td><td class="num">${eur(r.sum,2)}</td></tr></tbody></table>`;
   if(r.log.length)h+=`<details class="lt" style="margin-top:8px"><summary>Verlauf in der LV-Datei (${r.log.length})</summary><table class="tlvt"><tbody>${r.log.map(l=>`<tr><td>${esc(l.d)}</td><td>${esc(l.u)}</td><td>${esc(l.t.replace(/C:\\Users\\Baumanager\\(OneDrive - Innovence Airport Systems GmbH\\)?/i,""))}</td></tr>`).join("")}</tbody></table></details>`;
   el.innerHTML=h;
   // Frühere Versionen, die nur in der LV-Datei (Druckprotokoll) vorkommen
