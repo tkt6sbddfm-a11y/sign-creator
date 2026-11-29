@@ -138,7 +138,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 .dgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0 28px;align-items:start}
 .dc2 .lv:first-child{margin-top:4px}.stbox .stbtns .pill{padding:6px 12px;font-size:13px}.dc1 h3{margin:6px 0 2px}
 details.hk{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}details.hk>summary,.lvw>summary{cursor:pointer;list-style:none;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g);padding:2px 0}
-details.hk>summary::before,.lvw>summary::before{content:"▸ ";color:var(--k)}details.hk[open]>summary::before,.lvw[open]>summary::before{content:"▾ "}details.hk .kv{margin:4px 0}
+details.hk>summary,.lvw>summary{display:flex;align-items:center;gap:10px;padding:4px 0}details.hk>summary::-webkit-details-marker,.lvw>summary::-webkit-details-marker{display:none}details.hk>summary::before,.lvw>summary::before{content:"";flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:#EFEDE6 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23111' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") center/14px no-repeat;transition:transform .15s}details.hk[open]>summary::before,.lvw[open]>summary::before{transform:rotate(90deg)}details.hk>summary:hover::before,.lvw>summary:hover::before{background-color:#FFE15A}details.hk .kv{margin:4px 0}
 .lvw{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin:6px 0}.lvw .lv{margin-top:4px}.lvw .lv>h3{font-size:12px}
 #dHK>h3{margin:12px 0 2px}
 @media(max-width:900px){.dgrid{grid-template-columns:1fr}}
@@ -514,7 +514,7 @@ function openA(id){
   </div><div class="dc2"><div class="stbox"><h3>Status setzen</h3>
   <div class="stbtns">${Object.keys(ST).map(s=>`<button class="pill ${x.Status==s?"on":""}" data-set="${s}">${ST[s].t}</button>`).join("")}</div></div>
   <div class="lv" id="dVers">${versionsHtml(x.Title,x.Id,null)}</div>
-  <details class="lvw" open><summary>LV-Positionen des Angebots</summary><div id="dLV" class="lv"></div></details>
+  <details class="lvw"><summary>LV-Positionen des Angebots</summary><div id="dLV" class="lv"></div></details>
   <div id="dHK" class="lv"></div></div></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
   $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderHK("A",x);renderTLV(x);
@@ -573,7 +573,7 @@ async function renderHK(kind,x){
   h+=`<div class="hk"><div class="hkh">Status-Verlauf in SharePoint${hist&&hist.length?" – "+hist.length+" Einträge":""}</div>`+(hist&&hist.length?`<table class="vt"><tbody>${hist.map((v,i)=>`<tr><td>${fmtDT(v.t)}</td><td>${kind=="A"?chip(v.st):chipA(v.st)}</td><td class="meta">${i==0?"aus BauManager-Import angelegt":v.man?"manuell gesetzt":"aus BauManager-Import"}${v.by?" · Konto "+esc(v.by):""}</td></tr>`).join("")}</tbody></table><div class="meta">Import und App laufen mit dem angemeldeten Konto – „Konto“ zeigt, wer angemeldet war.</div>`:`<div class="meta">Kein Verlauf verfügbar.</div>`)+`</div>`;
   el.innerHTML=h;
   [...el.querySelectorAll("div.hk")].forEach((d,i)=>{const t=d.querySelector(".hkh");const det=document.createElement("details");det.className="hk";const sm=document.createElement("summary");sm.className="hkh";sm.innerHTML=t.innerHTML;det.appendChild(sm);t.remove();while(d.firstChild)det.appendChild(d.firstChild);
-    if(/Angebot \(Projekt|Auftragseingang/.test(sm.textContent))det.open=true;d.replaceWith(det)});
+    d.replaceWith(det)});
   bindVersions();
   $$("#dr .vna").forEach(sp_=>{const n=M.naByAng[sp_.dataset.t];if(n&&n.length)sp_.innerHTML=` <span class="vin" title="Im BauManager als Auftragseingang gebucht">→ ${esc(n.map(z=>z.ANR+" "+nT(z.NANR)).join(", "))}</span>`});
 }
