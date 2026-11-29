@@ -133,6 +133,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 #dd td.hl,#dd th.hl{background:#FFF6C2}
 .lv table.vt td.t{white-space:normal;color:var(--k);font-weight:600;width:auto}.lv table.vt tr.r:hover td{background:#FFF6C2}
 .aeb{display:inline-block;font-size:10px;font-weight:700;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}.aeb.ok{background:#DFF3E8;color:#146c43}.aeb.mid{background:#FFF1B8;color:#7a5b00}.aeb.no{background:#FBE3E1;color:#B42318}
+.vopen{display:inline-block;font-size:10px;font-weight:700;background:var(--k);color:var(--y);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}.vin{display:block;font-size:11px;font-weight:600;color:#146c43}.hk{margin:8px 0 12px}.hkh{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--g);margin-bottom:4px}.hkw{background:#FFF1B8;border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 12px}
 </style>
 </head>
 <body>
@@ -478,7 +479,7 @@ function versionsHtml(title,curA,curB){
   if(vers.length<=1&&!ords.length)return`<h3 style="margin-top:16px">Versionen &amp; Aufträge</h3><div class="meta">Keine weiteren Versionen und kein Auftrag im BauManager.</div>`;
   const tr=(on,attr,cells)=>`<tr class="r" ${attr} style="cursor:pointer${on?";background:#FFF6C2":""}">${cells}</tr>`;
   let h=`<h3 style="margin-top:16px">Versionen &amp; Aufträge <small class="meta">${esc(base)}</small></h3>`;
-  h+=`<table class="vt"><thead><tr><th>Version</th><th>Datum</th><th>Status</th><th class="num">Angebotswert</th></tr></thead><tbody>${vers.map(a=>tr(a.Id==curA,`data-va="${a.Id}"`,`<td class="t">${esc(a.Title)}${a.Id==curA?' <span class="meta">(diese)</span>':""}</td><td>${fmt(a.Angebotsdatum)}</td><td>${chip(a.Status)}</td><td class="num">${eur(a.Angebotswert)}</td>`)).join("")}</tbody></table>`;
+  h+=`<table class="vt"><thead><tr><th>Version</th><th>Datum</th><th>Status</th><th class="num">Angebotswert</th></tr></thead><tbody>${vers.map(a=>tr(a.Id==curA,`data-va="${a.Id}"`,`<td class="t">${esc(a.Title)}${a.Id==curA?' <span class="vopen" title="Dieses Angebot ist gerade geöffnet">geöffnet</span>':""}<span class="vna" data-t="${esc(a.Title)}"></span></td><td>${fmt(a.Angebotsdatum)}</td><td>${chip(a.Status)}</td><td class="num">${eur(a.Angebotswert)}</td>`)).join("")}</tbody></table>`;
   if(ords.length){
     h+=`<table class="vt" style="margin-top:8px"><thead><tr><th>Auftrag</th><th>Datum</th><th>Status</th><th class="num">Bestellwert</th><th class="num">Abgerechnet</th></tr></thead><tbody>${ords.map(b=>tr(b.Id==curB,`data-vb="${b.Id}"`,`<td class="t">${esc(b.Title)}<br><span class="meta">zu ${esc(b.Angebotsnummer||"–")}</span></td><td>${fmt(b.Auftragsdatum)}</td><td>${chipA(b.Status)}</td><td class="num">${eur(b.Auftragswert)}</td><td class="num">${eur(b.Abgerechnet)}</td>`)).join("")}
     ${ords.length>1?`<tr style="font-weight:700;border-top:2px solid var(--k)"><td>Summe</td><td></td><td></td><td class="num">${eur(sum(ords.filter(b=>b.Status!="Storniert"),x=>x.Auftragswert))}</td><td class="num">${eur(sum(ords,x=>x.Abgerechnet))}</td></tr>`:""}</tbody></table>`;
@@ -498,9 +499,10 @@ function openA(id){
   <label class="f" style="margin-top:6px"><span>Kommentar</span><textarea id="dCmt" rows="3" placeholder="z. B. Grund für Verlust, Ansprechpartner, nächste Schritte">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button class="pill y" id="dSave">Kommentar speichern</button><span class="meta">${CANWRITE?"":"Nur Lesen – zum Ändern bitte mit Schreibrecht anmelden."}</span></div>
   <div class="lv">${versionsHtml(x.Title,x.Id,null)}</div>
+  <div id="dHK" class="lv"></div>
   <div id="dLV" class="lv"></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Angebote/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderLV(x.Auftragsnummer,"Angebot");
+  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderHK("A",x);renderLV(x.Auftragsnummer,"Angebot");
   $$("#dr [data-set]").forEach(b=>b.onclick=()=>setStatus(x.Id,b.dataset.set,$("#dCmt").value));
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert");
 }
@@ -512,12 +514,51 @@ function openB(id){
   <label class="f"><span>Kommentar</span><textarea id="dCmt" rows="3">${esc(x.Kommentar||"")}</textarea></label>
   <div style="display:flex;gap:8px;margin-top:10px"><button class="pill y" id="dSave">Kommentar speichern</button></div>
   <div class="lv">${x.Angebotsnummer?versionsHtml(x.Angebotsnummer,ang?ang.Id:null,x.Id):""}</div>
+  <div id="dHK" class="lv"></div>
   <div id="dLV" class="lv"></div>
   <div style="margin-top:18px"><a class="pill" style="text-decoration:none" target="_blank" href="${SP.host+SP.site}/Lists/BauManager%20Auftr%C3%A4ge/DispForm.aspx?ID=${x.Id}">In SharePoint öffnen</a></div>`;
-  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderLV(x.Title,"Auftrag");
+  $("#dr").classList.add("open");$("#ov").style.display="block";bindVersions();renderHK("B",x);renderLV(x.Title,"Auftrag");
   $("#dSave").onclick=()=>saveFields(x.Id,{Kommentar:$("#dCmt").value},"Kommentar gespeichert",SP.auftraege);
 }
 
+// ===== Herkunft der Daten (BauManager-Export + SharePoint-Verlauf) =====
+let BMX=null;
+async function bmx(){if(BMX)return BMX;const f=async n=>{try{return csv(await expText("out/"+n))}catch(e){return null}};
+  const [anb,na,re,be,lv,lkd]=await Promise.all(["anb.csv","nakopf.csv","rekopf.csv","bekopf.csv","lvkopf.csv","lkd.csv"].map(f));
+  const g=(rows,k)=>{const m={};(rows||[]).forEach(r=>{(m[r[k]]=m[r[k]]||[]).push(r)});return m};
+  const naByAng={};(na||[]).forEach(r=>(r.ANGEBOTSNR||"").split(/[,;]/).map(t=>t.trim()).filter(Boolean).forEach(t=>{(naByAng[t]=naByAng[t]||[]).push(r)}));
+  const kd={};(lkd||[]).forEach(r=>kd[r.NUMMER]=r.NAME);
+  BMX={anb:Object.fromEntries((anb||[]).map(r=>[r.NUMMER,r])),na:g(na,"ANR"),naByAng,re:g(re,"ANR"),be:g(be,"ANR"),lv:Object.fromEntries((lv||[]).map(r=>[r.ANR,r])),kd,ok:!!anb};return BMX}
+const BM_ANB={A:"A = Angebot offen",B:"B = beauftragt",N:"N = verloren",0:"0 = in Bearbeitung",T:"T = teilgenommen"},BM_LV={B:"B = laufend",C:"C = abgeschlossen",S:"S = storniert"};
+const nT=n=>n==0||n=="0"?"Hauptauftrag":"Nachtrag "+n;
+async function spHistory(list,id){try{const v=(await sp(`web/lists/getbytitle('${encodeURIComponent(list)}')/items(${id})/versions?$select=VersionLabel,Created,Status,Manuell,Editor&$top=100`)).value||[];
+  v.sort((a,b)=>parseFloat(a.VersionLabel)-parseFloat(b.VersionLabel));const out=[];let last=null;
+  for(const r of v){if(r.Status!==last){out.push({t:r.Created,st:r.Status,man:r.Manuell,by:r.Editor&&(r.Editor.LookupValue||r.Editor.Title)});last=r.Status}}return out}catch(e){return null}}
+async function renderHK(kind,x){
+  const el=$("#dHK");if(!el)return;el.innerHTML=`<h3>Herkunft der Daten</h3><div class="meta">Lade BauManager-Daten und Verlauf …</div>`;
+  const [M,hist]=await Promise.all([bmx(),spHistory(kind=="A"?SP.angebote:SP.auftraege,x.Id)]);
+  if($("#dHK")!==el)return;
+  const row=(l,v)=>`<b>${l}</b><span>${v}</span>`;let h=`<h3>Herkunft der Daten</h3>`;
+  if(!M.ok)h+=`<div class="meta">BauManager-Export nicht lesbar – nur SharePoint-Verlauf verfügbar.</div>`;
+  if(kind=="A"){
+    const r=M.anb[x.Title];
+    h+=`<div class="hk"><div class="hkh">BauManager · Angebot (Projekt.exe, Tabelle ANB)</div><div class="kv">`+(r?row("Status im BauManager",esc(BM_ANB[r.STATUS]||r.STATUS))+row("Angebotsdatum",fmt(r.ANDATUM))+(r.AEDATUM?row("AE-Datum",fmt(r.AEDATUM)):"")+row("Bearbeiter",esc(who(r.BEARBEITUNG))+` <span class="meta">(${esc(r.BEARBEITUNG)})</span>`)+(r.DATUM?row("Zuletzt geändert",fmt(r.DATUM)+" von "+esc(r.BENUTZER||"–")):"")+(r.ANR?row("Verknüpfter Auftrag",esc(r.ANR)):""):row("Im Export","nicht gefunden"))+`</div></div>`;
+    const inO=M.naByAng[x.Title]||[];
+    h+=`<div class="hk"><div class="hkh">BauManager · Auftragseingang (Tabelle NAKOPF)</div>`+(inO.length?`<div class="meta" style="margin-bottom:4px">Dieses Angebot ist im BauManager als Auftragseingang gebucht:</div><table class="vt"><tbody>${inO.map(n=>{const b=B.find(o=>o.Title==n.ANR);return`<tr class="r" ${b?`data-vb="${b.Id}"`:""} style="cursor:pointer"><td class="t">${esc(n.ANR)} · ${nT(n.NANR)}</td><td>AE ${fmt(n.AEDATUM)}</td><td class="num">${eur(num(n.AEWERT),2)}</td></tr>`}).join("")}</tbody></table>`:`<div class="meta">Nicht als Auftragseingang gebucht – zu diesem Angebot gibt es im BauManager keinen Auftrag.</div>`)+`</div>`;
+    if(inO.length&&x.StatusBM!="B")h+=`<div class="hkw">Hinweis: Im BauManager steht das Angebot noch auf „${esc(BM_ANB[x.StatusBM]||x.StatusBM)}“, obwohl es als ${esc(inO.map(n=>nT(n.NANR)).join(", "))} im Auftrag ${esc(inO[0].ANR)} gebucht ist. Der Status im Angebot wird im BauManager bei Nachträgen nicht automatisch umgestellt.</div>`;
+  }else{
+    const r=M.lv[x.Title],na=(M.na[x.Title]||[]).sort((a,b)=>a.NANR-b.NANR),re=(M.re[x.Title]||[]).sort((a,b)=>(a.REDATUM||"").localeCompare(b.REDATUM||"")),be=M.be[x.Title]||[];
+    h+=`<div class="hk"><div class="hkh">BauManager · Auftrag / LV (Projekt.exe, Tabelle LVKOPF)</div><div class="kv">`+(r?row("Status im BauManager",esc(BM_LV[r.STATUS]||r.STATUS))+row("Projekt",esc(r.PROJEKT1||"")+(r.PROJEKT2?" · "+esc(r.PROJEKT2):""))+row("Kunde",esc(M.kd[r.KDNR]||r.ANSCHRIFT1||"")+` <span class="meta">(${esc(r.KDNR)})</span>`)+row("Bearbeiter",esc(who(r.BEARBEITUNG))+(r.BENUTZER1?` · zuletzt ${esc(r.BENUTZER1)}`:"")):row("Im Export","nicht gefunden"))+`</div></div>`;
+    h+=`<div class="hk"><div class="hkh">Auftragseingang (Tabelle NAKOPF) – daraus entsteht der Bestellwert</div>`+(na.length?`<table class="vt"><thead><tr><th>Teil</th><th>Angebot</th><th>AE-Datum</th><th>Anfrage / Bestellung</th><th class="num">AE-Wert</th></tr></thead><tbody>${na.map(n=>{const a=A.find(o=>o.Title==n.ANGEBOTSNR);return`<tr class="r" ${a?`data-va="${a.Id}"`:""} style="cursor:pointer"><td class="t">${nT(n.NANR)}</td><td>${esc(n.ANGEBOTSNR||"–")}</td><td>${fmt(n.AEDATUM)}</td><td class="meta">${esc([n.KDANFRAGE,n.KDAUFTRAG].filter(Boolean).join(" · ")||"–")}</td><td class="num">${eur(num(n.AEWERT),2)}</td></tr>`}).join("")}<tr style="font-weight:700;border-top:2px solid var(--k)"><td>Summe</td><td></td><td></td><td></td><td class="num">${eur(na.reduce((s,n)=>s+(num(n.AEWERT)||0),0),2)}</td></tr></tbody></table>`:`<div class="meta">Kein Auftragseingang gebucht.</div>`)+`</div>`;
+    const storn=new Set(re.map(r=>r.STORNONR).filter(Boolean));
+    h+=`<div class="hk"><div class="hkh">Rechnungen (Tabelle REKOPF) – daraus entsteht „Abgerechnet“</div>`+(re.length?`<table class="vt"><thead><tr><th>Beleg</th><th>Datum</th><th>Art</th><th>von</th><th class="num">Netto</th></tr></thead><tbody>${re.map(r=>{const st=storn.has(r.RENR),sto=!!r.STORNONR;return`<tr${st?' style="color:#999;text-decoration:line-through"':""}><td class="t">${esc(r.FIBUNR||r.RENR)}</td><td>${fmt(r.REDATUM)}</td><td>${esc(r.REBEZ||"")}${r.ZWECK?` <span class="meta">${esc(r.ZWECK)}</span>`:""}${sto?' <span class="meta">(Storno)</span>':""}${r.STATUS!="A"?' <span class="meta">(nicht gebucht)</span>':""}</td><td>${esc(r.BENUTZER||"")}</td><td class="num">${eur(num(r.RENETTO),2)}</td></tr>`}).join("")}<tr style="font-weight:700;border-top:2px solid var(--k)"><td>Summe gebucht</td><td></td><td></td><td></td><td class="num">${eur(re.filter(r=>r.STATUS=="A").reduce((s,r)=>s+(num(r.RENETTO)||0),0),2)}</td></tr></tbody></table><div class="meta">Durchgestrichen = später storniert; Storno- und Korrekturbelege heben sich in der Summe auf.</div>`:`<div class="meta">Noch keine Rechnung im BauManager.</div>`)+`</div>`;
+    if(be.length)h+=`<div class="hk"><div class="hkh">Bestellungen bei Lieferanten / Subunternehmern (Tabelle BEKOPF)</div><table class="vt"><tbody>${be.map(r=>`<tr><td class="t">${esc(M.kd[r.LIEFNR]||r.LIEFNR)}</td><td>${esc(r.ZWECK||"")}</td><td>Termin ${fmt(r.LIEFTERMIN)}</td><td class="num">${eur(num(r.BE_NETTO),2)}</td></tr>`).join("")}</tbody></table><div class="meta">Einkaufsseite – fließt nicht in Bestellwert oder Abgerechnet ein.</div></div>`;
+    h+=`<div class="hk"><div class="hkh">AE-Excel</div><div class="meta">${x.AE_Abgleich?`${aeB(x)} ${x.AE_Zeile?"Zeile "+esc(x.AE_Zeile):""}`:"Noch nicht abgeglichen."}</div></div>`;
+  }
+  h+=`<div class="hk"><div class="hkh">Status-Verlauf in SharePoint</div>`+(hist&&hist.length?`<table class="vt"><tbody>${hist.map((v,i)=>`<tr><td>${fmtDT(v.t)}</td><td>${kind=="A"?chip(v.st):chipA(v.st)}</td><td class="meta">${i==0?"aus BauManager-Import angelegt":v.man?"manuell gesetzt":"aus BauManager-Import"}${v.by?" · Konto "+esc(v.by):""}</td></tr>`).join("")}</tbody></table><div class="meta">Import und App laufen mit dem angemeldeten Konto – „Konto“ zeigt, wer angemeldet war.</div>`:`<div class="meta">Kein Verlauf verfügbar.</div>`)+`</div>`;
+  el.innerHTML=h;bindVersions();
+  $$("#dr .vna").forEach(sp_=>{const n=M.naByAng[sp_.dataset.t];if(n&&n.length)sp_.innerHTML=` <span class="vin" title="Im BauManager als Auftragseingang gebucht">→ ${esc(n.map(z=>z.ANR+" "+nT(z.NANR)).join(", "))}</span>`});
+}
 // ===== LV-Positionen (aus out/lvpos.csv des Exports, bei Bedarf geladen) =====
 let LVP=null,LVP_ERR=null;
 async function lvpos(){if(LVP)return LVP;if(LVP_ERR)throw LVP_ERR;try{const rows=csv(await expText("out/lvpos.csv"));const m={};rows.forEach(r=>{(m[r.ANR]=m[r.ANR]||[]).push(r)});LVP=m;return m}catch(e){LVP_ERR=new Error("LV-Positionen nicht verfügbar – "+e.message+" (die Datei lvpos.csv entsteht beim nächsten Export)");throw LVP_ERR}}
