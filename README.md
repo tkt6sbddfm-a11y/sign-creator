@@ -25,7 +25,12 @@ Standort- und Beinlängenberechnung für PAPI/A-PAPI nach ICAO Annex 14 / Doc 91
 Rechner für Serienkreise 6,6 A (Befeuerung): Kreisleistung, Kabelverluste, CCR-Auslegung, Stationsverluste, Netzstrom, Sekundärlastprüfung je Lampentrafo und Gegenrechnung nach Kurzverfahren (Normtrafo, Reglerstrom, FLYCY-Spannungsklasse). Rechenweg identisch zur Innovence-Excel „Stromkreisberechnung“; Import des Blatts „Berechnung“, Export CSV/JSON und Kopie für die SharePoint-Liste „Kreisleistungsberechnung“.
 
 **Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/kreisberechnung/ – eingebettet in SharePoint (IV TeamSharing › Kreisleistungsberechnung).
-Weitere Apps im Repo: aes/, tracker/, wct-panel/, kreisberechnung/, papi/.
+Weitere Apps im Repo: aes/, tracker/, wct-panel/, kreisberechnung/, papi/, aufmass/.
 
 ## Lager-App IV – Web-Lagerplan (`lager/`)
 Breite Browser-Ansicht der Lager-App (gleiche SharePoint-Liste „LagerListe PowerApps“). Lagerplan mit Fachregalen 1–8 und Palettenregal A/B/C, Draufsicht, Artikelliste, Warenbewegung, Buchen und Umlagern per Drag & Drop. Daten über Power-Automate-Flows „Lager Web - Lesen/Schreiben“ (URLs per `#r=…&w=…` übergeben).
+
+## Aufmaß-App (`aufmass/`)
+Aufmaß für Kabeltiefbau und Befeuerung: PDF-Pläne einlesen und in Gauß-Krüger einpassen (auch Nachbarblätter), Schächte und Feuer aus dem Plan anwählen, Trassen und Kabelwege messen, Schachtausbau je Stromkreis, Feuer mit Leistungspaket, Teil-/Gesamtaufmaß, Abrechnung gegen LV (X83/Excel/CSV), Fremdaufmaße (PDF/Excel/CSV/D12), Prüfung mit Fehlmeldungen, Ansicht je Stromkreis/System, drehbare Karte, Export D12 (REB 23.004 für BauManager).
+
+**Live:** https://tkt6sbddfm-a11y.github.io/sign-creator/aufmass/ – eingebettet in SharePoint (IV TeamSharing › Aufmaß). Projektdaten werden in dieser Version lokal im Browser gespeichert (Export/Import als JSON); Kundendaten gehören nicht ins Repo.
