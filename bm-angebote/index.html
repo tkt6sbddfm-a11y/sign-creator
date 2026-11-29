@@ -467,11 +467,20 @@ function vVer(){
 // ===== Auswertung =====
 let KDSORT="ae",KDALL=false;
 const ARTS=["Projekt","Lieferung","Wartung","Service","Kleinauftrag"],ARTC={"Projekt":"#1F4E79","Lieferung":"#FDD913","Wartung":"#1D9E75","Service":"#378ADD","Kleinauftrag":"#9CA3AF","(ohne)":"#D1D5DB"};
-const kdKey=x=>(x.KDNR||"").trim()||(x.Kunde||"").trim()||"(ohne Kunde)";
+const KDN=v=>(v||"").toUpperCase().replace(/Ä/g,"AE").replace(/Ö/g,"OE").replace(/Ü/g,"UE").replace(/ß/g,"SS").replace(/[^A-Z0-9]/g,"");
+let KDIX=null,KDIXN=-1;
+function kdIndex(){if(KDIX&&KDIXN==A.length+B.length)return KDIX;const byN={},names={};
+  [...B,...A].forEach(x=>{const k=(x.KDNR||"").trim();if(!/^K-\d+/.test(k))return;const n=KDN(x.Kunde);if(n.length>=3&&!byN[n])byN[n]=k;if(x.Kunde&&!/^[\s,.;-]*$/.test(x.Kunde)){(names[k]=names[k]||{})[x.Kunde]=(names[k][x.Kunde]||0)+(B.includes(x)?100:1)}});
+  const keys=Object.keys(byN);KDIX={byN,keys,name:k=>{const m=names[k];if(!m)return k;return Object.entries(m).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length)[0][0]}};KDIXN=A.length+B.length;return KDIX}
+function kdKey(x){if(x._kd)return x._kd;const k=(x.KDNR||"").trim();if(/^K-\d+/.test(k))return x._kd=k;const ix=kdIndex(),n=KDN(x.Kunde);
+  if(n.length<3)return x._kd="(ohne Kunde)";if(ix.byN[n])return x._kd=ix.byN[n];
+  if(n.length>=8){const c=ix.keys.filter(m=>m.startsWith(n)||n.startsWith(m));const ks=[...new Set(c.map(m=>ix.byN[m]))];if(ks.length==1)return x._kd=ks[0]}
+  return x._kd="N:"+n}
+const kdName=(k,fallback)=>k=="(ohne Kunde)"?"(ohne Kundenzuordnung)":k.startsWith("N:")?(fallback||k.slice(2)):kdIndex().name(k);
 function kdStats(aRows,bRows){const g={};const get=x=>{const k=kdKey(x);return g[k]=g[k]||{k,name:"",a:[],b:[]}};
   aRows.forEach(x=>{const r=get(x);r.a.push(x);if(!r.name&&x.Kunde)r.name=x.Kunde});bRows.forEach(x=>{const r=get(x);r.b.push(x);if(!r.name&&x.Kunde)r.name=x.Kunde});
   return Object.values(g).map(r=>{const bb=r.a.filter(x=>x.Status=="Beauftragt").length,nn=r.a.filter(x=>x.Status=="Verloren").length,bv=r.b.filter(x=>x.Status!="Storniert");
-    return{...r,name:r.name||r.k,anz:r.a.length,av:sum(r.a,x=>x.Angebotswert),offen:sum(r.a.filter(x=>x.Status=="Angebot"),x=>x.Angebotswert),bb,nn,q:(bb+nn)?Math.round(100*bb/(bb+nn)):null,ae:sum(bv,x=>x.Auftragswert),ab:sum(r.b,x=>x.Abgerechnet),bl:sum(r.b.filter(x=>x.Status=="Laufend"),x=>x.Backlog),nb:bv.length}})}
+    return{...r,name:kdName(r.k,r.name),anz:r.a.length,av:sum(r.a,x=>x.Angebotswert),offen:sum(r.a.filter(x=>x.Status=="Angebot"),x=>x.Angebotswert),bb,nn,q:(bb+nn)?Math.round(100*bb/(bb+nn)):null,ae:sum(bv,x=>x.Auftragswert),ab:sum(r.b,x=>x.Abgerechnet),bl:sum(r.b.filter(x=>x.Status=="Laufend"),x=>x.Backlog),nb:bv.length}})}
 function donut(parts,fv=kEur){const tot=parts.reduce((t,p)=>t+p.v,0);if(!tot)return`<div class="meta">Keine Daten.</div>`;let a0=-Math.PI/2,s=`<div class="donut"><svg viewBox="0 0 160 160" width="150" height="150">`;
   parts.filter(p=>p.v>0).forEach(p=>{const a=2*Math.PI*p.v/tot,a1=a0+Math.min(a,2*Math.PI-1e-4),R=70,r=44,c=80;const pt=(an,rr)=>[c+rr*Math.cos(an),c+rr*Math.sin(an)];const [x1,y1]=pt(a0,R),[x2,y2]=pt(a1,R),[x3,y3]=pt(a1,r),[x4,y4]=pt(a0,r),L=a>Math.PI?1:0;
     s+=`<path d="M${x1} ${y1}A${R} ${R} 0 ${L} 1 ${x2} ${y2}L${x3} ${y3}A${r} ${r} 0 ${L} 0 ${x4} ${y4}Z" fill="${p.c}"><title>${esc(p.l)}: ${fv(p.v)} (${Math.round(100*p.v/tot)} %)</title></path>`;a0=a1});
@@ -479,7 +488,7 @@ function donut(parts,fv=kEur){const tot=parts.reduce((t,p)=>t+p.v,0);if(!tot)ret
 function openKD(k){const aR=A.filter(x=>kdKey(x)==k),bR=B.filter(x=>kdKey(x)==k),st=kdStats(aR,bR)[0];if(!st)return;DDK=null;
   const ys=[...new Set([...aR,...bR].map(x=>x._y).filter(Boolean))].sort();
   const kk=(l,v)=>`<div><small>${l}</small><b>${v}</b></div>`;
-  $("#dd").innerHTML=`<div class="dh"><h2>${esc(st.name)} <small class="meta" style="font-weight:400">${esc(st.k!=st.name?st.k:"")} · alle Jahre</small></h2><button class="x" onclick="closeDD()">✕</button></div>
+  $("#dd").innerHTML=`<div class="dh"><h2>${esc(st.name)} <small class="meta" style="font-weight:400">${esc(/^K-/.test(st.k)?st.k:"")} · alle Jahre</small></h2><button class="x" onclick="closeDD()">✕</button></div>
    <div class="ddk">${kk("Angebote",st.anz+" · "+kEur(st.av))}${kk("Offen",kEur(st.offen))}${kk("Trefferquote",st.q==null?"–":st.q+" % ("+st.bb+"/"+(st.bb+st.nn)+")")}${kk("Auftragseingang",eur(st.ae))}${kk("Abgerechnet",eur(st.ab))}${kk("Backlog",eur(st.bl))}</div>
    ${ys.length>1?`<div class="card plain" style="padding:8px 0">${barChart(ys.map(y=>({l:String(y),v:[sum(aR.filter(x=>x._y==y),x=>x.Angebotswert),sum(bR.filter(x=>x._y==y&&x.Status!="Storniert"),x=>x.Auftragswert)]})),["Angebotswert","Auftragseingang"],["#FDD913","#1D9E75"])}</div>`:""}
    <h3 style="margin:12px 0 4px">Aufträge (${bR.length})</h3>${tableB(bR.sort((a,b)=>(b.Auftragsdatum||"").localeCompare(a.Auftragsdatum||"")))}
@@ -492,9 +501,9 @@ function vAus(){
   const arts=ARTS;
   // --- Zeitraum-Auswertung (Jahresleiste) ---
   const aY=A.filter(inYear),bY=B.filter(inYear),bYv=bY.filter(x=>x.Status!="Storniert"),lbl=YEAR?String(YEAR):"alle Jahre";
-  const kd=kdStats(aY,bY);const srt={ae:r=>r.ae,av:r=>r.av,anz:r=>r.anz,offen:r=>r.offen,bl:r=>r.bl,q:r=>r.q??-1}[KDSORT]||(r=>r.ae);
+  const kd=kdStats(aY,bY),kdR=kd.filter(r=>r.k!="(ohne Kunde)");const srt={ae:r=>r.ae,av:r=>r.av,anz:r=>r.anz,offen:r=>r.offen,bl:r=>r.bl,q:r=>r.q??-1}[KDSORT]||(r=>r.ae);
   kd.sort((x,y)=>srt(y)-srt(x)||y.av-x.av);const kdShow=KDALL?kd:kd.slice(0,15);
-  const aeTot=sum(bYv,x=>x.Auftragswert),top5=kd.slice().sort((x,y)=>y.ae-x.ae).slice(0,5),top5v=top5.reduce((t,r)=>t+r.ae,0);
+  const aeTot=sum(bYv,x=>x.Auftragswert),top5=kdR.slice().sort((x,y)=>y.ae-x.ae).slice(0,5),top5v=top5.reduce((t,r)=>t+r.ae,0);
   const artSt=arts.concat(["(ohne)"]).map(t=>{const f=x=>(x.Auftragsart||"(ohne)")==t,a=aY.filter(f),bb=a.filter(x=>x.Status=="Beauftragt").length,nn=a.filter(x=>x.Status=="Verloren").length;return{t,a,anz:a.length,av:sum(a,x=>x.Angebotswert),q:(bb+nn)?Math.round(100*bb/(bb+nn)):null,bb,nn,ae:sum(bYv.filter(f),x=>x.Auftragswert),nb:bYv.filter(f).length,avg:a.length?sum(a,x=>x.Angebotswert)/a.length:0}}).filter(r=>r.anz||r.ae);
   const BK=[[0,5e3,"< 5 T€"],[5e3,25e3,"5–25 T€"],[25e3,1e5,"25–100 T€"],[1e5,5e5,"100–500 T€"],[5e5,1e12,"> 500 T€"]];
   const bk=BK.map(([lo,hi,l])=>{const a=aY.filter(x=>(+x.Angebotswert||0)>=lo&&(+x.Angebotswert||0)<hi),bb=a.filter(x=>x.Status=="Beauftragt").length,nn=a.filter(x=>x.Status=="Verloren").length;return{l,n:a.length,v:sum(a,x=>x.Angebotswert),q:(bb+nn)?Math.round(100*bb/(bb+nn)):null,bb,nn}});
@@ -503,11 +512,11 @@ function vAus(){
   const zeit=yearBar()+`<div class="kpis">
     <div class="kpi dark"><small>Angebote ${lbl}</small><div class="big">${kEur(sum(aY,x=>x.Angebotswert))}</div><div class="n">${aY.length} Angebote · Ø ${kEur(aY.length?sum(aY,x=>x.Angebotswert)/aY.length:0)}</div></div>
     <div class="kpi"><small>Auftragseingang ${lbl}</small><div class="big">${kEur(aeTot)}</div><div class="n">${bYv.length} Aufträge</div></div>
-    <div class="kpi"><small>Kunden mit Angebot</small><div class="big">${kd.filter(r=>r.anz).length}</div><div class="n">davon ${kd.filter(r=>r.nb).length} mit Auftrag</div></div>
+    <div class="kpi"><small>Kunden mit Angebot</small><div class="big">${kdR.filter(r=>r.anz).length}</div><div class="n">davon ${kdR.filter(r=>r.anz&&r.nb).length} mit Auftrag · ${kdR.filter(r=>r.nb).length} Kunden mit Auftrag gesamt</div></div>
     <div class="kpi"><small>Top-5-Kunden am Auftragseingang</small><div class="big">${aeTot?Math.round(100*top5v/aeTot)+" %":"–"}</div><div class="n">${kEur(top5v)} von ${kEur(aeTot)}</div></div></div>
    <div class="grid2">
-    <div class="card"><h2>Top-Kunden nach Auftragseingang <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${hbars(kd.filter(r=>r.ae>0).sort((x,y)=>y.ae-x.ae).slice(0,10).map(r=>({l:r.name,v:r.ae})),"#1D9E75")}</div>
-    <div class="card"><h2>Top-Kunden nach Angebotswert <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${hbars(kd.filter(r=>r.av>0).sort((x,y)=>y.av-x.av).slice(0,10).map(r=>({l:r.name,v:r.av})))}</div>
+    <div class="card"><h2>Top-Kunden nach Auftragseingang <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${hbars(kdR.filter(r=>r.ae>0).sort((x,y)=>y.ae-x.ae).slice(0,10).map(r=>({l:r.name,v:r.ae})),"#1D9E75")}</div>
+    <div class="card"><h2>Top-Kunden nach Angebotswert <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${hbars(kdR.filter(r=>r.av>0).sort((x,y)=>y.av-x.av).slice(0,10).map(r=>({l:r.name,v:r.av})))}</div>
     <div class="card"><h2>Angebotswert nach Auftragsart <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${donut(artSt.map(r=>({l:r.t,v:r.av,c:ARTC[r.t]})))}</div>
     <div class="card"><h2>Auftragseingang nach Auftragsart <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${donut(artSt.map(r=>({l:r.t,v:r.ae,c:ARTC[r.t]})))}</div>
    </div>
@@ -518,7 +527,7 @@ function vAus(){
     <div class="card"><h2>Angebote nach Größe <small style="font-weight:400;color:var(--g);font-size:12px">${lbl}</small></h2>${hbars(bk.map(r=>({l:r.l,v:r.n,t:r.n+" · "+kEur(r.v)})),"#378ADD")}</div>
    </div>
    <div class="card"><h2 style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">Kunden <small style="font-weight:400;color:var(--g);font-size:12px">${lbl} · ${kd.length} Kunden · Spaltenkopf anklicken zum Sortieren · Zeile anklicken für alle Angebote und Aufträge des Kunden</small></h2>
-    <table class="kdt"><thead><tr><th>Kunde</th>${th("anz","Angebote")}${th("av","Angebotswert")}${th("offen","Offen")}${th("q","Quote")}${th("ae","Auftragseingang")}${th("bl","Backlog")}</tr></thead><tbody>${kdShow.map(r=>`<tr class="r" data-kd="${esc(r.k)}"><td class="t">${esc(r.name)}${r.k!=r.name?` <span class="meta">${esc(r.k)}</span>`:""}</td><td class="num">${r.anz}</td><td class="num">${eur(r.av)}</td><td class="num">${eur(r.offen)}</td><td class="num">${r.q==null?"–":r.q+" %"}</td><td class="num"><b>${eur(r.ae)}</b></td><td class="num">${eur(r.bl)}</td></tr>`).join("")}</tbody></table>
+    <table class="kdt"><thead><tr><th>Kunde</th>${th("anz","Angebote")}${th("av","Angebotswert")}${th("offen","Offen")}${th("q","Quote")}${th("ae","Auftragseingang")}${th("bl","Backlog")}</tr></thead><tbody>${kdShow.map(r=>`<tr class="r" data-kd="${esc(r.k)}"><td class="t">${esc(r.name)}${/^K-/.test(r.k)?` <span class="meta">${esc(r.k)}</span>`:""}</td><td class="num">${r.anz}</td><td class="num">${eur(r.av)}</td><td class="num">${eur(r.offen)}</td><td class="num">${r.q==null?"–":r.q+" %"}</td><td class="num"><b>${eur(r.ae)}</b></td><td class="num">${eur(r.bl)}</td></tr>`).join("")}</tbody></table>
     ${kd.length>15?`<button class="pill sm" id="kdAll" style="margin-top:10px">${KDALL?"Nur Top 15 zeigen":"Alle "+kd.length+" Kunden zeigen"}</button>`:""}</div>
    <h2 style="margin:26px 0 10px">Entwicklung über alle Jahre</h2>
    <div class="card"><h2>Auftragseingang je Jahr nach Auftragsart</h2>${barChart(ys.map(y=>({l:String(y),v:arts.map(t=>sum(B.filter(x=>x._y==y&&x.Auftragsart==t&&x.Status!="Storniert"),x=>x.Auftragswert))})),arts,arts.map(t=>ARTC[t]))}</div>`;
