@@ -1042,7 +1042,7 @@ function renderSheets(){
     <label class="f" for="sh-op">Deckkraft</label><input type="range" id="sh-op" min="0.15" max="1" step="0.05" value="${s.opacity??1}" style="width:100%">
     <div class="row" style="margin-top:8px;flex-wrap:wrap">
       <button class="btn small primary" id="sh-geo">${s.T?'Neu einpassen':'Einpassen'}</button>
-      <button class="btn small" id="sh-auto" title="Über gleiche Beschriftungen in schon eingepassten Plänen, sonst grob über Schachtnummern">Automatisch</button>
+      <button class="btn small" id="sh-auto" title="Über gleiche CAD-Ebenen, Bildabgleich oder Beschriftungen mit schon eingepassten Plänen; beim ersten Plan Maßstab aus dem Plantext">Automatisch</button>
       <button class="btn small danger" id="sh-del">Entfernen</button></div>
     ${s.T?`<div class="note" style="margin-top:6px">Maßstab 1 : ${fmt(Math.hypot(...s.T.a)/0.000352778,0)} · Drehung ${fmt(Math.atan2(s.T.a[1],s.T.a[0])*180/Math.PI,2)}°${s.rms!=null?` · Restfehler ${fmt(s.rms,2)} m`:''}</div>`:''}
     <div id="sh-confirm"></div>
@@ -1074,7 +1074,7 @@ function georefHint(){ if(!georef) return ''; const s=P.sheets.find(x=>x.id===ge
     if(!ref) return 'Rechts das Nachbarblatt wählen, das schon eingepasst ist.';
     if(georef.await==='ref') return `Jetzt denselben Punkt im Nachbarblatt „${ref.name}“ anklicken.`;
     return i<georef.need?`Punkt ${i+1}: einen Punkt in „${s?.name}“ anklicken, der auch im Nachbarblatt zu sehen ist (z. B. Schacht oder Trassenknick an der Blattgrenze).`:'Fertig. Rechts übernehmen.'; }
-  if(georef.mode==='strecke') return georef.pts.length<2?`Bekannte Strecke: Punkt ${georef.pts.length+1} im Plan „${s?.name}“ anklicken.`:'Länge der Strecke rechts eintragen und übernehmen.';
+  if(georef.mode==='strecke') return georef.pts.length<2?`Abstand: Punkt ${georef.pts.length+1} im Plan „${s?.name}“ anklicken.`:'Abstand in Metern rechts eintragen und übernehmen.';
   const i=georef.pts.length; return i<2?`Einpassen: Punkt ${i+1} im Plan „${s?.name}“ genau anklicken (z. B. Schachtmitte), dann rechts den Schacht oder die Koordinaten zuordnen.`:'Beide Punkte gesetzt. Rechts prüfen und übernehmen.'; }
 function georefClick(sx,sy){ const s=P.sheets.find(x=>x.id===georef.sheet); const T=sheetT(s); if(!T) return;
   if(georef.mode==='nachbar'){ const ref=P.sheets.find(x=>x.id===georef.ref); if(!ref){toast('Bitte zuerst rechts das Nachbarblatt wählen.');return;}
@@ -1151,6 +1151,32 @@ async function autoFromLayers(s){
   cands.sort((a,b)=>b.sup-a.sup||a.rms-b.rms); const top=cands[0]; const sup=cands.filter(d=>agree(top.T,d.T));
   const all=sup.flatMap(d=>d.pairs); const f=all.length<=20000?simLSQ(all):top;
   return {T:f.T,rms:f.rms,n:all.length,layer:top.layer,layers:sup.length}; }
+function planScale(s){ // häufigster Maßstab „1:500“/„M 1:1000“ im Plantext
+  const cnt={}; (s._text||[]).forEach(t=>{ const m=t.str.replace(/\s/g,'').match(/^(?:M\.?|Maßstab)?1:(\d{2,5})$/i); if(m){const v=+m[1]; if([50,100,200,250,500,1000,2000,2500,5000].includes(v)) cnt[v]=(cnt[v]||0)+1;} });
+  const k=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]; return k?+k:null; }
+/* Bildabgleich: dieselbe Zeichnung als Bild (z. B. bearbeitet/geschwärzt, ohne Ebenen) gegen einen eingepassten Plan.
+   Beide Seiten werden auf gleiche Breite verkleinert, dann wird die beste Verschiebung gesucht (normierte Korrelation). */
+function grayOf(img,N,Hh){ const c=document.createElement('canvas'); c.width=N; c.height=Hh; const x=c.getContext('2d',{willReadFrequently:true}); x.fillStyle='#fff'; x.fillRect(0,0,N,Hh); x.drawImage(img,0,0,N,Hh);
+  const d=x.getImageData(0,0,N,Hh).data, g=new Float32Array(N*Hh); for(let i=0;i<g.length;i++) g[i]=255-(d[4*i]*0.3+d[4*i+1]*0.59+d[4*i+2]*0.11); return g; }
+function nccShift(A,B,N,Hh,cx,cy,rad,step){ let best={v:-2,dx:0,dy:0}; const m=Math.round(N*0.04);
+  for(let dy=cy-rad;dy<=cy+rad;dy+=step) for(let dx=cx-rad;dx<=cx+rad;dx+=step){ let sa=0,sb=0,saa=0,sbb=0,sab=0,n=0;
+    for(let y=m;y<Hh-m;y+=2){ const yb=y+dy; if(yb<0||yb>=Hh) continue; for(let x=m;x<N-m;x+=2){ const xb=x+dx; if(xb<0||xb>=N) continue; const a=A[y*N+x], b=B[yb*N+xb]; sa+=a;sb+=b;saa+=a*a;sbb+=b*b;sab+=a*b;n++; } }
+    if(!n) continue; const cov=sab-sa*sb/n, va=saa-sa*sa/n, vb=sbb-sb*sb/n; const v=cov/Math.sqrt(va*vb+1e-9); if(v>best.v) best={v,dx,dy}; }
+  return best; }
+function autoFromRaster(s){
+  if(!s._img||!s._w) return null; let best=null;
+  for(const r of P.sheets){ if(r===s||!r.T||!r._img||!r._w) continue;
+    if(Math.abs(s._w/s._h-r._w/r._h)>0.01*(r._w/r._h)) continue; // nur gleiches Blattformat
+    const N1=260,H1=Math.round(N1*s._h/s._w); const A1=grayOf(s._img,N1,H1), B1=grayOf(r._img,N1,H1);
+    const c1=nccShift(A1,B1,N1,H1,0,0,12,1); if(c1.v<0.35) continue;
+    const N2=780,H2=Math.round(N2*s._h/s._w); const A2=grayOf(s._img,N2,H2), B2=grayOf(r._img,N2,H2);
+    const c2=nccShift(A2,B2,N2,H2,c1.dx*3,c1.dy*3,4,1);
+    if(c2.v>0.45&&(!best||c2.v>best.v)) best={v:c2.v,r,dx:c2.dx*r._w/N2,dy:c2.dy*r._w/N2}; }
+  if(!best) return null;
+  // Seite s → Seite r: p_r = k·p_s + (dx,dy); daraus T_s
+  const r=best.r,k=r._w/s._w,[ar,ai]=r.T.a,[bx,by]=r.T.b; const qx=best.dx,qy=-best.dy;
+  const T={a:[ar*k,ai*k],b:[bx+ar*qx-ai*qy, by+ai*qx+ar*qy]};
+  return {T,rms:0.02,n:Math.round(best.v*100),via:`Bildabgleich mit „${r.name}“ (Übereinstimmung ${Math.round(best.v*100)} %)`}; }
 /* Automatisch einpassen über gleiche Beschriftungen in schon eingepassten Plänen.
    Pläne aus demselben CAD-Projekt tragen viele identische Texte (Kabel-, Schacht-, Messpunktnummern) an
    derselben Stelle. Gleiche, eindeutige Texte → Punktpaare → robuste Ähnlichkeitstransformation (RANSAC). */
@@ -1174,22 +1200,30 @@ function autoFromPlans(s){
 async function autoGeoref(s,quiet){
   if(!s._text){toast('Plan ist noch nicht geladen.');return false;}
   let ap=null; try{ ap=await autoFromLayers(s); if(ap) ap.via=ap.layers>1?`${ap.layers} gleiche Plan-Ebenen (z. B. „${ap.layer}“)`:`gleiche Plan-Ebene „${ap.layer}“ (${ap.n} Objekte)`; }catch(e){ console.warn(e); }
+  if(!ap){ try{ const rr=autoFromRaster(s); if(rr) ap=rr; }catch(e){ console.warn(e); } }
   if(!ap){ ap=autoFromPlans(s); if(ap&&ap.T) ap.via=`${ap.n} gleiche Beschriftungen`; }
+  // Erster Plan im Projekt ohne Bezug: Maßstab aus dem Plan („1:500“) übernehmen, Lage in Plankoordinaten.
+  if((!ap||!ap.T)&&!P.sheets.some(x=>x!==s&&x.T)&&!P.nodes.some(n=>n.name&&Math.abs(n.x)>1000)){
+    const sc=planScale(s); if(sc){ snapshot(); s.T={a:[0.000352778*sc,0],b:[0,0]}; s.rms=null; s.local=true; delete s._tmpT;
+      if(georef&&georef.sheet===s.id){georef=null;P.sheets.forEach(x=>delete x._hideGeo);setHint();}
+      changed(); renderSheets(); renderInspector(); fitView();
+      toast(`Maßstab 1 : ${sc} aus dem Plan übernommen – maßstabsgetreu messbar. Weitere Pläne dieses Projekts werden automatisch daran ausgerichtet. Zum Nachprüfen „Abstand zweier Punkte“ (z. B. zwei Feuer mit bekanntem Abstand).`,9000); return true; } }
   if(ap&&ap.T){ snapshot(); s.T=ap.T; s.rms=ap.rms; delete s._tmpT; if(georef&&georef.sheet===s.id){georef=null;P.sheets.forEach(x=>delete x._hideGeo);setHint();}
     changed(); renderSheets(); renderInspector(); fitView();
     toast(`Automatisch eingepasst über ${ap.via} aus vorhandenen Plänen · Restfehler ${fmt(ap.rms,2)} m · Maßstab 1 : ${fmt(Math.hypot(...s.T.a)/0.000352778,0)}`,7000); return true; }
-  if(quiet) return false;
   const norm=t=>t.replace(/\s+/g,'').toUpperCase(); const pairs=[];
   // zerteilte Beschriftungen zusammensetzen, z. B. „KS“ + „213“
   const txt=s._text.slice(); s._text.forEach(t=>{ if(!/^[A-Za-z]{1,4}[-_ ]?$/.test(t.str)) return;
     let best=null,bd=28; s._text.forEach(u=>{ if(u===t||!/^\d{2,4}[a-z]?$/.test(u.str)) return; const d=Math.hypot(u.x-t.x,u.y-t.y); if(d<bd){bd=d;best=u;} });
     if(best) txt.push({str:t.str.trim()+best.str,x:(t.x+best.x)/2,y:(t.y+best.y)/2}); });
   P.nodes.filter(n=>n.name).forEach(n=>{const hits=txt.filter(t=>norm(t.str)===norm(n.name));if(hits.length===1) pairs.push({p:[hits[0].x,hits[0].y],w:[n.x,n.y],name:n.name});});
-  if(pairs.length<2){toast('Zu wenige Schachtnummern im Plan gefunden. Bitte manuell einpassen.',4000);return;}
+  if(pairs.length<(quiet?4:2)){ if(!quiet){ const hasRef=P.sheets.some(x=>x!==s&&x.T);
+      toast(hasRef?'Kein automatischer Abgleich möglich – der Plan hat keine gemeinsamen Ebenen, Texte oder Bildinhalte mit den eingepassten Plänen. Bitte über zwei Punkte einpassen.':'Automatisch geht, sobald im Projekt ein eingepasster Plan oder eine Schachtliste mit Koordinaten (Excel/CSV) vorliegt. Für diesen ersten Plan bitte zwei Punkte setzen.',8000);} return false;}
   let r=simLSQ(pairs);
   // grobe Ausreißer (falsch zugeordnete Texte) entfernen
   if(pairs.length>4){const keep=pairs.filter((p,i)=>r.res[i]<Math.max(3*r.rms,5)); if(keep.length>=3) r=simLSQ(keep);}
   snapshot(); s.T=r.T; s.rms=r.rms; delete s._tmpT; changed(); renderSheets(); fitView();
+  if(georef&&georef.sheet===s.id){georef=null;P.sheets.forEach(x=>delete x._hideGeo);setHint();renderInspector();}
   toast(`Grob eingepasst über ${pairs.length} Schachtnummern · Restfehler ${fmt(r.rms,2)} m. Die Beschriftung liegt neben dem Schacht, für genaue Mengen bitte über zwei Schachtmitten nachschärfen.`,7000);
 }
 
@@ -1223,7 +1257,7 @@ function renderInspector(){
   if(georef){ const s=P.sheets.find(x=>x.id===georef.sheet);
     const nodeOpts=sel=>`<option value="">– Koordinaten eingeben –</option>`+P.nodes.filter(n=>n.name).map(n=>`<option value="${n.id}" ${sel===n.id?'selected':''}>${esc(n.name)}</option>`).join('');
     el.innerHTML=`<h3>Plan einpassen</h3><div class="note">${esc(s?.name||'')}</div>
-      <div class="chips" style="margin:8px 0"><button class="chip ${georef.mode==='punkte'?'on':''}" id="gm-p">Zwei Koordinatenpunkte</button><button class="chip ${georef.mode==='nachbar'?'on':''}" id="gm-n">An Nachbarblatt anschließen</button><button class="chip ${georef.mode==='strecke'?'on':''}" id="gm-s">Bekannte Strecke</button></div>
+      <div class="chips" style="margin:8px 0"><button class="chip ${georef.mode==='punkte'?'on':''}" id="gm-p">Zwei Koordinatenpunkte</button><button class="chip ${georef.mode==='nachbar'?'on':''}" id="gm-n">An Nachbarblatt anschließen</button><button class="chip ${georef.mode==='strecke'?'on':''}" id="gm-s">Abstand zweier Punkte (z. B. Feuer)</button><button class="chip" id="gm-auto" style="border-color:var(--yd)">Automatisch versuchen</button></div>
       <div class="georef">${georef.mode==='nachbar'?(()=>{const refs=P.sheets.filter(x=>x.T&&x.id!==georef.sheet);
           if(!refs.length) return '<div class="note">Es gibt noch kein eingepasstes Blatt. Zuerst ein Blatt mit bekannten Schächten einpassen.</div>';
           return `<label class="f" for="g-ref">Nachbarblatt (eingepasst)<select id="g-ref"><option value="">– wählen –</option>${refs.map(r=>`<option value="${r.id}" ${r.id===georef.ref?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
@@ -1240,7 +1274,8 @@ function renderInspector(){
       <div class="row" style="margin-top:10px"><button class="btn primary" id="g-ok" ${(georef.mode==='nachbar'?!georef.pts.some(g=>g.w):georef.pts.length<2)?'disabled':''}>Übernehmen</button><button class="btn" id="g-reset">Punkte neu</button><button class="btn" id="g-x">Abbrechen</button></div>
       <p class="note" style="margin-top:10px">Tipp: Zum genauen Klicken vorher mit dem Mausrad weit hineinzoomen. Die rechte Maustaste verschiebt den Plan, ohne einen Punkt zu setzen.</p>`;
     $('#gm-p').onclick=()=>{georef.mode='punkte';georef.pts=[];setHint();renderInspector();draw();};
-    $('#gm-s').onclick=()=>{georef.mode='strecke';georef.pts=[];setHint();renderInspector();draw();};
+    if($('#gm-auto')) $('#gm-auto').onclick=()=>{const sh=P.sheets.find(x=>x.id===georef.sheet); if(sh) autoGeoref(sh);};
+  $('#gm-s').onclick=()=>{georef.mode='strecke';georef.pts=[];setHint();renderInspector();draw();};
     $('#gm-n').onclick=()=>{const refs=P.sheets.filter(x=>x.T&&x.id!==georef.sheet);georef.mode='nachbar';georef.pts=[];georef.need=georef.need||1;georef.ref=georef.ref||refs[refs.length-1]?.id||'';georef.await=null;setHint();renderInspector();draw();};
     if($('#g-ref')) $('#g-ref').onchange=e=>{georef.ref=e.target.value;georef.pts=[];georef.await=null;setHint();renderInspector();};
     if($('#g-need')) $('#g-need').onchange=e=>{georef.need=+e.target.value;georef.pts=[];georef.await=null;setHint();renderInspector();};
