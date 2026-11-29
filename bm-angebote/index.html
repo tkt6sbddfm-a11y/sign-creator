@@ -148,6 +148,7 @@ details.hk>summary::before,.lvw>summary::before{content:"▸ ";color:var(--k)}de
 .tlvt td{padding:4px 6px;border-bottom:1px dashed var(--line);vertical-align:top}.tlvt td:first-child{white-space:nowrap;color:var(--g)}.tlvt tr.t td{font-weight:700;background:#fafaf7;color:var(--k)}.tlvt tr.ts td{font-weight:700;font-size:11px;color:var(--g)}
 details.lt>summary{cursor:pointer;font-size:11px;color:var(--g)}details.lt>div{white-space:pre-line;font-size:11px;color:#555;padding:4px 0}
 .tlvt tr.nz td{color:#999}.tlvt .kz{font-size:10px;background:#eee;border-radius:6px;padding:1px 6px;color:#666}
+.pdfl{display:inline-block;font-size:10px;font-weight:700;background:#B42318;color:#fff!important;border-radius:6px;padding:1px 6px;margin-left:4px;text-decoration:none;vertical-align:middle}.pdfl:hover{opacity:.85}.pdfl.big{font-size:12px;padding:4px 10px;border-radius:999px;margin-left:10px}.pdfn{font-size:10px;color:#999;margin-left:4px}
 </style>
 </head>
 <body>
@@ -612,10 +613,17 @@ function parseTLV(t){
 
 const TLVC={};
 async function tlvGet(nr){const k=(nr||"").replace(/[\\/:*?"<>|]/g,"_").trim();if(k in TLVC)return TLVC[k];try{TLVC[k]=parseTLV(await expText("tlv/"+k+".tlv"))}catch(e){TLVC[k]=null}return TLVC[k]}
+// ===== Angebots-PDFs (out/pdf_index.csv, vom PC bei jedem Export erzeugt) =====
+let PDFI=null;
+async function pdfIndex(){if(PDFI)return PDFI;try{const rows=csv(await expText("out/pdf_index.csv"));const m={};rows.forEach(r=>{(m[(r.NUMMER||"").toUpperCase()]=m[(r.NUMMER||"").toUpperCase()]||[]).push(r)});Object.values(m).forEach(l=>l.sort((a,b)=>(b.GEAENDERT||"").localeCompare(a.GEAENDERT||"")));PDFI=m}catch(e){PDFI={}}return PDFI}
+function pdfA(r){const u=SP.host+encodeURI(r.SP).replace(/#/g,"%23");return`<a class="pdfl" href="${u}" target="_blank" rel="noopener" title="${esc(r.DATEI)} · ${esc((r.PFAD||"").replace(/^C:\\Users\\Baumanager\\(OneDrive - Innovence Airport Systems GmbH\\)?/i,""))} · ${esc(r.GEAENDERT||"")}">PDF</a>`}
+async function fillPDF(){const m=await pdfIndex();$$("#dr table.vt td.t").forEach(td=>{if(td.querySelector(".pdfl,.pdfn"))return;const n=((td.firstChild&&td.firstChild.textContent)||td.textContent).match(/IV-ANR?-\d+(\.\d+)*/i);if(!n)return;const l=m[n[0].toUpperCase()]||[];
+  td.insertAdjacentHTML("beforeend",l.length?" "+l.slice(0,3).map(pdfA).join(" "):` <span class="pdfn" title="Kein PDF mit dieser Nummer auf dem BauManager-PC gefunden">kein PDF</span>`)});
+  const t=$("#dr .dh h2");if(t&&!$("#dr .dh .pdfl")){const n=t.textContent.trim().toUpperCase(),l=m[n]||[];if(l.length)t.insertAdjacentHTML("afterend"," "+pdfA(l[0]).replace('class="pdfl"','class="pdfl big"').replace(">PDF<",">Angebots-PDF öffnen<"))}}
 async function renderTLV(x){
   const el=$("#dLV");if(!el)return;el.innerHTML=`<div class="meta">Lade Angebots-LV …</div>`;
   const r=await tlvGet(x.Title);if($("#dLV")!==el)return;
-  if(!r){el.innerHTML=`<div class="meta">Zu ${esc(x.Title)} liegt keine BauManager-LV-Datei im Export. Der PC kopiert die .tlv-Dateien bei jedem Export in den Ordner „tlv“; nicht gefundene Dateien stehen in out/tlv_index.csv.</div>`;return}
+  if(!r){el.innerHTML=`<div class="meta">Zu ${esc(x.Title)} liegt keine BauManager-LV-Datei im Export. Der PC kopiert die .tlv-Dateien bei jedem Export in den Ordner „tlv“; nicht gefundene Dateien stehen in out/tlv_index.csv.</div>`;fillPDF();return}
   const pos=r.items.filter(i=>i.typ=="P"&&i.zaehlt),diff=x.Angebotswert!=null?Math.abs(r.sum-x.Angebotswert):null;
   let h=`<div class="meta" style="margin-bottom:6px">${pos.length} Positionen · Summe <b>${eur(r.sum,2)}</b>${diff!=null?(diff<1.5?` <span style="color:#146c43">✓ passt zum Angebotswert</span>`:` <span style="color:#B42318" title="Die Summe aus den Positionen weicht vom Angebotswert ab, z. B. bei Zuschlagspositionen oder Sonderkalkulationen – maßgeblich ist der Wert im Angebotsbuch">≠ Angebotswert ${eur(x.Angebotswert,2)}</span>`):""} · LV-Datei angelegt ${esc(r.head.angelegt||"–")} (${esc(r.head.angelegtVon||"")}), geändert ${esc(r.head.geaendert||"–")} (${esc(r.head.geaendertVon||"")})</div>
   <table class="tlvt"><thead><tr><th>OZ</th><th>Bezeichnung</th><th class="num">Menge</th><th>EH</th><th class="num">EP</th><th class="num">GP</th></tr></thead><tbody>`;
@@ -630,7 +638,8 @@ async function renderTLV(x){
   const known=new Set(A.map(a=>a.Title));const extra=r.prev.filter(n=>!known.has(n));
   const vt=$("#dr .lv table.vt tbody");
   if(extra.length){const rows=extra.map(n=>{const d=r.log.find(l=>l.t.includes("Angebot Nr. "+n));return`<tr><td class="t">${esc(n)}<span class="vin" style="color:#7a5b00">nur in der LV-Datei – nicht im Angebotsbuch</span></td><td>${esc(d?(d.t.match(/vom ([\d.]+)/)||[])[1]||d.d:"")}</td><td><span class="meta">gedruckt</span></td><td class="num"></td></tr>`}).join("");
-    if(vt)vt.insertAdjacentHTML("afterbegin",rows);else{const box=$("#dr .dc2 .lv:not(#dHK)");if(box)box.insertAdjacentHTML("beforeend",`<div class="meta" style="margin-top:6px">Frühere Version laut LV-Datei: ${extra.map(esc).join(", ")} (nicht im Angebotsbuch)</div>`)}}
+    if(vt)vt.insertAdjacentHTML("afterbegin",rows);else{const box=$("#dr .dc2 .lv:not(#dHK)");if(box)box.insertAdjacentHTML("beforeend",`<div class="meta" style="margin-top:6px">Frühere Versionen laut LV-Datei (nicht im Angebotsbuch):</div><table class="vt"><tbody>${rows}</tbody></table>`)}}
+  fillPDF();
 }
 // ===== LV-Positionen (aus out/lvpos.csv des Exports, bei Bedarf geladen) =====
 let LVP=null,LVP_ERR=null;
