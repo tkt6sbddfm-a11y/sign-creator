@@ -101,7 +101,7 @@ h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
 .plan svg{width:100%;height:auto;display:block}
 .plan .z{cursor:pointer}.plan .z:hover rect.zb{stroke:#1F5FB0;stroke-width:3}
 /* Seitenleiste */
-.side{position:fixed;right:16px;top:16px;width:360px;z-index:20}
+.side{position:fixed;right:16px;top:16px;width:360px;z-index:20;transition:top .15s ease-out}
 .side .det{max-height:min(50vh,520px);min-height:0;overflow:auto;box-shadow:0 12px 40px rgba(0,0,0,.25);border-top:4px solid var(--y)}
 .det .cls{float:right;border:0;background:none;font-size:20px;cursor:pointer;color:var(--g)}
 .card{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:14px}
@@ -211,6 +211,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
  <aside class="side hidden" id="side"><div class="card det" id="det"></div></aside>
 </div>
 <dialog id="dlg"></dialog>
+<div id="vis" style="position:absolute;left:0;top:0;width:1px;height:100%;pointer-events:none;visibility:hidden"></div>
 
 <script>
 // ===== Konfiguration (gleiche Technik wie AES / Warranty Case Tracker) =====
@@ -495,6 +496,21 @@ document.addEventListener("drop",e=>{const t=e.target.closest&&e.target.closest(
  const [id,from]=(e.dataTransfer.getData("text/plain")||"").split("|");const to=t.dataset.loc;if(!id||!to||to===from||to==="OHNE")return;
  const i=ITEMS.find(x=>x.id==id);if(i)askMove(i,from==="OHNE"?"":from,to)});
 
+// Sichtbereich bestimmen – auch eingebettet in SharePoint (hohes iframe): Detailfeld und Popup folgen dem sichtbaren Ausschnitt
+let VIS={top:0,bottom:innerHeight};
+(()=>{const v=$("#vis"),STEP=40,on=new Map();let io=null;
+ const build=()=>{const H=document.documentElement.scrollHeight;v.style.height=H+"px";if(io)io.disconnect();v.innerHTML="";on.clear();
+  io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)on.set(e.target,e.intersectionRect);else on.delete(e.target)}
+   if(on.size){let t=1e9,bt=-1e9;for(const r of on.values()){t=Math.min(t,r.top);bt=Math.max(bt,r.bottom)}VIS={top:t,bottom:bt};place()}},{threshold:[0,.25,.5,.75,1]});
+  for(let y=0;y<H;y+=STEP){const d=document.createElement("div");d.style.cssText=`position:absolute;left:0;top:${y}px;width:1px;height:${STEP}px`;v.appendChild(d);io.observe(d)}};
+ let lastH=0;new ResizeObserver(()=>{const H=document.documentElement.scrollHeight;if(Math.abs(H-lastH)>STEP){lastH=H;build()}}).observe(document.body);build();
+ addEventListener("scroll",()=>{place()},{passive:true});addEventListener("resize",place);})();
+function place(){
+ const h=Math.max(160,VIS.bottom-VIS.top);
+ const sd=$("#side");sd.style.top=(Math.max(0,VIS.top)+16)+"px";sd.querySelector(".det").style.maxHeight=Math.min(520,h/2>260?h/2:h-32)+"px";
+ const d=$("#dlg");if(d.open){d.style.margin="0 auto";d.style.position="fixed";d.style.top=(Math.max(0,VIS.top)+Math.max(10,(h-d.offsetHeight)/2))+"px";d.style.maxHeight=(h-20)+"px";d.style.overflow="auto"}
+}
+new MutationObserver(place).observe($("#dlg"),{attributes:true,attributeFilter:["open"]});
 $("#whoN").textContent=_ls("lager-user")||"Name?";
 (async()=>{
  if(!SECURE){load();return}
