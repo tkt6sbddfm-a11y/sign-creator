@@ -93,7 +93,7 @@ td.d{color:var(--g);font-size:11.5px;max-width:320px;overflow:hidden;text-overfl
 .ycol tr.sec td small{font-weight:400;color:var(--g)}
 .ycol tr.hi td{color:var(--okt)}.ycol tr.lo td{color:var(--badt)}
 .ycol tr.sum td{border-top:1px solid var(--line)}
-.ycol .bar{height:6px;background:#eee;border-radius:3px;margin:4px 0 2px;overflow:hidden}.ycol .bar i{display:block;height:100%;background:var(--y)}
+.ycol .bar{position:relative;height:20px;background:#eee;border-radius:5px;margin:4px 0 6px;overflow:hidden}.ycol .bar i{display:block;height:100%;background:var(--y)}.ycol .bar span{position:absolute;inset:0;display:flex;align-items:center;padding:0 8px;font-size:11px;font-weight:700;color:var(--k);white-space:nowrap}
 .chart{width:100%;height:auto;display:block}
 .legend{display:flex;gap:14px;font-size:11px;color:var(--g);margin:6px 0 0;flex-wrap:wrap}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
@@ -286,14 +286,15 @@ function vUeb(){
   // Jahresspalten
   const ys=years();
   h+=`<div class="card"><h2>Jahresübersicht <small style="font-weight:400;color:var(--g);font-size:12px">– je Spalte ein Jahr, Angebote nach Angebotsdatum, Aufträge nach Auftragsdatum</small></h2><div class="ycols">`;
-  const maxAE=Math.max(1,...ys.map(y=>sum(B.filter(x=>x._y==y&&x.Status!="Storniert"),x=>x.Auftragswert)));
+  const aeY=y=>sum(B.filter(x=>x._y==y&&x.Status!="Storniert"),x=>x.Auftragswert);
+  const maxAE=Math.max(1,...ys.map(aeY)),bestY=ys.find(y=>aeY(y)==maxAE);
   for(const y of ys){
     const a=A.filter(x=>x._y==y),o=a.filter(x=>x.Status=="Angebot"),b=a.filter(x=>x.Status=="Beauftragt"),n=a.filter(x=>x.Status=="Verloren"),ip=a.filter(x=>x.Status=="In Bearbeitung");
     const au=B.filter(x=>x._y==y&&x.Status!="Storniert"),ae=sum(au,x=>x.Auftragswert),lf=au.filter(x=>x.Status=="Laufend");
     const q=(b.length+n.length)?Math.round(100*b.length/(b.length+n.length)):null;
     const row=(l,c,v,cls="")=>`<tr class="${cls}"><td>${l}</td><td class="n">${c}</td><td class="v">${v}</td></tr>`;
     h+=`<div class="ycol"><h4>${y}</h4>
-      <div class="bar" title="Auftragseingang im Vergleich zum stärksten Jahr"><i style="width:${Math.round(100*ae/maxAE)}%"></i></div>
+      <div class="bar" title="Auftragseingang ${y} (Summe Bestellwert, ohne stornierte) im Vergleich zum stärksten Jahr ${bestY}"><i style="width:${Math.round(100*ae/maxAE)}%"></i><span>AE ${kEur(ae)} · ${y==bestY?"bestes Jahr":Math.round(100*ae/maxAE)+" % von "+bestY}</span></div>
       <table>
       <tr class="sh"><th colspan="3"><span>Angebote ${y}</span><small>nach Angebotsdatum</small></th></tr><tr class="ch"><th></th><th>Anzahl</th><th>Wert</th></tr>
       ${row("Gesamt",a.length,kEur(sum(a,x=>x.Angebotswert)),"sum")}
