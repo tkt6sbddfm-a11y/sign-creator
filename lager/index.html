@@ -71,6 +71,8 @@ h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
 .drum{--c1:#151515;--c2:#454545;background:linear-gradient(90deg,var(--c1),var(--c2) 45%,var(--c1)) center/74% 72% no-repeat}
 .drum::before,.drum::after{content:"";position:absolute;left:0;right:0;height:20%;min-height:3px;background:#D8B98A;border:1px solid #8A6436;border-radius:50%}
 .drum::before{top:0}.drum::after{bottom:0}
+
+.rod{background:repeating-linear-gradient(0deg,#9AA3AB 0 3px,#C9D0D6 3px 5px);border:1px solid #6F7880;border-radius:2px}
 .drum.red{--c1:#9E2A1E;--c2:#E0493A}.drum.ylw{--c1:#1E6B2A;--c2:#D4B017}
 .slot .load .drum{width:calc(50% - 2px)}
 .it .dot{position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;border:1px solid #fff}
@@ -179,7 +181,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
    <input class="search" id="q" placeholder="🔍 Artikel, Hersteller oder Lagerplatz suchen … (Treffer werden im Plan markiert)">
    <button class="pill on" data-f="all">Alle</button><button class="pill" data-f="low">Knapp</button><button class="pill" data-f="out">Leer</button>
   </div>
-  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · Trommel stehend = Kabel (m)</span><span class="tip">Klick auf Fach/Platz zeigt die Artikel · Karton auf anderen Platz ziehen = umlagern</span></div>
+  <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · Trommel = Kabel · Stangen = Rohr/Kanal/Schiene (m)</span><span class="tip">Klick auf Fach/Platz zeigt die Artikel · Karton auf anderen Platz ziehen = umlagern</span></div>
 
   <section id="vPlan">
    <h3>Fachregale 1 – 8 <small>je Regal 2 Felder × 6 Böden · große Regalnummer vorn · Aufkleber x.1 – x.12 am Boden · Klick zeigt die Artikel rechts</small></h3>
@@ -210,7 +212,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
 
  <aside class="side hidden" id="side"><div class="card det" id="det"></div></aside>
 </div>
-<dialog id="dlg"></dialog>
+<dialog id="dlg" tabindex="-1"></dialog>
 <div id="vis" style="position:absolute;left:0;top:0;width:1px;height:100%;pointer-events:none;visibility:hidden"></div>
 
 <script>
@@ -271,7 +273,11 @@ let ITEMS=[],MOVES=[],BYLOC={},filt="all",selLoc=null,sortK="t",sortD=1,view="pl
 function st(q){return q==null?"unk":q<=0?"out":q<=LOW?"low":"ok"}
 function worst(list){let r="ok";for(const i of list){const s=st(i.q);if(s==="out")return"out";if(s==="low")r="low"}return list.length?r:"free"}
 function locs(raw){return String(raw||"").split(/\s*(?:,|\+|\/|;|\bund\b)\s*/i).map(s=>s.trim().toUpperCase()).filter(Boolean)}
-function isCable(i){return /^(m|meter|mtr)\.?$/i.test(String(i.u||"").trim())}
+const METER=i=>/^(m|meter|mtr)\.?$/i.test(String(i.u||"").trim());
+// Meterware, die KEIN Kabel ist (Rohre, Schläuche, Kanäle, Schienen …) → als Stangenbündel statt Trommel
+const NOCABLE=/rohr|schlauch|kanal|pritsche|rinne|schiene|spikes|stahlband|bandimax|profil|leiste/i;
+function isCable(i){return METER(i)&&!NOCABLE.test(i.t+" "+(i.desc||""))}
+function isRod(i){return METER(i)&&!isCable(i)}
 function norm(x){const att=(x.AttachmentFiles||[]).map(a=>({name:a.FileName,url:a.ServerRelativeUrl}));
  return{id:x.ID,t:x.Title||"",h:x.field_1||"",p:x.field_2,q:x.field_3,u:(x.field_4||"").trim(),lp:(x.field_5||"").trim(),det:x.field_6||"",desc:x.Description||"",mod:x.Modified,att}}
 function toast(t){const d=document.createElement("div");d.className="toast";d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3200)}
@@ -300,6 +306,7 @@ function itemEl(i,size,loc,dh){
  if(cab){const col=/rot|red/i.test(i.t)?" red":/gn\/ge|gelb|grün/i.test(i.t)?" ylw":"";
   const st2=dh?`height:${dh}px`:`width:${Math.round(size*0.85)}px;height:${Math.round(size*1.05)}px`;
   return `<span class="it drum${col}" draggable="true" data-id="${i.id}" data-loc="${loc}" ${tt} style="${st2}"><span class="dot ${s}"></span></span>`}
+ if(isRod(i)){const w=Math.round(size*1.6),h=Math.max(5,Math.round(size*0.35));return `<span class="it rod" draggable="true" data-id="${i.id}" data-loc="${loc}" ${tt} style="width:${w}px;height:${h}px"><span class="dot ${s}"></span></span>`}
  const h=Math.round(size*(0.45+Math.min(1,Math.log10(q+1)/3)*0.75)),w=Math.round(size*(0.75+Math.min(1,Math.log10(q+1)/3)*0.35));
  return `<span class="it box" draggable="true" data-id="${i.id}" data-loc="${loc}" ${tt} style="width:${w}px;height:${h}px"><span class="dot ${s}"></span></span>`}
 function itemsHtml(list,size,max,loc){
@@ -433,7 +440,7 @@ function openItem(id){
    <div style="display:flex;gap:6px;margin-top:10px"><input id="fl" placeholder="Umlagern nach … (z. B. 2.5 oder B7)" style="margin:0"><button class="pill" id="fmv">Umlagern</button></div></div>`:""}
   ${hist.length?`<div class="hist"><b>Letzte Buchungen</b>${hist.map(m=>`<div><span>${new Date(m.Created).toLocaleDateString("de-DE")} · ${esc(m.Project_x002f_PurchaseNo||"")}</span><span class="${Number(m.transaktion_menge)>0?"pos":"neg"}">${Number(m.transaktion_menge)>0?"+":""}${esc(m.transaktion_menge)}</span></div>`).join("")}</div>`:""}
  </div></div>`;
- d.showModal();if(i.att.length)showPic(0);
+ openDlg();if(i.att.length)showPic(0);
  d.querySelectorAll(".thumbs button").forEach(b=>b.onclick=()=>{d.querySelectorAll(".thumbs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");showPic(+b.dataset.n)});
  d.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{d.querySelectorAll(".seg button").forEach(x=>x.classList.remove("on"));b.classList.add("on");dir=+b.dataset.d});
  if(CFG.write){$("#fb").onclick=book;$("#fmv").onclick=()=>{const to=$("#fl").value.trim().toUpperCase();if(!to)return;const from=locs(i.lp)[0]||"";askMove(i,from,to)}}
@@ -469,7 +476,7 @@ function askMove(i,from,to){
  <div style="padding:20px"><p style="margin-top:0"><b>${esc(i.t)}</b> (${fmtN(i.q)} ${esc(i.u)})</p>
  <p>von <b>${esc(from||"–")}</b> nach <b>${esc(to)}</b><br><small style="color:var(--g)">Lagerplatz neu: ${esc(neu)} · die Menge bleibt gleich</small></p>
  <div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" onclick="dlg.close()">Abbrechen</button><button class="pill y" id="mvok">Umlagern</button></div><div class="msg" id="mvm" style="color:var(--out);font-size:12px;margin-top:6px"></div></div>`;
- if(!d.open)d.showModal();
+ openDlg();
  $("#mvok").onclick=async()=>{const u=user();if(!u)return;$("#mvok").disabled=true;
   try{await post({op:"move",id:i.id,lagerplatz:neu,user:u});toast(`${i.t}: ${from||"–"} → ${to}`);d.close();selLoc=to;await load()}
   catch(e){$("#mvok").disabled=false;$("#mvm").textContent="⚠ "+e.message}};
@@ -488,7 +495,7 @@ document.addEventListener("click",e=>{
 });
 $("#q").addEventListener("input",()=>render());
 $("#reload").onclick=load;
-$("#who").onclick=()=>{if(SECURE){const d=$("#dlg");d.innerHTML=`<div class="dh"><b>Angemeldet</b><button class="x" onclick="dlg.close()">✕</button></div><div style="padding:20px"><p style="margin-top:0">${esc(ACC.name||"")}<br><small style="color:var(--g)">${esc(ACC.username||"")}</small></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" onclick="dlg.close()">Schließen</button><button class="pill y" id="lo">Abmelden</button></div></div>`;d.showModal();$("#lo").onclick=()=>MSAL.logoutPopup({account:ACC}).finally(()=>location.reload());return}try{localStorage.removeItem("lager-user")}catch(e){}user()};
+$("#who").onclick=()=>{if(SECURE){const d=$("#dlg");d.innerHTML=`<div class="dh"><b>Angemeldet</b><button class="x" onclick="dlg.close()">✕</button></div><div style="padding:20px"><p style="margin-top:0">${esc(ACC.name||"")}<br><small style="color:var(--g)">${esc(ACC.username||"")}</small></p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="pill" onclick="dlg.close()">Schließen</button><button class="pill y" id="lo">Abmelden</button></div></div>`;openDlg();$("#lo").onclick=()=>MSAL.logoutPopup({account:ACC}).finally(()=>location.reload());return}try{localStorage.removeItem("lager-user")}catch(e){}user()};
 // Drag & Drop
 document.addEventListener("dragstart",e=>{const it=e.target.closest&&e.target.closest(".it");if(!it)return;if(!CFG.write){e.preventDefault();toast("Umlagern ist über diesen Link nicht freigeschaltet");return}
  e.dataTransfer.setData("text/plain",it.dataset.id+"|"+it.dataset.loc);e.dataTransfer.effectAllowed="move";it.classList.add("dragging")});
@@ -508,12 +515,21 @@ let VIS={top:0,bottom:innerHeight};
   for(let y=0;y<H;y+=STEP){const d=document.createElement("div");d.style.cssText=`position:absolute;left:0;top:${y}px;width:1px;height:${STEP}px`;v.appendChild(d);io.observe(d)}};
  let lastH=0;new ResizeObserver(()=>{const H=document.documentElement.scrollHeight;if(Math.abs(H-lastH)>STEP){lastH=H;build()}}).observe(document.body);build();
  addEventListener("scroll",()=>{place()},{passive:true});addEventListener("resize",place);})();
+function openDlg(){
+ const d=$("#dlg"),y=scrollY,h=Math.max(200,VIS.bottom-VIS.top);
+ if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();
+ d.style.position="fixed";d.style.margin="0 auto";d.style.top=(Math.max(0,VIS.top)+12)+"px";d.style.maxHeight=(h-24)+"px";d.style.overflow="auto";
+ if(!d.open)d.showModal();
+ d.focus({preventScroll:true});place();if(scrollY!==y)scrollTo(0,y);
+}
 function place(){
  const h=Math.max(160,VIS.bottom-VIS.top);
  const sd=$("#side");sd.style.top=(Math.max(0,VIS.top)+16)+"px";sd.querySelector(".det").style.maxHeight=Math.min(520,h/2>260?h/2:h-32)+"px";
  const d=$("#dlg");if(d.open){d.style.margin="0 auto";d.style.position="fixed";d.style.top=(Math.max(0,VIS.top)+Math.max(10,(h-d.offsetHeight)/2))+"px";d.style.maxHeight=(h-20)+"px";d.style.overflow="auto"}
 }
 new MutationObserver(place).observe($("#dlg"),{attributes:true,attributeFilter:["open"]});
+// Beim Schließen keinen Fokus zurückgeben (das ließ die Seite nach oben springen) und Scrollposition halten
+$("#dlg").addEventListener("close",()=>{const y=scrollY;if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();requestAnimationFrame(()=>{if(scrollY!==y)scrollTo(0,y)})});
 $("#whoN").textContent=_ls("lager-user")||"Name?";
 (async()=>{
  if(!SECURE){load();return}
