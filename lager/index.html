@@ -126,6 +126,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--yl)}
 .pos{color:var(--ok);font-weight:700}.neg{color:var(--out);font-weight:700}
 /* Dialog */
 dialog{border:0;border-radius:18px;padding:0;max-width:880px;width:94vw;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog:focus{outline:none}
 dialog::backdrop{background:rgba(13,17,18,.55)}
 .dh{background:var(--k);color:#fff;padding:14px 20px;border-bottom:4px solid var(--y);display:flex;align-items:center;gap:12px}
 .dh b{font:700 18px/1.2 "NeoSansWCT","Segoe UI",sans-serif}
@@ -153,7 +154,8 @@ dialog::backdrop{background:rgba(13,17,18,.55)}
 .hist div{display:flex;justify-content:space-between;border-top:1px solid #eee;padding:4px 0;gap:8px}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--k);color:#fff;padding:10px 18px;border-radius:999px;border-bottom:3px solid var(--y);z-index:99;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-transform:uppercase;margin-top:24px}
-@media (max-width:1200px){.side{width:min(360px,92vw)}.regale{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1200px){.side{width:min(360px,92vw)}.regale{gap:12px}.shelf{height:30px}.reg{padding-left:30px}.sign{width:26px;height:38px;font-size:22px}.rkrow{height:84px}.kpi b{font-size:20px}}
+@media (max-width:760px){.regale{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(3,1fr)}}
 </style>
 </head>
 <body>
@@ -414,7 +416,7 @@ function list(){
 function moves(){
  $("#mb").innerHTML=MOVES.map(m=>{const d=Number(m.transaktion_menge);const w=m.Title&&/^Web:/.test(m.Title)?m.Title.replace(/^Web:\s*/,"")+" (Web)":(m.Author&&m.Author.Title)||"";
   return `<tr data-id="${m.LagerlisteID}"><td>${new Date(m.Created).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}</td><td>${esc(m.Artikel_Bew)}</td><td class="num">${fmtN(m.old_artikel_menge)} → ${fmtN(m.Artikel_Bew_Zahl)}</td>
-  <td class="num ${d>0?"pos":"neg"}">${d>0?"+":""}${esc(m.transaktion_menge)}</td><td>${esc(m.Project_x002f_PurchaseNo)}</td><td>${esc(w)}</td></tr>`}).join("");
+  <td class="num ${d>0?"pos":d<0?"neg":""}">${d>0?"+":""}${d===0?"⇄":esc(m.transaktion_menge)}</td><td>${esc(m.Project_x002f_PurchaseNo)}</td><td>${esc(w)}</td></tr>`}).join("");
 }
 function det(){
  const el=$("#det");$("#side").classList.toggle("hidden",!selLoc);if(!selLoc){el.innerHTML="";return}
@@ -431,14 +433,14 @@ function openItem(id){
  d.innerHTML=`<div class="dh"><b>${esc(i.t)}</b><span class="chip ${s}">${s==="ok"?"Bestand ok":s==="low"?"knapp":s==="out"?"leer":"–"}</span><button class="x" onclick="dlg.close()">✕</button></div>
  <div class="db"><div><div class="pic" id="pic">${i.att.length?"Bild wird geladen …":"📷<br>kein Bild"}</div>
   ${i.att.length>1?`<div class="thumbs">${i.att.map((a,n)=>`<button data-n="${n}"${n?"":` class="on"`}>Bild ${n+1}</button>`).join("")}</div>`:""}</div>
-  <div><div class="bigq"><div><small>Lagermenge</small><br><b>${fmtN(i.q)} ${esc(i.u||"St.")}</b></div><div style="margin-left:auto;text-align:right"><small>Lagerplatz</small><br><b style="font-size:18px">${esc(i.lp||"–")}</b></div></div>
+  <div><div class="bigq"><div><small>Lagermenge</small><br><b>${fmtN(i.q)} ${esc(i.u)}</b></div><div style="margin-left:auto;text-align:right"><small>Lagerplatz</small><br><b style="font-size:18px">${esc(i.lp||"–")}</b></div></div>
   <div class="kv"><span>Hersteller</span><div>${esc(i.h)||"–"}</div><span>Beschreibung</span><div>${esc(i.desc)||"–"}</div><span>Details</span><div>${esc(i.det)||"–"}</div>
    <span>Preis EK</span><div>${i.p!=null?fmtE(i.p):"–"}</div><span>Lagerwert</span><div>${i.p!=null?fmtE((Number(i.q)||0)*i.p):"–"}</div><span>Geändert</span><div>${i.mod?new Date(i.mod).toLocaleDateString("de-DE"):"–"}</div></div>
   ${CFG.write?`<div class="form"><div class="seg"><button class="on" data-d="1">＋ Zugang</button><button data-d="-1">－ Abgang</button></div>
    <input id="fq" type="number" min="1" step="any" placeholder="Menge *"><input id="fp" placeholder="Projekt- / Bestellnummer *">
    <div class="msg" id="fm"></div><button class="pill y" id="fb" style="width:100%">Buchen</button>
    <div style="display:flex;gap:6px;margin-top:10px"><input id="fl" placeholder="Umlagern nach … (z. B. 2.5 oder B7)" style="margin:0"><button class="pill" id="fmv">Umlagern</button></div></div>`:""}
-  ${hist.length?`<div class="hist"><b>Letzte Buchungen</b>${hist.map(m=>`<div><span>${new Date(m.Created).toLocaleDateString("de-DE")} · ${esc(m.Project_x002f_PurchaseNo||"")}</span><span class="${Number(m.transaktion_menge)>0?"pos":"neg"}">${Number(m.transaktion_menge)>0?"+":""}${esc(m.transaktion_menge)}</span></div>`).join("")}</div>`:""}
+  ${hist.length?`<div class="hist"><b>Letzte Buchungen</b>${hist.map(m=>`<div><span>${new Date(m.Created).toLocaleDateString("de-DE")} · ${esc(m.Project_x002f_PurchaseNo||"")}</span><span class="${Number(m.transaktion_menge)>0?"pos":Number(m.transaktion_menge)<0?"neg":""}">${Number(m.transaktion_menge)>0?"+":""}${Number(m.transaktion_menge)===0?"⇄":esc(m.transaktion_menge)}</span></div>`).join("")}</div>`:""}
  </div></div>`;
  openDlg();if(i.att.length)showPic(0);
  d.querySelectorAll(".thumbs button").forEach(b=>b.onclick=()=>{d.querySelectorAll(".thumbs button").forEach(x=>x.classList.remove("on"));b.classList.add("on");showPic(+b.dataset.n)});
@@ -509,11 +511,12 @@ document.addEventListener("drop",e=>{const t=e.target.closest&&e.target.closest(
 // Sichtbereich bestimmen – auch eingebettet in SharePoint (hohes iframe): Detailfeld und Popup folgen dem sichtbaren Ausschnitt
 let VIS={top:0,bottom:innerHeight};
 (()=>{const v=$("#vis"),STEP=40,on=new Map();let io=null;
- const build=()=>{const H=document.documentElement.scrollHeight;v.style.height=H+"px";if(io)io.disconnect();v.innerHTML="";on.clear();
+ const contentH=()=>{const w=document.querySelector(".wrap");return Math.ceil(w.getBoundingClientRect().bottom+scrollY)};
+ const build=()=>{const H=contentH();v.style.height=H+"px";if(io)io.disconnect();v.innerHTML="";on.clear();
   io=new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting)on.set(e.target,e.intersectionRect);else on.delete(e.target)}
    if(on.size){let t=1e9,bt=-1e9;for(const r of on.values()){t=Math.min(t,r.top);bt=Math.max(bt,r.bottom)}VIS={top:t,bottom:bt};place()}},{threshold:[0,.25,.5,.75,1]});
   for(let y=0;y<H;y+=STEP){const d=document.createElement("div");d.style.cssText=`position:absolute;left:0;top:${y}px;width:1px;height:${STEP}px`;v.appendChild(d);io.observe(d)}};
- let lastH=0;new ResizeObserver(()=>{const H=document.documentElement.scrollHeight;if(Math.abs(H-lastH)>STEP){lastH=H;build()}}).observe(document.body);build();
+ let lastH=0;new ResizeObserver(()=>{const H=contentH();if(Math.abs(H-lastH)>STEP){lastH=H;build()}}).observe(document.querySelector(".wrap"));build();
  addEventListener("scroll",()=>{place()},{passive:true});addEventListener("resize",place);})();
 function openDlg(){
  const d=$("#dlg"),y=scrollY,h=Math.max(200,VIS.bottom-VIS.top);
