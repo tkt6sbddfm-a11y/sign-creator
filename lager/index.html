@@ -372,7 +372,7 @@ function topView(){
  <text x="${x(31.4)}" y="${y(0)-12}" text-anchor="middle" font-size="13" font-weight="700">Palettenregal A/B/C · Plätze 1 – 23</text>`;
  // Fachregale: 4 Doppelreihen, je Regal 1 m tief, ca. 4,1 m lang, quer zur Wand
  for(let r=1;r<=8;r++){const keys=Array.from({length:12},(_,i)=>r+"."+(i+1)),z=zoneStat(keys);
-  const pair=Math.floor((r-1)/2),xm=4.7+pair*4+((r-1)%2)*1.4,len=4.1;
+  const pos=8-r /* Regal 8 ganz links, Regal 1 rechts Richtung Palettenregal/Tor */,pair=Math.floor(pos/2),xm=4.7+pair*4+(pos%2)*1.4,len=4.1;
   s+=`<g class="z" data-go="reg" data-r="${r}"><title>Regal ${r}: ${z.n} Artikel</title>
   <rect class="zb" x="${x(xm)}" y="${y(0)}" width="${K}" height="${len*K}" fill="#BFE8D6" stroke="${z.hit?"#1F5FB0":"#5FA88A"}" stroke-width="${z.hit?3:1.5}" ${z.hit?'stroke-dasharray="5 3"':""}/>
   <rect x="${x(xm)}" y="${y(len)-6}" width="${K}" height="6" fill="${col[z.w]}"/>
