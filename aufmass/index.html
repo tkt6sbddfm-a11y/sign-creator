@@ -762,15 +762,19 @@ const sekDefault=()=>{ const st=P.settings||{}; if(st.sekCat&&catById(st.sekCat)
 function autoSekCable(n){ const st=P.settings||{}; if(st.autoSek===false||n.kind!=='produkt'||n.status==='rueckbau') return '';
   if(P.cables.some(c=>c.auto===n.id)) return '';
   const cat=kreisById(n.kreis)?.sek||sekDefault(); if(!cat) return ' · kein Sekundärkabel im Katalog';
-  const sh=nearestShaft(n.id); if(!sh) return ' · keine Sekundärtrasse zu einem Schacht gefunden – Sekundärkabel bitte mit „Kabel“ ziehen';
+  const sh=nearestShaft(n.id); if(!sh) return ' · keine Trasse im Plan erkannt – Sekundärkabel mit „Kabel“ ziehen und Knickpunkte entlang des Leerrohrs setzen';
   const c={id:uid('c'),cat,wp:[n.id,sh.node.id],count:1,leiter:'1',kreis:n.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:'Sekundärkabel automatisch',auto:n.id};
   P.cables.push(c); return ` · Sekundärkabel ${fmt(cableRoute(c).total,1)} m bis ${sh.node.name||'Schacht'}`; }
 // Prozentualer Zuschlag auf Kabelmengen: je Kabelposition (Katalog) oder projektweit
 function cablePct(cat){ if(cat&&cat.addPct!==undefined&&cat.addPct!==null&&cat.addPct!=='') return Math.max(0,+cat.addPct||0); return Math.max(0,+(P?.settings?.cablePct)||0); }
+// Kabel-Wegpunkte: Objekt-ID (Schacht/Feuer) oder freier Knickpunkt {x,y} entlang des Leerrohrs im Plan
+const wpPos=w=>{ if(w&&typeof w==='object') return [w.x,w.y]; const n=nodeById(w); return n?[n.x,n.y]:null; };
 function cableRoute(c){
   const segs=[];let nodes=[c.wp[0]];let straight=false;
   for(let i=1;i<c.wp.length;i++){
-    const r=shortestPath(c.wp[i-1],c.wp[i]);
+    const A=c.wp[i-1],B=c.wp[i];
+    if(typeof A!=='string'||typeof B!=='string'){ const pa=wpPos(A),pb=wpPos(B); if(pa&&pb){const pts=[pa,pb];segs.push({edge:null,free:true,pts,len:polyLen(pts)});} if(typeof B==='string') nodes.push(B); continue; }
+    const r=shortestPath(A,B);
     if(r){ r.edges.forEach((eid,k)=>{const e=P.edges.find(x=>x.id===eid);let pts=edgePts(e);if(e.a!==r.nodes[k]) pts=pts.slice().reverse();segs.push({edge:eid,pts,len:polyLen(pts)});}); nodes=nodes.concat(r.nodes.slice(1)); }
     else { const a=nodeById(c.wp[i-1]),b=nodeById(c.wp[i]); if(a&&b){const pts=[[a.x,a.y],[b.x,b.y]];segs.push({edge:null,pts,len:polyLen(pts)});nodes.push(b.id);straight=true;} }
   }
@@ -940,8 +944,8 @@ function draw(){
     r.segs.forEach(sg=>{const k=sg.edge?(perEdge[sg.edge]=(perEdge[sg.edge]||0)+1):1;const off=(k-1)*4-2+((k%2)?0:0);
       const isSel=sel&&sel.type==='cable'&&sel.id===c.id;
       if(isSel) strokePts(sg.pts,8,'rgba(253,217,19,.8)',off);
-      if(/^#(f[0-9a-f]){3}|^#fff/i.test(col)) strokePts(sg.pts,4.6,'#0d1112',off,sg.edge?null:[6,4]);
-      strokePts(sg.pts,2.4,col,off,sg.edge?null:[6,4]);});
+      if(/^#(f[0-9a-f]){3}|^#fff/i.test(col)) strokePts(sg.pts,4.6,'#0d1112',off,(sg.edge||sg.free)?null:[6,4]);
+      strokePts(sg.pts,2.4,col,off,(sg.edge||sg.free)?null:[6,4]);});
   });
   // Laufende Werkzeuge
   drawToolPreview();
@@ -994,7 +998,7 @@ const HINTS={
   schild:'Oben Montage (Neubau) oder Demontage wählen, dann Position (Rollverkehrszeichen) und Stromkreis wählen und das Schild im Plan anklicken. Grau = noch nicht erfasst.',
   produkt:'Oben Montage (Neubau, ●) oder Demontage (✕) wählen, dann Position und Stromkreis wählen und das Feuer im Plan anklicken. Grau = noch nicht erfasst.',
   trasse:'Nur wenn eine Trasse im Plan fehlt: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden. Esc beendet.',
-  kabel:'Startpunkt anklicken (Produkt oder Schacht), dann Ziel. Das Kabel folgt automatisch den Trassen. Weitere Punkte erzwingen den Weg, Enter oder Doppelklick beendet.',
+  kabel:'Start anklicken (Schacht, Feuer oder Schild), dann das Ziel. Erkannte Trassen werden automatisch genutzt. Wo keine Trasse erkannt ist, ins Leere klicken und so Knickpunkte entlang des Leerrohrs im Plan setzen. Enter oder Doppelklick beendet.',
   messen:'Punkte anklicken, die Länge läuft mit. Esc setzt zurück.'
 };
 function setTool(name){ if(name===tool.name&&name!=='select'){} tool.name=name;tool.state=null;georef=null;
@@ -1155,17 +1159,20 @@ function splitEdgeAt(n,sx,sy){ // Klick auf eine Trasse: Knoten auf die Linie se
 function addEdge(a,b,pts){ const e={id:uid('e'),a,b,pts:pts.slice(),cat:tool.opt.trasse||'',teil:P.activeTeil,note:''}; P.edges.push(e); sel={type:'edge',id:e.id}; changed(); renderInspector(); }
 function kabelClick(sx,sy,dbl){
   const n=hitNode(sx,sy);
-  if(!n){ if(dbl) finishTool(); else toast('Bitte einen Schacht, ein Produkt oder einen Punkt anklicken.'); return; }
-  if(!tool.state){ tool.state={wp:[n.id]}; setHint('Ziel anklicken. Das Kabel folgt den Trassen. Enter oder Doppelklick beendet.'); draw(); return; }
+  if(!n){ if(!tool.state){ toast('Kabel beginnt an einem Schacht, Feuer oder Schild aus dem Plan.'); return; }
+    if(dbl){ finishTool(); return; } const w=s2w(sx,sy); tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
+  if(!tool.state){ tool.state={wp:[n.id]}; setHint('Ziel anklicken. Zwischen Objekten folgt das Kabel den erkannten Trassen. Fehlt die Trasse, entlang des Leerrohrs im Plan Knickpunkte setzen (ins Leere klicken). Am Ziel-Schacht beenden, Enter oder Doppelklick. Rücktaste nimmt den letzten Knickpunkt zurück.'); draw(); return; }
   const wp=tool.state.wp; if(wp[wp.length-1]===n.id){ if(dbl) finishTool(); return; }
   wp.push(n.id); draw(); if(dbl) finishTool();
 }
 function finishTool(){
+  if(tool.name==='kabel'&&tool.state){ while(tool.state.wp.length&&typeof tool.state.wp[tool.state.wp.length-1]!=='string'&&tool.state._fin){ tool.state.wp.pop(); } }
+  if(tool.name==='kabel'&&tool.state&&tool.state.wp.length>=2&&typeof tool.state.wp[tool.state.wp.length-1]!=='string'){ toast('Das Kabel muss an einem Schacht, Feuer oder Schild enden – bitte das Ziel anklicken.',4000); return; }
   if(tool.name==='kabel'&&tool.state&&tool.state.wp.length>=2){ snapshot();
     const kk=kreisById(tool.opt.kreis), wps=tool.state.wp, endsF=[wps[0],wps[wps.length-1]].some(id=>nodeById(id)?.kind==='produkt');
     const c={id:uid('c'),cat:(endsF&&kk?.sek)?kk.sek:(tool.opt.kabel||''),wp:tool.state.wp.slice(),count:tool.opt.count||1,leiter:tool.opt.leiter||'VR',kreis:tool.opt.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:''};
     P.cables.push(c);sel={type:'cable',id:c.id};changed();renderInspector();
-    const r=cableRoute(c); toast(`Kabel angelegt: ${fmt(r.total,2)} m${r.straight?' (teilweise Luftlinie, keine Trasse gefunden)':''}`,3500); }
+    const r=cableRoute(c); toast(`Kabel angelegt: ${fmt(r.total,2)} m${r.straight?' (teilweise Luftlinie – fehlende Trasse über Knickpunkte nachzeichnen)':''}`,4500); }
   if(tool.name==='trasse'&&tool.state){ // offenen Startpunkt ohne Trasse entfernen
     const id=tool.state.from,n=nodeById(id); if(n&&n.kind==='punkt'&&!P.edges.some(e=>e.a===id||e.b===id)) P.nodes=P.nodes.filter(x=>x.id!==id); }
   tool.state=null; setHint(); draw();
@@ -1174,10 +1181,11 @@ function drawToolPreview(){
   if(!tool.state||!mouseW) return;
   if(tool.name==='trasse'){const a=nodeById(tool.state.from);if(!a) return;const pts=[[a.x,a.y],...tool.state.pts,mouseW];const c=catById(tool.opt.trasse);
     strokePts(pts,5,c?.color||'#7c3aed',0,[8,5]);const [sx,sy]=w2s(...mouseW);label(fmt(polyLen(pts),2)+' m',sx+12,sy+18,c?.color||'#7c3aed',false);}
-  if(tool.name==='kabel'){const wp=tool.state.wp.slice();const h=hover&&hover.type==='node'?hover.id:null;if(h&&h!==wp[wp.length-1]) wp.push(h);
+  if(tool.name==='kabel'){const wp=tool.state.wp.slice();const h=hover&&hover.type==='node'?hover.id:null;if(h&&h!==wp[wp.length-1]) wp.push(h); else if(!h&&mouseW) wp.push({x:mouseW[0],y:mouseW[1]});
     const tmp={wp,cat:tool.opt.kabel,count:tool.opt.count||1};const r=cableRoute(tmp);const col=catById(tool.opt.kabel)?.color||'#e5c000';
-    r.segs.forEach(sg=>strokePts(sg.pts,4,col,0,sg.edge?null:[6,4]));
-    const n=nodeById(wp[wp.length-1]);if(n){const [sx,sy]=w2s(n.x,n.y);label(`${fmt(r.total,2)} m`+(r.straight?' · Luftlinie':''),sx+12,sy+20,col==='#e5c000'?'#8a6d00':col,false);}}
+    r.segs.forEach(sg=>strokePts(sg.pts,4,col,0,(sg.edge||sg.free)?null:[6,4]));
+    tool.state.wp.forEach(w=>{ if(typeof w==='object'){ const q=w2s(w.x,w.y); ctx.fillStyle='#fff';ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(q[0],q[1],4,0,7);ctx.fill();ctx.stroke(); } });
+    const lp=wpPos(wp[wp.length-1]);if(lp){const [sx,sy]=w2s(lp[0],lp[1]);label(`${fmt(r.total,2)} m`+(r.straight?' · Luftlinie':''),sx+12,sy+20,col==='#e5c000'?'#8a6d00':col,false);}}
 }
 
 /* Tastatur */
@@ -1189,6 +1197,7 @@ document.addEventListener('keydown',ev=>{
   if(k==='escape'){ if(georef){georef=null;P.sheets.forEach(x=>delete x._hideGeo);setHint();renderSheets();renderInspector();draw();return;} if(tool.state){ if(tool.name==='kabel') {tool.state=null;setHint();draw();} else finishTool(); } else {sel=null;renderInspector();draw();} return;}
   if(k==='enter'){finishTool();return;}
   if(!ev.ctrlKey&&!ev.metaKey&&!ev.altKey){ if(k==='q'){setRot(rotDeg()+15);return;} if(k==='e'){setRot(rotDeg()-15);return;} if(k==='n'){setRot(0);return;} if(k==='a'){alignToPlan();return;} }
+  if(k==='backspace'&&tool.name==='kabel'&&tool.state&&tool.state.wp.length>1){ev.preventDefault();tool.state.wp.pop();draw();return;}
   if(k==='delete'||k==='backspace'){if(sel){ev.preventDefault();deleteSel();}return;}
   const map={v:'select',s:'schacht',p:'produkt',z:'schild',k:'kabel',m:'messen'};
   if(map[k]){setTool(map[k]);return;} if(k==='f'){fitView();}
