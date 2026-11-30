@@ -67,6 +67,13 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .insname{font-size:18px;font-weight:700;margin:2px 0 4px}
 .hint-sys{margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--ybg,#fff8dc);border:1px solid var(--ybd,#f3dc8a);font-size:12px}
 select.need{outline:2px solid var(--y);outline-offset:0}
+.seg{display:flex;gap:0;margin-top:8px;border:1px solid var(--fieldline);border-radius:10px;overflow:hidden}
+.seg-b{flex:1;padding:7px 6px;border:0;background:var(--field);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.seg-b+.seg-b{border-left:1px solid var(--fieldline)}
+.seg-b.on{background:var(--head);color:var(--y)}.seg-b.dem.on{background:#b91c1c;color:#fff}
+.modebox{margin-top:8px;padding:2px 9px 9px;border-radius:10px;border:1px solid var(--line);border-left:5px solid #16a34a}
+.modebox.m-dem{border-left-color:#b91c1c;background:rgba(185,28,28,.05)}
+.modebox.m-dem .poscard{border-color:rgba(185,28,28,.35)}
 .pp-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 3px}
 .pp{position:relative}
 .pp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 28px 7px 10px;border:1px solid var(--fieldline);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;cursor:pointer;position:relative;line-height:1.3}
@@ -187,6 +194,15 @@ tr.sel td{background:var(--ybg)}
 <!-- ============ PLAN ============ -->
 <section class="view active" id="view-plan">
   <div class="side">
+    <div class="panel" data-pnl="projekt">
+      <h3>Projekt</h3>
+      <div class="pbody">
+      <select id="sel-project" aria-label="Projekt wählen"></select>
+      <label class="f" for="sel-teil">Teilaufmaß – neue Erfassungen landen hier</label>
+      <div class="row"><select id="sel-teil"></select><button class="btn small" id="btn-teil-add" title="Neues Teilaufmaß">+</button></div>
+      <div id="teil-new" hidden class="row" style="margin-top:6px"><input type="text" id="teil-name" placeholder="z. B. Bauphase 2 / KW 49"><button class="btn small primary" id="teil-ok">Anlegen</button></div>
+      </div>
+    </div>
     <div class="panel" data-pnl="plan">
       <h3>Plan <span class="grow"></span><button class="btn small dark" id="btn-add-pdf" title="PDF-Plan hinzufügen">+ Plan</button></h3>
       <div class="pbody">
@@ -217,15 +233,6 @@ tr.sel td{background:var(--ybg)}
     <div class="panel" data-pnl="view">
       <h3>Anzeigen</h3>
       <div class="pbody"><div class="viewopts" id="viewopts"></div></div>
-    </div>
-    <div class="panel" data-pnl="projekt">
-      <h3>Projekt</h3>
-      <div class="pbody">
-      <select id="sel-project" aria-label="Projekt wählen"></select>
-      <label class="f" for="sel-teil">Teilaufmaß</label>
-      <div class="row"><select id="sel-teil"></select><button class="btn small" id="btn-teil-add" title="Neues Teilaufmaß">+</button></div>
-      <div id="teil-new" hidden class="row" style="margin-top:6px"><input type="text" id="teil-name" placeholder="z. B. Bauphase 2 / KW 49"><button class="btn small primary" id="teil-ok">Anlegen</button></div>
-      </div>
     </div>
   </div>
 
@@ -916,7 +923,7 @@ function draw(){
   const showNames=view.s>0.35;
   const conn=VW.fehlt?connectedSet():null;
   for(const n of P.nodes){const [sx,sy]=w2s(n.x,n.y); if(sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
-    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; const dim=FS&&!FS.nodes.has(n.id); ctx.globalAlpha=dim?0.3:1;
+    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; const dim=(FS&&!FS.nodes.has(n.id))||(tool.name==='produkt'&&n.kind==='produkt'&&((n.status==='rueckbau')!==(tool.opt.mode==='dem'))); ctx.globalAlpha=dim?0.3:1;
     if(conn&&n.kind!=='punkt'&&n.status!=='rueckbau'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
     const isSel=sel&&sel.type==='node'&&sel.id===n.id, isHov=hover&&hover.type==='node'&&hover.id===n.id;
     if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
@@ -957,7 +964,7 @@ const HINTS={
   select:'Objekt anklicken, um es zu bearbeiten. Ziehen mit der Maus verschiebt die Ansicht, Mausrad zoomt. Entf löscht.',
   pan:'Plan mit gedrückter Maustaste verschieben. Mausrad zoomt.',
   schacht:'Schacht aus dem Plan anklicken. Rechts erfasst du die Leistungen im Schacht je Stromkreis. Neue Schächte werden nicht gesetzt.',
-  produkt:'Position und Stromkreis links wählen, dann ein Feuer aus dem Plan anklicken. Runde Punkte (●) = Feuer laut LV-Pos. und Leistung, Kreuze (✕) = zu demontierende Feuer (Demontage). Grau = noch nicht erfasst.',
+  produkt:'Oben Montage (Neubau, ●) oder Demontage (✕) wählen, dann Position und Stromkreis wählen und das Feuer im Plan anklicken. Grau = noch nicht erfasst.',
   trasse:'Nur wenn eine Trasse im Plan fehlt: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden. Esc beendet.',
   kabel:'Startpunkt anklicken (Produkt oder Schacht), dann Ziel. Das Kabel folgt automatisch den Trassen. Weitere Punkte erzwingen den Weg, Enter oder Doppelklick beendet.',
   messen:'Punkte anklicken, die Länge läuft mit. Esc setzt zurück.'
@@ -993,10 +1000,10 @@ function wirePosCards(root){ root.querySelectorAll('[data-ltsave]').forEach(b=>b
 function renderToolOpts(){
   const o=$('#tool-opts');let h='';
   if(!P){o.innerHTML='';return;}
-  const pick=(cat,key,lbl)=>{const list=catsOf(cat);if(!tool.opt[key]||!list.find(c=>c.id===tool.opt[key])) tool.opt[key]=list[0]?.id||'';
-    return posPicker(key,list,tool.opt[key],lbl);};
+  const pick=(cat,key,lbl,list0)=>{const list=list0||catsOf(cat);if(!tool.opt[key]||!list.find(c=>c.id===tool.opt[key])) tool.opt[key]=list[0]?.id||'';
+    return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${list.map(c=>`<option value="${esc(c.id)}" ${c.id===tool.opt[key]?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Position im LV –</option>'}</select>${posCard(catById(tool.opt[key]),key)}`;};
   // System aus der gewählten Position (z. B. „TXE“) → passenden Stromkreis vorschlagen
-  const sysHint=()=>{ const c=catById(tool.name==='produkt'?(tool.opt._last==='demont'?tool.opt.demont:tool.opt.produkt):tool.opt.kabel); if(!c) return '';
+  const sysHint=()=>{ const c=catById(tool.name==='produkt'?(tool.opt.mode==='dem'?tool.opt.demont:tool.opt.produkt):tool.opt.kabel); if(!c) return '';
     const syss=[...new Set(P.circuits.map(k=>k.system).filter(Boolean))].filter(sy=>new RegExp('(^|[^A-Z])'+sy+'([^A-Z]|$)').test(c.text.toUpperCase()));
     if(syss.length!==1) return ''; const sy=syss[0], ks=P.circuits.filter(k=>k.system===sy); const fresh=tool.opt._autoFor!==c.id; tool.opt._autoFor=c.id;
     const cur=kreisById(tool.opt.kreis);
@@ -1006,13 +1013,15 @@ function renderToolOpts(){
   const kreisSel=()=>{ const hs=sysHint(); return `${hs}<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis" ${hs?'class="need"':''}><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`; };
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
   if(tool.name==='produkt'){ const dl=demCats(); if(!tool.opt.demont||!dl.find(c=>c.id===tool.opt.demont)) tool.opt.demont=dl[0]?.id||'';
-    h=pick('produkt','produkt','LV-Pos. und Leistung')+'<div style="height:6px"></div>'+posPicker('demont',dl,tool.opt.demont,'Demontage – LV-Pos. und Leistung')+kreisSel(); }
+    const dem=tool.opt.mode==='dem';
+    h=`<div class="seg" role="tablist"><button type="button" class="seg-b ${dem?'':'on'}" data-mode="mont">● Montage (Neubau)</button><button type="button" class="seg-b dem ${dem?'on':''}" data-mode="dem">✕ Demontage</button></div>
+      <div class="modebox ${dem?'m-dem':'m-mont'}">${dem?pick('','demont','LV-Pos. und Leistung',dl):pick('produkt','produkt','LV-Pos. und Leistung')}${kreisSel()}</div>`; }
   if(tool.name==='trasse') h=pick('trasse','trasse','Trasse / Leistung (optional)')+`<div class="note" style="margin-top:6px">Nur für Trassen, die im Plan nicht erkannt wurden: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden.</div>`;
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
   o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;tool.opt._last=s.dataset.k;renderToolOpts();});
   wirePosCards(o);
-  wirePickers(o,(k,id)=>{tool.opt[k]=id;tool.opt._last=k;renderToolOpts();});
+  o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{tool.opt.mode=b.dataset.mode; if(b.dataset.mode==='dem'&&!VW.demont){VW.demont=true;lsSet('aufmass.view',VW);renderViewOpts();} renderToolOpts(); setHint(); draw();});
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
   const ct=$('#opt-count');if(ct) ct.oninput=()=>tool.opt.count=Math.max(1,parseInt(ct.value)||1);
@@ -1048,12 +1057,14 @@ cv.addEventListener('pointerdown',ev=>{
     toast('Hier ist kein Schacht aus dem Plan. Bitte genau auf ein Schachtsymbol klicken.'); return; }
   if(tool.name==='produkt'){
     // Liegen neues Feuer und Demontage-Kreuz übereinander, zuerst das noch nicht erfasste nehmen
-    const near=P.nodes.filter(n=>n.kind==='produkt'&&(VW.demont||n.status!=='rueckbau')).map(n=>{const q=w2s(n.x,n.y);return {n,d:Math.hypot(q[0]-sx,q[1]-sy)};}).filter(o=>o.d<14).sort((a,b)=>(!!a.n.cat-!!b.n.cat)||a.d-b.d);
-    const hit=near.length?near[0].n:hitNode(sx,sy,14);
+    const wantDem=tool.opt.mode==='dem';
+    const near=P.nodes.filter(n=>n.kind==='produkt'&&(n.status==='rueckbau')===wantDem).map(n=>{const q=w2s(n.x,n.y);return {n,d:Math.hypot(q[0]-sx,q[1]-sy)};}).filter(o=>o.d<14).sort((a,b)=>(!!a.n.cat-!!b.n.cat)||a.d-b.d);
+    const hit=near.length?near[0].n:null;
+    if(!hit){ const other=hitNode(sx,sy,14); if(other&&other.kind==='produkt'){ toast(wantDem?'Das ist ein neues Feuer (Montage) – oben auf „Montage (Neubau)“ umschalten.':'Das ist ein Demontage-Kreuz – oben auf „Demontage“ umschalten.',4500); return; } }
     if(!hit||hit.kind!=='produkt'){ toast('Hier ist kein Feuer oder Zeichen aus dem Plan. Bitte genau auf das Symbol klicken.'); return; }
     const dem=hit.status==='rueckbau', pos=dem?tool.opt.demont:tool.opt.produkt;
     if(!pos){ toast(dem?'Bitte links eine Demontage-Position wählen.':'Lege zuerst im Leistungskatalog ein Feuer oder Produkt an.'); return; }
-    if(!hit.cat){ snapshot(); hit.cat=pos; if(tool.opt.kreis) hit.kreis=tool.opt.kreis; hit.stand=hit.stand??100; if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); changed(); toast(`${hit.name} erfasst: ${catById(hit.cat)?.text||''}${hit.kreis?' · '+kreisName(hit.kreis):''}`); }
+    if(!hit.cat){ snapshot(); hit.cat=pos; hit.teil=P.activeTeil; if(tool.opt.kreis) hit.kreis=tool.opt.kreis; hit.stand=hit.stand??100; if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); changed(); toast(`${hit.name} erfasst: ${catById(hit.cat)?.text||''}${hit.kreis?' · '+kreisName(hit.kreis):''}`); }
     else toast(`${hit.name} ist schon erfasst.`);
     sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
   if(tool.name==='trasse'){trasseClick(sx,sy,w,dbl,ev.altKey);return;}
@@ -1476,10 +1487,10 @@ function renderInspector(){
     if($('#i-ausf')) $('#i-ausf').onchange=e=>upd(()=>n.ausf=e.target.value);
     if($('#i-nstand')) $('#i-nstand').onchange=e=>upd(()=>n.stand=Math.max(0,Math.min(100,+e.target.value||0)));
     if($('#i-status')) $('#i-status').onchange=e=>upd(()=>n.status=e.target.value);
-    if($('#i-addpos')) $('#i-addpos').onchange=e=>{const v=e.target.value;if(!v) return;const key=n.kind==='schacht'&&insKreis?v+'@'+insKreis:v;upd(()=>{n.ausbau=n.ausbau||{};n.ausbau[key]=(n.ausbau[key]||0)+1;});renderInspector();};
+    if($('#i-addpos')) $('#i-addpos').onchange=e=>{const v=e.target.value;if(!v) return;const key=n.kind==='schacht'&&insKreis?v+'@'+insKreis:v;upd(()=>{n.ausbau=n.ausbau||{};n.ausbau[key]=(n.ausbau[key]||0)+1;n.ausbauTeil=n.ausbauTeil||{};n.ausbauTeil[key]=P.activeTeil;});renderInspector();};
     if($('#i-cat')&&n.kind==='produkt') $('#i-cat').onchange=e=>{upd(()=>{n.cat=e.target.value;if(!Object.keys(n.ausbau||{}).length) applyBundle(n);});renderInspector();};
     $('#i-note').onchange=e=>upd(()=>n.note=e.target.value);
-    el.querySelectorAll('[data-aus]').forEach(x=>x.onchange=()=>upd(()=>{n.ausbau=n.ausbau||{};const key=keyOf(x.dataset.aus);const v=parseFloat(x.value);if(v>0) n.ausbau[key]=v; else delete n.ausbau[key];}));
+    el.querySelectorAll('[data-aus]').forEach(x=>x.onchange=()=>upd(()=>{n.ausbau=n.ausbau||{};n.ausbauTeil=n.ausbauTeil||{};const key=keyOf(x.dataset.aus);const v=parseFloat(x.value);if(v>0){n.ausbau[key]=v;n.ausbauTeil[key]=P.activeTeil;} else {delete n.ausbau[key];delete n.ausbauTeil[key];}}));
     if($('#i-inskreis')) $('#i-inskreis').onchange=e=>{insKreis=e.target.value;renderInspector();};
     el.querySelectorAll('[data-goto-k]').forEach(a=>a.onclick=e=>{e.preventDefault();insKreis=a.dataset.gotoK;renderInspector();});
     if($('#i-tpl')) $('#i-tpl').onclick=()=>{upd(()=>{const keep=n.ausbau;n.ausbau={};applyBundle(n);Object.entries(keep||{}).forEach(([k,v])=>{if(!(k in n.ausbau)) n.ausbau[k]=v;});});renderInspector();};
@@ -1550,9 +1561,9 @@ function aufmass(teil,kreis){
   P.nodes.forEach(n=>{ if(!inT(n.teil)||!inK(n.kreis||'')) return; const k=f(n); const kn=kreisName(n.kreis);
     if(n.kind!=='punkt'&&n.cat&&!(n.kind==='schacht'&&n.status==='bestand')) add(n.cat,k,n.name||'–',(n.kind==='schacht'?'Schacht':'Feuer / Produkt')+(kn?' · '+kn:'')+(k<1?` · ${Math.round(k*100)} %`:''),n.teil,n.kreis);
   });
-  P.nodes.forEach(n=>{ if(!inT(n.teil)) return; const k=n.kind==='produkt'?f(n):1;
-    Object.entries(n.ausbau||{}).forEach(([key,v])=>{ const [cid,kr0]=key.split('@'); const kr=kr0||n.kreis||''; if(!inK(kr)) return; const kn=kreisName(kr);
-      add(cid,+v*k,n.name||'–',(n.kind==='produkt'?'Paket ':'im Schacht ')+(n.name||'–')+(kn?' · '+kn:'')+(k<1?` · ${Math.round(k*100)} %`:''),n.teil,kr); }); });
+  P.nodes.forEach(n=>{ const k=n.kind==='produkt'?f(n):1;
+    Object.entries(n.ausbau||{}).forEach(([key,v])=>{ const tt=(n.ausbauTeil||{})[key]||n.teil; if(!inT(tt)) return; const [cid,kr0]=key.split('@'); const kr=kr0||n.kreis||''; if(!inK(kr)) return; const kn=kreisName(kr);
+      add(cid,+v*k,n.name||'–',(n.kind==='produkt'?'Paket ':'im Schacht ')+(n.name||'–')+(kn?' · '+kn:'')+(k<1?` · ${Math.round(k*100)} %`:''),tt,kr); }); });
   if(!kreis) P.edges.forEach(e=>{ if(!inT(e.teil)||!e.cat) return; const a=nodeById(e.a),b=nodeById(e.b); const k=f(e); add(e.cat,edgeLen(e)*k,`${a?.name||'Punkt'} → ${b?.name||'Punkt'}`,(e.note||'Trasse')+(k<1?` · ${Math.round(k*100)} %`:''),e.teil); });
   P.cables.forEach(c=>{ if(!inT(c.teil)||!c.cat||!inK(c.kreis||'')) return; const r=cableRoute(c); const k=f(c); const a=nodeById(c.wp[0]),b=nodeById(c.wp[c.wp.length-1]); const kn=kreisName(c.kreis);
     const von=`${a?.name||'–'} → ${b?.name||'–'}`;
@@ -2277,7 +2288,7 @@ $('#sel-plan').onchange=e=>choosePlan(e.target.value);
 $('#save-state').addEventListener('click',()=>{ if(Store.mode==='local'&&spWanted()) spLogin(); });
 $('#btn-plan-set').onclick=()=>{const h=$('#plan-set');h.hidden=!h.hidden;$('#btn-plan-set').setAttribute('aria-expanded',String(!h.hidden));$('#btn-plan-set').textContent=h.hidden?'Plan einstellen …':'Einstellungen schließen';};
 // Bereiche links ein-/ausklappen – Zustand je Browser merken
-{const PNL=Object.assign({projekt:false},lsGet('aufmass.panels',{}));
+{const PNL=Object.assign({},lsGet('aufmass.panels',{})); if(PNL.projekt===false&&!PNL._v2){PNL.projekt=true;} PNL._v2=1;
  document.querySelectorAll('.panel[data-pnl]').forEach(pn=>{const k=pn.dataset.pnl; if(PNL[k]===false) pn.classList.add('closed');
   pn.querySelector('h3').addEventListener('click',e=>{ if(e.target.closest('button,select,input,a')) return; pn.classList.toggle('closed'); PNL[k]=!pn.classList.contains('closed'); lsSet('aufmass.panels',PNL); });});}
 $('#btn-undo').onclick=undo;
