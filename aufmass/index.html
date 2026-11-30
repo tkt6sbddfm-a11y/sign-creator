@@ -65,6 +65,8 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .loadbox:empty{display:none}
 .tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
 .insname{font-size:18px;font-weight:700;margin:2px 0 4px}
+.hint-sys{margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--ybg,#fff8dc);border:1px solid var(--ybd,#f3dc8a);font-size:12px}
+select.need{outline:2px solid var(--y);outline-offset:0}
 .poscard{margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f6f6f4);font-size:12.5px;line-height:1.35}
 .poscard .pc-pos{font-size:11px;color:var(--muted);letter-spacing:.02em}.poscard .pc-txt{font-weight:600;margin-top:1px}
 .pc-lang summary{cursor:pointer;color:var(--muted);font-size:11.5px;margin-top:4px}.pc-lt{white-space:pre-wrap;font-size:12px;margin-top:4px;max-height:220px;overflow:auto}
@@ -968,14 +970,22 @@ function renderToolOpts(){
   if(!P){o.innerHTML='';return;}
   const pick=(cat,key,lbl)=>{const list=catsOf(cat);if(!tool.opt[key]||!list.find(c=>c.id===tool.opt[key])) tool.opt[key]=list[0]?.id||'';
     return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${catOptions(cat,tool.opt[key],cat==='schacht')}</select>${posCard(catById(tool.opt[key]),key)}`;};
-  const kreisSel=()=>`<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis"><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`;
+  // System aus der gewählten Position (z. B. „TXE“) → passenden Stromkreis vorschlagen
+  const sysHint=()=>{ const c=catById(tool.name==='produkt'?(tool.opt._last==='demont'?tool.opt.demont:tool.opt.produkt):tool.opt.kabel); if(!c) return '';
+    const syss=[...new Set(P.circuits.map(k=>k.system).filter(Boolean))].filter(sy=>new RegExp('(^|[^A-Z])'+sy+'([^A-Z]|$)').test(c.text.toUpperCase()));
+    if(syss.length!==1) return ''; const sy=syss[0], ks=P.circuits.filter(k=>k.system===sy); const fresh=tool.opt._autoFor!==c.id; tool.opt._autoFor=c.id;
+    const cur=kreisById(tool.opt.kreis);
+    if(ks.length===1){ if(fresh) tool.opt.kreis=ks[0].id; return ''; }
+    if(cur&&cur.system===sy) return '';
+    if(fresh) tool.opt.kreis=''; return `<div class="hint-sys">Mehrere ${esc(sy)}-Stromkreise (${ks.map(k=>esc(k.name)).join(', ')}) – bitte unten den richtigen wählen.</div>`; };
+  const kreisSel=()=>{ const hs=sysHint(); return `${hs}<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis" ${hs?'class="need"':''}><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`; };
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
   if(tool.name==='produkt'){ const dl=demCats(); if(!tool.opt.demont||!dl.find(c=>c.id===tool.opt.demont)) tool.opt.demont=dl[0]?.id||'';
     h=pick('produkt','produkt','LV-Pos. und Leistung (●)')+`<label class="f" for="opt-demont" style="margin-top:8px">Demontage – LV-Pos. und Leistung (✕)</label><select id="opt-demont" data-k="demont">${dl.map(c=>`<option value="${esc(c.id)}" ${c.id===tool.opt.demont?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Demontage-Position im LV –</option>'}</select>${posCard(catById(tool.opt.demont),'demont')}`+kreisSel(); }
   if(tool.name==='trasse') h=pick('trasse','trasse','Trasse / Leistung (optional)')+`<div class="note" style="margin-top:6px">Nur für Trassen, die im Plan nicht erkannt wurden: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden.</div>`;
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
-  o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;renderToolOpts();});
+  o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;tool.opt._last=s.dataset.k;renderToolOpts();});
   wirePosCards(o);
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
