@@ -951,6 +951,7 @@ function draw(){
     else if(n.kind==='produkt'&&n.status==='rueckbau'){ const col=n.cat?(kreisById(n.kreis)?.color||'#dc2626'):'rgba(120,120,120,.8)'; ctx.lineCap='round';
       ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx-6,sy-6);ctx.lineTo(sx+6,sy+6);ctx.moveTo(sx+6,sy-6);ctx.lineTo(sx-6,sy+6);ctx.stroke();
       ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.stroke(); if(n.cat){ctx.strokeStyle='#dc2626';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,9,0,7);ctx.stroke();} }
+    else if(n.kind==='produkt'&&n.typ==='TGS'){ ctx.fillStyle=n.cat?'#fdd913':'rgba(150,150,150,.6)'; ctx.strokeStyle=n.cat?(kreisById(n.kreis)?.color||'#0d1112'):'#fff'; ctx.lineWidth=2; ctx.fillRect(sx-9,sy-5,18,10); ctx.strokeRect(sx-9,sy-5,18,10); ctx.fillStyle='#0d1112'; ctx.fillRect(sx-9,sy-5,6,10); }
     else if(n.kind==='produkt'){const c=catById(n.cat);ctx.fillStyle=n.cat?(kreisById(n.kreis)?.color||c?.color||'#e11d1d'):'rgba(120,120,120,.55)';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(sx,sy,6.5,0,7);ctx.fill();ctx.stroke();}
     else {ctx.fillStyle='#0d1112';ctx.beginPath();ctx.arc(sx,sy,3.5,0,7);ctx.fill();}
     if(VW.namen&&showNames&&!dim&&n.name&&(n.kind!=='produkt'||view.s>2.5)&&(n.status!=='rueckbau'||n.cat||view.s>7)) label(n.name,sx+9,sy-8,'#0d1112',false);
@@ -995,6 +996,9 @@ function setTool(name){ if(name===tool.name&&name!=='select'){} tool.name=name;t
   renderToolOpts();setHint();draw(); }
 function setHint(t){ $('#hint').textContent=t??(georef?georefHint():HINTS[tool.name]||''); }
 // Gewählte Position zweizeilig: LV-Pos. / Leistung, Langtext auf Klick
+// System ↔ Leistungstext: TGS (Taxiway Guidance Signs) = Rollverkehrszeichen
+const SYS_ALIAS={TGS:/ROLLVERKEHRSZEICHEN|RVZ|\bTGS\b/};
+const sysMatch=(sy,text)=>{ const t=String(text||'').toUpperCase(); return new RegExp('(^|[^A-Z])'+sy+'([^A-Z]|$)').test(t)||(SYS_ALIAS[sy]?SYS_ALIAS[sy].test(t):false); };
 const DEM_RX=/demont|abbauen|zurückziehen|rückbau|ausbauen/i;
 const demCats=()=>P?P.catalog.filter(c=>DEM_RX.test(c.text)&&normUnit(c.unit||'')==='stk').sort((a,b)=>(/feuer\b|-feuer/i.test(b.text)&&!/kette/i.test(b.text))-(/feuer\b|-feuer/i.test(a.text)&&!/kette/i.test(a.text))):[];
 const langOf=c=>c?(c.lang||P.lv.find(l=>l.oz===(c.lv||c.pos))?.lang||''):'';
@@ -1024,7 +1028,7 @@ function renderToolOpts(){
     return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}" class="poscompact">${list.map(c=>`<option value="${esc(c.id)}" data-full="${esc(catLabel(c))}" data-short="${esc(c.lv||c.pos||c.text)}" ${c.id===tool.opt[key]?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Position im LV –</option>'}</select>${posCard(catById(tool.opt[key]),key)}`;};
   // System aus der gewählten Position (z. B. „TXE“) → passenden Stromkreis vorschlagen
   const sysHint=()=>{ const c=catById(tool.name==='produkt'?(tool.opt.mode==='dem'?tool.opt.demont:tool.opt.produkt):tool.opt.kabel); if(!c) return '';
-    const syss=[...new Set(P.circuits.map(k=>k.system).filter(Boolean))].filter(sy=>new RegExp('(^|[^A-Z])'+sy+'([^A-Z]|$)').test(c.text.toUpperCase()));
+    const syss=[...new Set(P.circuits.map(k=>k.system).filter(Boolean))].filter(sy=>sysMatch(sy,c.text));
     if(syss.length!==1) return ''; const sy=syss[0], ks=P.circuits.filter(k=>k.system===sy); const fresh=tool.opt._autoFor!==c.id; tool.opt._autoFor=c.id;
     const cur=kreisById(tool.opt.kreis);
     if(ks.length===1){ if(fresh) tool.opt.kreis=ks[0].id; return ''; }
@@ -1053,7 +1057,7 @@ function renderToolOpts(){
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
   const ct=$('#opt-count');if(ct) ct.oninput=()=>tool.opt.count=Math.max(1,parseInt(ct.value)||1);
-  const kr=$('#opt-kreis');if(kr) kr.onchange=()=>{tool.opt.kreis=kr.value;const k=kreisById(kr.value);if(tool.name==='produkt'&&k&&k.system){const m=demCats().find(c=>new RegExp('\\b'+k.system+'\\b','i').test(c.text));if(m){tool.opt.demont=m.id;renderToolOpts();}}if(tool.name==='kabel'&&k&&k.cat){tool.opt.kabel=k.cat;renderToolOpts();}};
+  const kr=$('#opt-kreis');if(kr) kr.onchange=()=>{tool.opt.kreis=kr.value;const k=kreisById(kr.value);if(tool.name==='produkt'&&k&&k.system){const pm=catsOf('produkt').find(c=>sysMatch(k.system,c.text)); if(pm&&!sysMatch(k.system,catById(tool.opt.produkt)?.text)){tool.opt.produkt=pm.id;tool.opt._autoFor=pm.id;} const m=demCats().find(c=>sysMatch(k.system,c.text));if(m){tool.opt.demont=m.id;} renderToolOpts();}if(tool.name==='kabel'&&k&&k.cat){tool.opt.kabel=k.cat;renderToolOpts();}};
   const le=$('#opt-leiter');if(le) le.onchange=()=>tool.opt.leiter=le.value;
   const os=$('#opt-schacht');if(os) os.onchange=()=>tool.opt.schacht=os.value;
 }
@@ -1420,8 +1424,18 @@ function renderViewOpts(){ const el=$('#viewopts'); if(!el) return;
     `<details class="full" id="vw-more" ${lsGet('aufmass.vwmore',false)?'open':''}><summary class="note" style="cursor:pointer;margin-top:4px">Was wird gezeigt? (Ebenen)</summary><div class="viewopts" style="margin-top:6px">`+
     it.map(([k,l])=>`<label class="${k==='fehlt'?'full':''}"><input type="checkbox" data-vw="${k}" ${VW[k]?'checked':''}> ${l}</label>`).join('')+`</div></details>`;
   $('#vw-more').ontoggle=e=>lsSet('aufmass.vwmore',e.target.open);
-  $('#vw-filter').onchange=e=>{VW.filter=e.target.value;lsSet('aufmass.view',VW);draw();if(VW.filter){const fs=filterSets(); if(!fs||!fs.nodes.size) toast('Für diesen Stromkreis ist noch nichts erfasst. Alle anderen Objekte sind blass dargestellt und weiter anklickbar.',6000); fitFilter();}};
+  $('#vw-filter').onchange=e=>{VW.filter=e.target.value;lsSet('aufmass.view',VW);syncToolToFilter();draw();if(VW.filter){const fs=filterSets(); if(!fs||!fs.nodes.size) toast('Für diesen Stromkreis ist noch nichts erfasst. Alle anderen Objekte sind blass dargestellt und weiter anklickbar.',6000); fitFilter();}};
   el.querySelectorAll('[data-vw]').forEach(c=>c.onchange=()=>{VW[c.dataset.vw]=c.checked;lsSet('aufmass.view',VW);draw();}); }
+// Anzeige-Filter (Stromkreis/System) auf das Werkzeug übertragen: Stromkreis und passende LV-Positionen vorwählen
+function syncToolToFilter(){ if(!P) return; const f=VW.filter||''; let sy='', k=null;
+  if(f.startsWith('sys:')){ sy=f.slice(4); const ks=P.circuits.filter(x=>x.system===sy); if(ks.length===1) k=ks[0]; }
+  else if(f){ k=kreisById(f); sy=k?.system||''; }
+  if(!sy) return; const has=c=>sysMatch(sy,c.text);
+  tool.opt.kreis=k?k.id:(kreisById(tool.opt.kreis)?.system===sy?tool.opt.kreis:'');
+  const pr=catsOf('produkt').find(has); if(pr){ tool.opt.produkt=pr.id; tool.opt._autoFor=pr.id; }
+  const dm=demCats().find(has); if(dm) tool.opt.demont=dm.id;
+  if(k&&k.cat) tool.opt.kabel=k.cat; else { const kb=catsOf('kabel').filter(isPrim).find(has); if(kb) tool.opt.kabel=kb.id; }
+  renderToolOpts(); toast(`Werkzeug auf ${k?k.name:'System '+sy} eingestellt${pr?' · '+(pr.lv||pr.pos||pr.text):''}.`); }
 function inFilterKreis(kid){ const f=VW.filter; if(!f) return true; if(!kid) return false; if(f.startsWith('sys:')) return kreisById(kid)?.system===f.slice(4); return kid===f; }
 function filterSets(){ // sichtbare Objekte bei aktivem Kreis-/Systemfilter
   if(!VW.filter) return null; const nodes=new Set(), cables=new Set(), edges=new Set();
