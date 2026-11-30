@@ -74,6 +74,9 @@ select.need{outline:2px solid var(--y);outline-offset:0}
 .modebox{margin-top:8px;padding:2px 9px 9px;border-radius:10px;border:1px solid var(--line);border-left:5px solid #16a34a}
 .modebox.m-dem{border-left-color:#b91c1c;background:rgba(185,28,28,.05)}
 .modebox.m-dem .poscard{border-color:rgba(185,28,28,.35)}
+.addres{margin-top:4px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.addopt{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;padding:6px 9px;border:0;background:none;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;line-height:1.3}
+.addopt+.addopt{border-top:1px solid var(--line)}.addopt:hover{background:var(--soft)}
 .pp-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 3px}
 .pp{position:relative}
 .pp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 28px 7px 10px;border:1px solid var(--fieldline);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;cursor:pointer;position:relative;line-height:1.3}
@@ -992,7 +995,7 @@ function langBox(c){ if(!c) return ''; const lt=langOf(c);
     ${lt?'<details class="pc-lang"><summary>ändern</summary>':''}<textarea rows="4" data-lt="${esc(c.id)}" placeholder="Langtext eintragen …" style="width:100%;margin-top:6px;font:inherit;font-size:12px">${esc(lt)}</textarea>
     <button class="btn small" data-ltsave="${esc(c.id)}" style="margin-top:4px">Langtext speichern</button>${lt?'</details>':''}</details>`; }
 function posCard(c,key){ if(!c) return ''; const pos=c.lv||c.pos||''; const lt=langOf(c);
-  return `<div class="poscard" data-pc="${key}"><div class="pc-pos">${pos?'LV-Pos. '+esc(pos):'ohne LV-Position'}${c.unit?' · '+esc(c.unit):''}</div><div class="pc-txt">${esc(c.text)}</div>
+  return `<div class="poscard" data-pc="${key}"><div class="pc-txt">${esc(c.text)}</div>
     <details class="pc-lang"><summary>Langtext</summary>${lt?`<div class="pc-lt">${esc(lt)}</div>`:`<div class="note">Kein Langtext hinterlegt. Er wird beim LV-Import aus X83 bzw. aus einer Excel-Spalte „Langtext“ übernommen – oder hier eintragen:</div>`}
       ${lt?'<details class="pc-lang"><summary>ändern</summary>':''}<textarea rows="4" data-lt="${esc(c.id)}" placeholder="Langtext eintragen …" style="width:100%;margin-top:6px;font:inherit;font-size:12px">${esc(lt)}</textarea>
       <button class="btn small" data-ltsave="${esc(c.id)}" style="margin-top:4px">Langtext speichern</button>${lt?'</details>':''}</details></div>`; }
@@ -1001,7 +1004,7 @@ function renderToolOpts(){
   const o=$('#tool-opts');let h='';
   if(!P){o.innerHTML='';return;}
   const pick=(cat,key,lbl,list0)=>{const list=list0||catsOf(cat);if(!tool.opt[key]||!list.find(c=>c.id===tool.opt[key])) tool.opt[key]=list[0]?.id||'';
-    return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${list.map(c=>`<option value="${esc(c.id)}" ${c.id===tool.opt[key]?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Position im LV –</option>'}</select>${posCard(catById(tool.opt[key]),key)}`;};
+    return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}" class="poscompact">${list.map(c=>`<option value="${esc(c.id)}" data-full="${esc(catLabel(c))}" data-short="${esc(c.lv||c.pos||c.text)}" ${c.id===tool.opt[key]?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Position im LV –</option>'}</select>${posCard(catById(tool.opt[key]),key)}`;};
   // System aus der gewählten Position (z. B. „TXE“) → passenden Stromkreis vorschlagen
   const sysHint=()=>{ const c=catById(tool.name==='produkt'?(tool.opt.mode==='dem'?tool.opt.demont:tool.opt.produkt):tool.opt.kabel); if(!c) return '';
     const syss=[...new Set(P.circuits.map(k=>k.system).filter(Boolean))].filter(sy=>new RegExp('(^|[^A-Z])'+sy+'([^A-Z]|$)').test(c.text.toUpperCase()));
@@ -1021,6 +1024,9 @@ function renderToolOpts(){
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
   o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;tool.opt._last=s.dataset.k;renderToolOpts();});
   wirePosCards(o);
+  // Feld zeigt nur die LV-Pos., beim Aufklappen die vollständigen Einträge
+  o.querySelectorAll('select.poscompact').forEach(sel=>{ const short=()=>[...sel.options].forEach(op=>op.textContent=op.selected?op.dataset.short:op.dataset.full); const full=()=>[...sel.options].forEach(op=>op.textContent=op.dataset.full);
+    short(); sel.addEventListener('mousedown',full); sel.addEventListener('focus',full); sel.addEventListener('keydown',full); sel.addEventListener('blur',short); sel.addEventListener('change',short); });
   o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{tool.opt.mode=b.dataset.mode; if(b.dataset.mode==='dem'&&!VW.demont){VW.demont=true;lsSet('aufmass.view',VW);renderViewOpts();} renderToolOpts(); setHint(); draw();});
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
@@ -1472,7 +1478,10 @@ function renderInspector(){
       ${n.kind==='schacht'?`<label class="f" for="i-inskreis">für Stromkreis<select id="i-inskreis"><option value="">– ohne Stromkreis –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===kk?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
         ${otherK.length?`<div class="note" style="margin-top:4px">Auch erfasst für: ${otherK.map(x=>`<a href="#" data-goto-k="${esc(x)}">${esc(kreisName(x)||'ohne Stromkreis')}</a>`).join(', ')}</div>`:''}`:''}
       <table><tbody>${aus.map(c=>`<tr><td style="padding:3px 4px">${esc(c.text)}</td><td class="num" style="padding:3px 0"><input type="number" class="qty" min="0" step="any" data-aus="${c.id}" value="${n.ausbau?.[keyOf(c.id)]||''}" placeholder="0" aria-label="${esc(c.text)}"></td><td style="padding:3px 4px;color:var(--muted)">${esc(c.unit)}</td></tr>`).join('')||'<tr><td class="note">Noch keine Leistungen erfasst.</td></tr>'}</tbody></table>
-      <label class="f" for="i-addpos">Leistung hinzufügen<select id="i-addpos"><option value="">– Position wählen –</option>${['ausbau','sonst','produkt','kabel'].map(g=>`<optgroup label="${esc(CATS[g])}">${catsOf(g).filter(c=>!showIds.includes(c.id)).map(c=>`<option value="${esc(c.id)}">${esc(catLabel(c))}</option>`).join('')}</optgroup>`).join('')}</select></label>`:''}
+      <label class="f" for="i-addq">Leistung hinzufügen<input type="search" id="i-addq" placeholder="Kurztext oder LV-Pos. suchen, z. B. Stecker, Schild …" autocomplete="off"></label>
+      <div id="i-addres" class="addres" hidden></div>
+      ${n.kind==='produkt'&&n.cat?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn small" id="i-savetpl" title="Die Mengen dieses Feuers als Vorgabe für alle künftigen Feuer mit dieser LV-Position speichern">Als Vorgabe speichern</button><button class="btn small" id="i-edittpl">Vorgabe bearbeiten</button></div>
+        <div class="note" style="margin-top:4px">Vorgabe: Mengen, die beim Erfassen eines Feuers dieser LV-Position automatisch eingetragen werden. Festgelegt je Position im Leistungskatalog.</div>`:''}`:''}
       <h3 style="margin-top:14px">Verbindungen</h3>
       <ul class="list">${conn.map(e=>{const o=nodeById(e.a===n.id?e.b:e.a);return `<li><span class="sw" style="background:${esc(catById(e.cat)?.color||'#7c3aed')}"></span><span class="nm">→ ${esc(o?.name||'Punkt')}</span><span>${fmt(edgeLen(e),1)} m</span></li>`;}).join('')||'<li class="note">Keine Trasse angeschlossen.</li>'}</ul>
       ${cab.length?`<div class="note" style="margin-top:6px">${cab.length} Kabel ${n.kind==='schacht'?'laufen durch oder enden hier':'angeschlossen'}.</div>`:''}
@@ -1487,6 +1496,15 @@ function renderInspector(){
     if($('#i-ausf')) $('#i-ausf').onchange=e=>upd(()=>n.ausf=e.target.value);
     if($('#i-nstand')) $('#i-nstand').onchange=e=>upd(()=>n.stand=Math.max(0,Math.min(100,+e.target.value||0)));
     if($('#i-status')) $('#i-status').onchange=e=>upd(()=>n.status=e.target.value);
+    if($('#i-addq')){ const q=$('#i-addq'), res=$('#i-addres'); const pool=['ausbau','sonst','produkt','kabel','schacht'].flatMap(g=>catsOf(g)).filter(c=>!showIds.includes(c.id));
+      const show=()=>{ const words=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); if(!words.length){res.hidden=true;res.innerHTML='';return;}
+        const hits=pool.filter(c=>{const t=((c.lv||c.pos||'')+' '+c.text).toLowerCase();return words.every(w=>t.includes(w));}).slice(0,40);
+        res.hidden=false; res.innerHTML=hits.map(c=>`<button type="button" class="addopt" data-add="${esc(c.id)}"><span class="pp-pos">${c.lv||c.pos?'LV-Pos. '+esc(c.lv||c.pos):'ohne LV-Position'} · ${esc(c.unit||'')}</span><span>${esc(c.text)}</span></button>`).join('')||'<div class="note" style="padding:6px">Keine Position gefunden.</div>';
+        res.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const v=b.dataset.add;const key=n.kind==='schacht'&&insKreis?v+'@'+insKreis:v;upd(()=>{n.ausbau=n.ausbau||{};n.ausbau[key]=(n.ausbau[key]||0)+1;n.ausbauTeil=n.ausbauTeil||{};n.ausbauTeil[key]=P.activeTeil;});renderInspector();toast('Hinzugefügt: '+(catById(v)?.text||''));}); };
+      q.oninput=show; }
+    if($('#i-savetpl')) $('#i-savetpl').onclick=()=>{ const c=catById(n.cat); const z=Object.entries(n.ausbau||{}).filter(([k,v])=>!k.includes('@')&&+v>0).map(([k,v])=>({cat:k,perUnit:+v}));
+      if(!z.length){toast('Erst Mengen eintragen, dann als Vorgabe speichern.');return;} snapshot(); c.zub=z; changed(); toast(`Vorgabe für „${c.text}“ gespeichert (${z.length} Positionen). Gilt für künftig erfasste Feuer dieser Position.`,6000); };
+    if($('#i-edittpl')) $('#i-edittpl').onclick=()=>{ zubOpen=n.cat; showView('katalog'); setTimeout(()=>{renderCatalog(); document.querySelector(`[data-zub="${n.cat}"]`)?.scrollIntoView({block:'center'});},60); };
     if($('#i-addpos')) $('#i-addpos').onchange=e=>{const v=e.target.value;if(!v) return;const key=n.kind==='schacht'&&insKreis?v+'@'+insKreis:v;upd(()=>{n.ausbau=n.ausbau||{};n.ausbau[key]=(n.ausbau[key]||0)+1;n.ausbauTeil=n.ausbauTeil||{};n.ausbauTeil[key]=P.activeTeil;});renderInspector();};
     if($('#i-cat')&&n.kind==='produkt') $('#i-cat').onchange=e=>{upd(()=>{n.cat=e.target.value;if(!Object.keys(n.ausbau||{}).length) applyBundle(n);});renderInspector();};
     $('#i-note').onchange=e=>upd(()=>n.note=e.target.value);
@@ -1652,7 +1670,8 @@ function zubEditor(c){ const isK=c.cat==='kabel';
     ${isK?`<td style="width:110px"><input type="text" data-zc="${esc(c.id)}" data-zi="${i}" data-zk="perShaft" value="${esc(String(z.perShaft||0).replace('.',','))}" style="text-align:right"></td><td style="width:110px"><input type="text" data-zc="${esc(c.id)}" data-zi="${i}" data-zk="perEnd" value="${esc(String(z.perEnd||0).replace('.',','))}" style="text-align:right"></td>`
          :`<td style="width:130px"><input type="text" data-zc="${esc(c.id)}" data-zi="${i}" data-zk="perUnit" value="${esc(String(z.perUnit||0).replace('.',','))}" style="text-align:right"></td>`}
     <td><button class="btn small danger" data-zc="${esc(c.id)}" data-zdel="${i}" aria-label="Zubehör entfernen">✕</button></td></tr>`).join('')}</tbody></table>
-    <button class="btn small" data-zadd="${esc(c.id)}" style="margin-top:6px">+ Position</button></td></tr>`; }
+    <div class="row" style="margin-top:6px;gap:6px;align-items:center"><input type="search" data-zq="${esc(c.id)}" placeholder="Position per Kurztext suchen und hinzufügen …" style="flex:1;min-width:220px"><button class="btn small" data-zadd="${esc(c.id)}">+ leere Zeile</button></div>
+    <div class="addres" data-zres="${esc(c.id)}" hidden></div></td></tr>`; }
 function renderCatalog(){
   if(!P) return; const t=$('#cat-tbl'); const groups=Object.keys(CATS);
   t.innerHTML=`<thead><tr><th>Pos.</th><th>Leistung</th><th>Bereich</th><th>Einheit</th><th class="num">EP €</th><th>Farbe</th><th class="num" title="Kabel: Reserve je durchlaufenem Schacht">Reserve/Schacht m</th><th class="num" title="Kabel: Zuschlag je Kabelende">Anschluss/Ende m</th><th class="num" title="Ausbau: Vorgabemenge je neuem Schacht">Vorgabe</th><th>LV-Position</th><th>Zubehör</th><th></th></tr></thead><tbody>`+
@@ -1675,6 +1694,11 @@ function renderCatalog(){
   t.querySelectorAll('[data-zub]').forEach(b=>b.onclick=()=>{zubOpen=zubOpen===b.dataset.zub?null:b.dataset.zub;renderCatalog();});
   t.querySelectorAll('[data-zi]').forEach(inp=>inp.onchange=()=>{const c=P.catalog.find(x=>x.id===inp.dataset.zc);const z=c.zub[+inp.dataset.zi];snapshot();const k=inp.dataset.zk;z[k]=k==='cat'?inp.value:(parseNum(inp.value)||0);changed();});
   t.querySelectorAll('[data-zdel]').forEach(b=>b.onclick=()=>{const c=P.catalog.find(x=>x.id===b.dataset.zc);snapshot();c.zub.splice(+b.dataset.zdel,1);changed();renderCatalog();});
+  t.querySelectorAll('[data-zq]').forEach(q=>{ const c=P.catalog.find(x=>x.id===q.dataset.zq), res=t.querySelector(`[data-zres="${q.dataset.zq}"]`);
+    q.oninput=()=>{ const w=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); if(!w.length){res.hidden=true;return;}
+      const hits=P.catalog.filter(x=>x.id!==c.id&&w.every(v=>((x.lv||x.pos||'')+' '+x.text).toLowerCase().includes(v))).slice(0,40);
+      res.hidden=false; res.innerHTML=hits.map(x=>`<button type="button" class="addopt" data-zpick="${esc(x.id)}"><span class="pp-pos">${x.lv||x.pos?'LV-Pos. '+esc(x.lv||x.pos):'ohne LV-Position'} · ${esc(x.unit||'')}</span><span>${esc(x.text)}</span></button>`).join('')||'<div class="note" style="padding:6px">Keine Position gefunden.</div>';
+      res.querySelectorAll('[data-zpick]').forEach(b=>b.onclick=()=>{snapshot();c.zub=c.zub||[];c.zub.push(c.cat==='kabel'?{cat:b.dataset.zpick,perShaft:0,perEnd:1}:{cat:b.dataset.zpick,perUnit:1});changed();renderCatalog();toast('Zur Vorgabe hinzugefügt.');}); }; });
   t.querySelectorAll('[data-zadd]').forEach(b=>b.onclick=()=>{const c=P.catalog.find(x=>x.id===b.dataset.zadd);snapshot();c.zub=c.zub||[];c.zub.push({cat:'',perUnit:c.cat==='kabel'?0:1,perShaft:0,perEnd:c.cat==='kabel'?1:0});changed();renderCatalog();});
   t.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;const used=P.nodes.some(n=>n.cat===id||n.ausbau?.[id])||P.edges.some(e=>e.cat===id)||P.cables.some(c=>c.cat===id);
     $('#cat-msg').innerHTML=`<div class="confirm">Position „${esc(catById(id)?.text)}“ löschen?${used?' Sie wird im Plan verwendet; diese Objekte verlieren ihre Position.':''}<div class="row" style="margin-top:6px"><button class="btn small danger" id="cdel-ok">Löschen</button><button class="btn small" id="cdel-no">Abbrechen</button></div></div>`;
