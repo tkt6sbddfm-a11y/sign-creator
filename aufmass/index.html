@@ -67,6 +67,18 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .insname{font-size:18px;font-weight:700;margin:2px 0 4px}
 .hint-sys{margin-top:8px;padding:6px 9px;border-radius:8px;background:var(--ybg,#fff8dc);border:1px solid var(--ybd,#f3dc8a);font-size:12px}
 select.need{outline:2px solid var(--y);outline-offset:0}
+.pp-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 3px}
+.pp{position:relative}
+.pp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 28px 7px 10px;border:1px solid var(--fieldline);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;cursor:pointer;position:relative;line-height:1.3}
+.pp-btn:focus-visible{outline:2px solid var(--y)}
+.pp-pos{font-size:11px;color:var(--muted)}.pp-txt{font-size:13px;font-weight:600;white-space:normal}
+.pp-car{position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--muted)}
+.pp-list{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 4px);max-height:360px;overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:4px}
+.pp-q{width:100%;margin:2px 0 4px}
+.pp-opt{display:flex;flex-direction:column;gap:1px;width:100%;text-align:left;padding:6px 8px;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;cursor:pointer;line-height:1.3}
+.pp-opt:hover{background:var(--soft)}.pp-opt.on{background:var(--ybg,#fff8dc)}
+.pp-opt+.pp-opt{border-top:1px solid var(--line);border-radius:0}
+.pp-lang{margin-top:4px}
 .poscard{margin-top:6px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--soft,#f6f6f4);font-size:12.5px;line-height:1.35}
 .poscard .pc-pos{font-size:11px;color:var(--muted);letter-spacing:.02em}.poscard .pc-txt{font-weight:600;margin-top:1px}
 .pc-lang summary{cursor:pointer;color:var(--muted);font-size:11.5px;margin-top:4px}.pc-lt{white-space:pre-wrap;font-size:12px;margin-top:4px;max-height:220px;overflow:auto}
@@ -959,6 +971,19 @@ function setHint(t){ $('#hint').textContent=t??(georef?georefHint():HINTS[tool.n
 const DEM_RX=/demont|abbauen|zurückziehen|rückbau|ausbauen/i;
 const demCats=()=>P?P.catalog.filter(c=>DEM_RX.test(c.text)&&normUnit(c.unit||'')==='stk').sort((a,b)=>(/feuer\b|-feuer/i.test(b.text)&&!/kette/i.test(b.text))-(/feuer\b|-feuer/i.test(a.text)&&!/kette/i.test(a.text))):[];
 const langOf=c=>c?(c.lang||P.lv.find(l=>l.oz===(c.lv||c.pos))?.lang||''):'';
+// Auswahl mit zweizeiligen Einträgen (LV-Pos. oben, Leistung darunter) statt einzeiliger Liste
+function posPicker(key,list,selId,lbl){ const c=list.find(x=>x.id===selId); const line=x=>`<span class="pp-pos">${x.lv||x.pos?'LV-Pos. '+esc(x.lv||x.pos):'ohne LV-Position'}${x.unit?' · '+esc(x.unit):''}</span><span class="pp-txt">${esc(x.text)}</span>`;
+  return `<div class="f pp-lbl">${lbl}</div><div class="pp" data-pp="${key}"><button type="button" class="pp-btn" aria-haspopup="listbox" aria-expanded="false">${c?line(c):'<span class="pp-txt">– keine Position im LV –</span>'}<span class="pp-car">▾</span></button>
+    <div class="pp-list" hidden role="listbox">${list.length>8?'<input type="search" class="pp-q" placeholder="Suchen (Pos. oder Text) …">':''}${list.map(x=>`<button type="button" class="pp-opt ${x.id===selId?'on':''}" data-id="${esc(x.id)}" data-s="${esc(((x.lv||x.pos||'')+' '+x.text).toLowerCase())}">${line(x)}</button>`).join('')}</div></div>${langBox(c)}`; }
+function wirePickers(root,onPick){ root.querySelectorAll('.pp').forEach(pp=>{ const btn=pp.querySelector('.pp-btn'), ls=pp.querySelector('.pp-list'), q=pp.querySelector('.pp-q');
+  btn.onclick=()=>{ const open=ls.hidden; document.querySelectorAll('.pp-list').forEach(x=>x.hidden=true); ls.hidden=!open; btn.setAttribute('aria-expanded',String(open)); if(open){ (ls.querySelector('.pp-opt.on')||ls.firstElementChild)?.scrollIntoView({block:'nearest'}); q&&q.focus(); } };
+  if(q) q.oninput=()=>{ const v=q.value.trim().toLowerCase(); ls.querySelectorAll('.pp-opt').forEach(o=>o.hidden=v&&!o.dataset.s.includes(v)); };
+  ls.querySelectorAll('.pp-opt').forEach(o=>o.onclick=()=>{ ls.hidden=true; onPick(pp.dataset.pp,o.dataset.id); }); }); }
+document.addEventListener('pointerdown',e=>{ if(!e.target.closest('.pp')) document.querySelectorAll('.pp-list').forEach(x=>x.hidden=true); });
+function langBox(c){ if(!c) return ''; const lt=langOf(c);
+  return `<details class="pc-lang pp-lang"><summary>Langtext</summary>${lt?`<div class="pc-lt">${esc(lt)}</div>`:`<div class="note">Kein Langtext hinterlegt. Er wird beim LV-Import aus X83 bzw. aus einer Excel-Spalte „Langtext“ übernommen – oder hier eintragen:</div>`}
+    ${lt?'<details class="pc-lang"><summary>ändern</summary>':''}<textarea rows="4" data-lt="${esc(c.id)}" placeholder="Langtext eintragen …" style="width:100%;margin-top:6px;font:inherit;font-size:12px">${esc(lt)}</textarea>
+    <button class="btn small" data-ltsave="${esc(c.id)}" style="margin-top:4px">Langtext speichern</button>${lt?'</details>':''}</details>`; }
 function posCard(c,key){ if(!c) return ''; const pos=c.lv||c.pos||''; const lt=langOf(c);
   return `<div class="poscard" data-pc="${key}"><div class="pc-pos">${pos?'LV-Pos. '+esc(pos):'ohne LV-Position'}${c.unit?' · '+esc(c.unit):''}</div><div class="pc-txt">${esc(c.text)}</div>
     <details class="pc-lang"><summary>Langtext</summary>${lt?`<div class="pc-lt">${esc(lt)}</div>`:`<div class="note">Kein Langtext hinterlegt. Er wird beim LV-Import aus X83 bzw. aus einer Excel-Spalte „Langtext“ übernommen – oder hier eintragen:</div>`}
@@ -969,7 +994,7 @@ function renderToolOpts(){
   const o=$('#tool-opts');let h='';
   if(!P){o.innerHTML='';return;}
   const pick=(cat,key,lbl)=>{const list=catsOf(cat);if(!tool.opt[key]||!list.find(c=>c.id===tool.opt[key])) tool.opt[key]=list[0]?.id||'';
-    return `<label class="f" for="opt-${key}">${lbl}</label><select id="opt-${key}" data-k="${key}">${catOptions(cat,tool.opt[key],cat==='schacht')}</select>${posCard(catById(tool.opt[key]),key)}`;};
+    return posPicker(key,list,tool.opt[key],lbl);};
   // System aus der gewählten Position (z. B. „TXE“) → passenden Stromkreis vorschlagen
   const sysHint=()=>{ const c=catById(tool.name==='produkt'?(tool.opt._last==='demont'?tool.opt.demont:tool.opt.produkt):tool.opt.kabel); if(!c) return '';
     const syss=[...new Set(P.circuits.map(k=>k.system).filter(Boolean))].filter(sy=>new RegExp('(^|[^A-Z])'+sy+'([^A-Z]|$)').test(c.text.toUpperCase()));
@@ -981,12 +1006,13 @@ function renderToolOpts(){
   const kreisSel=()=>{ const hs=sysHint(); return `${hs}<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis" ${hs?'class="need"':''}><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`; };
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
   if(tool.name==='produkt'){ const dl=demCats(); if(!tool.opt.demont||!dl.find(c=>c.id===tool.opt.demont)) tool.opt.demont=dl[0]?.id||'';
-    h=pick('produkt','produkt','LV-Pos. und Leistung (●)')+`<label class="f" for="opt-demont" style="margin-top:8px">Demontage – LV-Pos. und Leistung (✕)</label><select id="opt-demont" data-k="demont">${dl.map(c=>`<option value="${esc(c.id)}" ${c.id===tool.opt.demont?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– keine Demontage-Position im LV –</option>'}</select>${posCard(catById(tool.opt.demont),'demont')}`+kreisSel(); }
+    h=pick('produkt','produkt','LV-Pos. und Leistung')+'<div style="height:6px"></div>'+posPicker('demont',dl,tool.opt.demont,'Demontage – LV-Pos. und Leistung')+kreisSel(); }
   if(tool.name==='trasse') h=pick('trasse','trasse','Trasse / Leistung (optional)')+`<div class="note" style="margin-top:6px">Nur für Trassen, die im Plan nicht erkannt wurden: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden.</div>`;
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
   o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;tool.opt._last=s.dataset.k;renderToolOpts();});
   wirePosCards(o);
+  wirePickers(o,(k,id)=>{tool.opt[k]=id;tool.opt._last=k;renderToolOpts();});
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
 
   const ct=$('#opt-count');if(ct) ct.oninput=()=>tool.opt.count=Math.max(1,parseInt(ct.value)||1);
