@@ -79,6 +79,7 @@ select.need{outline:2px solid var(--y);outline-offset:0}
 .addopt+.addopt{border-top:1px solid var(--line)}.addopt:hover{background:var(--soft)}
 .side label.f,.side .pp-lbl,.side .flbl{color:var(--ink);font-weight:700;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase}
 .side label.f select,.side label.f input{text-transform:none;letter-spacing:normal;font-weight:400}
+.pctbox{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-top:12px;padding:9px 12px;border:1px solid var(--ybd,#f3dc8a);background:var(--ybg,#fff8dc);border-radius:10px}.pctbox .note{flex:1;min-width:240px}
 .pp-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 3px}
 .pp{position:relative}
 .pp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 28px 7px 10px;border:1px solid var(--fieldline);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;cursor:pointer;position:relative;line-height:1.3}
@@ -274,6 +275,8 @@ tr.sel td{background:var(--ybg)}
       <button class="btn" id="btn-csv">CSV</button>
       <button class="btn dark" id="btn-d12">D12 (REB 23.004) …</button>
       <button class="btn primary" id="btn-xlsx">Excel exportieren</button></div>
+    <div class="pctbox"><label class="f" for="am-pct" style="margin:0">Zuschlag auf alle Kabelmengen<span class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><input type="number" id="am-pct" min="0" max="100" step="0.5" style="width:90px;text-align:right"> <b>%</b></span></label>
+      <div class="note" id="am-pct-note">Wird auf jede Kabelstrecke (Trasse + Reserven) aufgeschlagen – auch nachträglich. Einzelne Kabelpositionen können unter „LV &amp; Katalog“ einen eigenen Wert haben.</div></div>
     <div class="chips" id="am-filter" style="margin-top:12px"></div>
     <div class="chips" id="am-kreis" style="margin-top:8px"></div>
     <div class="toolbar" style="margin-top:12px"><span class="note" id="am-closed-note"></span><span class="grow"></span><button class="btn" id="btn-close-am">Aufmaß abschließen …</button></div>
@@ -762,6 +765,8 @@ function autoSekCable(n){ const st=P.settings||{}; if(st.autoSek===false||n.kind
   const sh=nearestShaft(n.id); if(!sh) return ' · keine Sekundärtrasse zu einem Schacht gefunden – Sekundärkabel bitte mit „Kabel“ ziehen';
   const c={id:uid('c'),cat,wp:[n.id,sh.node.id],count:1,leiter:'1',kreis:n.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:'Sekundärkabel automatisch',auto:n.id};
   P.cables.push(c); return ` · Sekundärkabel ${fmt(cableRoute(c).total,1)} m bis ${sh.node.name||'Schacht'}`; }
+// Prozentualer Zuschlag auf Kabelmengen: je Kabelposition (Katalog) oder projektweit
+function cablePct(cat){ if(cat&&cat.addPct!==undefined&&cat.addPct!==null&&cat.addPct!=='') return Math.max(0,+cat.addPct||0); return Math.max(0,+(P?.settings?.cablePct)||0); }
 function cableRoute(c){
   const segs=[];let nodes=[c.wp[0]];let straight=false;
   for(let i=1;i<c.wp.length;i++){
@@ -772,8 +777,8 @@ function cableRoute(c){
   const cat=catById(c.cat)||{}; const trasse=segs.reduce((a,s)=>a+s.len,0);
   const inner=nodes.slice(1,-1).filter(id=>nodeById(id)?.kind==='schacht').length;
   const resShaft=inner*(+cat.resShaft||0), resEnd=2*(+cat.resEnd||0);
-  const per=trasse+resShaft+resEnd; const lt=leiterN(c); const n=Math.max(1,+c.count||1)*lt;
-  return {segs,nodes,straight,trasse,inner,resShaft,resEnd,per,total:per*n,n,lt};
+  const base=trasse+resShaft+resEnd; const pct=cablePct(cat); const zus=base*pct/100; const per=base+zus; const lt=leiterN(c); const n=Math.max(1,+c.count||1)*lt;
+  return {segs,nodes,straight,trasse,inner,resShaft,resEnd,base,pct,zus,per,total:per*n,n,lt};
 }
 
 /* =====================================================================
@@ -944,7 +949,7 @@ function draw(){
   const showNames=view.s>0.35;
   const conn=VW.fehlt?connectedSet():null;
   for(const n of P.nodes){const [sx,sy]=w2s(n.x,n.y); if(sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
-    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&!VW.feuer) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; const dim=(FS&&!FS.nodes.has(n.id))||(isProdTool()&&n.kind==='produkt'&&(((n.status==='rueckbau')!==(tool.opt.mode==='dem'))||(n.status!=='rueckbau'&&(n.typ==='TGS')!==(tool.name==='schild')))); ctx.globalAlpha=dim?0.3:1;
+    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&n.status!=='rueckbau'&&(n.typ==='TGS'?!VW.schilder:!VW.feuer)) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; const dim=(FS&&!FS.nodes.has(n.id))||(isProdTool()&&n.kind==='produkt'&&(((n.status==='rueckbau')!==(tool.opt.mode==='dem'))||(n.status!=='rueckbau'&&(n.typ==='TGS')!==(tool.name==='schild')))); ctx.globalAlpha=dim?0.3:1;
     if(conn&&n.kind!=='punkt'&&n.status!=='rueckbau'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
     const isSel=sel&&sel.type==='node'&&sel.id===n.id, isHov=hover&&hover.type==='node'&&hover.id===n.id;
     if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
@@ -1422,10 +1427,10 @@ async function autoGeoref(s,quiet){
    Eigenschaften (rechts)
    ===================================================================== */
 let insKreis='';
-const VIEW_DEF={demont:true,plaene:true,schaechte:true,feuer:true,prim:true,sek:true,kabel:true,namen:true,fehlt:false,filter:''};
+const VIEW_DEF={schilder:true,demont:true,plaene:true,schaechte:true,feuer:true,prim:true,sek:true,kabel:true,namen:true,fehlt:false,filter:''};
 let VW=Object.assign({},VIEW_DEF,lsGet('aufmass.view',{}));
 function renderViewOpts(){ const el=$('#viewopts'); if(!el) return;
-  const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer (neu)'],['demont','Demontage (✕)'],['prim','Primärtrassen'],['sek','Sekundärtrassen'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
+  const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer (neu)'],['schilder','Schilder'],['demont','Demontage (✕)'],['prim','Primärtrassen'],['sek','Sekundärtrassen'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
   const systems=[...new Set(P?P.circuits.map(k=>k.system).filter(Boolean):[])];
   el.innerHTML=`<label class="full" for="vw-filter" style="flex-direction:column;align-items:stretch;gap:3px"><span class="flbl">Stromkreis / System</span><select id="vw-filter"><option value="">alle Stromkreise</option>${systems.map(sy=>`<option value="sys:${esc(sy)}" ${VW.filter==='sys:'+sy?'selected':''}>System ${esc(sy)} (alle Kreise)</option>`).join('')}${P?P.circuits.map(k=>`<option value="${esc(k.id)}" ${VW.filter===k.id?'selected':''}>${esc(k.name)}</option>`).join(''):''}</select></label>`+
     `<details class="full" id="vw-more" ${lsGet('aufmass.vwmore',false)?'open':''}><summary class="note" style="cursor:pointer;margin-top:4px">Was wird gezeigt? (Ebenen)</summary><div class="viewopts" style="margin-top:6px">`+
@@ -1585,7 +1590,7 @@ function renderInspector(){
       <div class="kv"><span>Länge in Trassen</span><span>${fmt(r.trasse,2)} m</span>
         <span>Reserve in ${r.inner} Schächten (je ${fmt(+cat.resShaft||0,1)} m)</span><span>${fmt(r.resShaft,2)} m</span>
         <span>Anschluss 2 Enden (je ${fmt(+cat.resEnd||0,1)} m)</span><span>${fmt(r.resEnd,2)} m</span>
-        <span>je Leiter</span><span>${fmt(r.per,2)} m</span><span><b>Gesamt (${r.n} Leiter)</b></span><span><b>${fmt(r.total,2)} m</b></span></div>
+        ${r.pct?`<span>Zuschlag ${fmt(r.pct,1)} %</span><span>${fmt(r.zus,2)} m</span>`:''}<span>je Leiter</span><span>${fmt(r.per,2)} m</span><span><b>Gesamt (${r.n} Leiter)</b></span><span><b>${fmt(r.total,2)} m</b></span></div>
       <h3 style="margin-top:12px">Weg</h3><div class="note" style="line-height:1.6">${r.nodes.map(id=>{const n=nodeById(id);return esc(n?.name||'·');}).filter(Boolean).join(' → ')}</div>
       <div class="note" style="margin-top:6px">Zuschläge pflegst du im Leistungskatalog je Kabeltyp.</div>
       <div class="row" style="margin-top:12px"><button class="btn small danger" id="i-del">Löschen</button></div><div id="i-confirm"></div>`;
@@ -1630,7 +1635,7 @@ function aufmass(teil,kreis){
   if(!kreis) P.edges.forEach(e=>{ if(!inT(e.teil)||!e.cat) return; const a=nodeById(e.a),b=nodeById(e.b); const k=f(e); add(e.cat,edgeLen(e)*k,`${a?.name||'Punkt'} → ${b?.name||'Punkt'}`,(e.note||'Trasse')+(k<1?` · ${Math.round(k*100)} %`:''),e.teil); });
   P.cables.forEach(c=>{ if(!inT(c.teil)||!c.cat||!inK(c.kreis||'')) return; const r=cableRoute(c); const k=f(c); const a=nodeById(c.wp[0]),b=nodeById(c.wp[c.wp.length-1]); const kn=kreisName(c.kreis);
     const von=`${a?.name||'–'} → ${b?.name||'–'}`;
-    add(c.cat,r.total*k,von,`${kn?kn+' · ':''}${leiterTxt(c)?leiterTxt(c)+' · ':''}${r.n>1?r.n+'× ':''}${fmt(r.trasse,2)} m Trasse + ${fmt(r.resShaft+r.resEnd,2)} m Zuschlag`+(r.straight?' · Luftlinie':'')+(k<1?` · ${Math.round(k*100)} %`:''),c.teil,c.kreis);
+    add(c.cat,r.total*k,von,`${kn?kn+' · ':''}${leiterTxt(c)?leiterTxt(c)+' · ':''}${r.n>1?r.n+'× ':''}${fmt(r.trasse,2)} m Trasse + ${fmt(r.resShaft+r.resEnd,2)} m Zuschlag${r.pct?` + ${fmt(r.pct,1)} %`:''}`+(r.straight?' · Luftlinie':'')+(k<1?` · ${Math.round(k*100)} %`:''),c.teil,c.kreis);
   });
   (P.free||[]).forEach(x=>{ if(!inT(x.teil||null)&&teil) return; if(!inK(x.kreis||'')) return; add(x.cat,+x.qty||0,x.bezug||'–',[x.datum,x.btb,x.text].filter(Boolean).join(' · ')||'Tagesleistung',x.teil,x.kreis); });
   const map=new Map(); rows.forEach(r=>{const k=r.cat.id;if(!map.has(k)) map.set(k,{cat:r.cat,qty:0,n:0});const m=map.get(k);m.qty+=r.qty;m.n++;});
@@ -1641,6 +1646,8 @@ function aufmass(teil,kreis){
 }
 const roundQ=(q,u)=>u==='m'?Math.round(q*100)/100:Math.round(q*100)/100;
 function renderAufmass(){
+  if(P&&$('#am-pct')){ const v=+(P.settings?.cablePct)||0; if(document.activeElement!==$('#am-pct')) $('#am-pct').value=v||''; $('#am-pct').placeholder='0';
+    const own=catsOf('kabel').filter(c=>c.addPct!==undefined&&c.addPct!==null&&c.addPct!==''); $('#am-pct-note').textContent='Wird auf jede Kabelstrecke (Trasse + Reserven) aufgeschlagen – auch nachträglich. Abgeschlossene Aufmaße bleiben, wie sie sind; der Zuschlag auf schon abgerechnete Kabel erscheint im nächsten Aufmaß als Mehrmenge.'+(own.length?` Eigener Wert bei ${own.length} Kabelposition(en): `+own.map(c=>`${c.lv||c.pos||c.text} ${fmt(+c.addPct,1)} %`).join(', ')+'.':' Einzelne Kabelpositionen können unter „LV & Katalog“ einen eigenen Wert bekommen.'); }
   if(!P) return; const f=$('#am-filter');
   f.innerHTML=[`<button class="chip ${amFilter==='all'?'on':''}" data-f="all">Gesamtaufmaß</button>`].concat(P.teil.map(t=>`<button class="chip ${amFilter===t.id?'on':''}" data-f="${t.id}">${esc(t.name)}</button>`)).join('');
   f.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{amFilter=b.dataset.f;renderAufmass();if(!$('#d12-card').hidden) openD12();});
@@ -1693,6 +1700,7 @@ async function saveFile(filename,data,mime){
   if(window.claude){toast('Dateiexport ist in dieser Ansicht nicht verfügbar. Nutze „Tabelle kopieren“.',4000);return;}
   const blob=data instanceof Blob?data:new Blob([data],{type:mime}); const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);
 }
+$('#am-pct').onchange=e=>{ if(!P) return; snapshot(); P.settings=P.settings||{}; P.settings.cablePct=Math.max(0,parseFloat(String(e.target.value).replace(',','.'))||0); changed(); renderAufmass(); toast(P.settings.cablePct?`Zuschlag ${fmt(P.settings.cablePct,1)} % auf alle Kabelmengen.`:'Kein prozentualer Kabelzuschlag.'); };
 $('#btn-xlsx').onclick=async()=>{ if(!P) return; let X; try{X=await loadXLSX();}catch(e){toast(e.message+'. Bitte CSV nutzen.',4000);return;}
   const {sum,det,lv}=amTables(); const wb=X.utils.book_new();
   if(lv){const s0=X.utils.aoa_to_sheet(lv);s0['!cols']=[{wch:12},{wch:52},{wch:8},{wch:11},{wch:12},{wch:11},{wch:10},{wch:10},{wch:13}];X.utils.book_append_sheet(wb,s0,'Abrechnung LV');}
@@ -1710,7 +1718,7 @@ $('#btn-copy').onclick=async()=>{ if(!P) return; const tb=amTables(); const sum=
 let zubOpen=null;
 function zubEditor(c){ const isK=c.cat==='kabel';
   const opts=sel=>['ausbau','sonst','produkt','kabel','trasse','schacht'].map(g=>`<optgroup label="${esc(CATS[g])}">${catsOf(g).filter(x=>x.id!==c.id).map(x=>`<option value="${esc(x.id)}" ${x.id===sel?'selected':''}>${esc(catLabel(x))}</option>`).join('')}</optgroup>`).join('');
-  return `<tr><td></td><td colspan="11" style="background:var(--soft)"><div class="note" style="margin-bottom:6px">${isK?'Zubehör je Kabel: Menge je durchlaufenem Schacht und je Kabelende (mit Steckverbindung), jeweils pro Leiter. Beispiel Primärkabel: Stecker und Buchse je Ende 1, Kabelschild je Schacht 2 und je Ende 1.':'Leistungspaket: wird beim Anwählen im Plan vorbelegt und lässt sich je Objekt anpassen.'}</div>
+  return `<tr><td></td><td colspan="12" style="background:var(--soft)"><div class="note" style="margin-bottom:6px">${isK?'Zubehör je Kabel: Menge je durchlaufenem Schacht und je Kabelende (mit Steckverbindung), jeweils pro Leiter. Beispiel Primärkabel: Stecker und Buchse je Ende 1, Kabelschild je Schacht 2 und je Ende 1.':'Leistungspaket: wird beim Anwählen im Plan vorbelegt und lässt sich je Objekt anpassen.'}</div>
     <table><thead><tr><th>Position</th>${isK?'<th class="num">je Schacht</th><th class="num">je Ende</th>':'<th class="num">Menge je Stück</th>'}<th></th></tr></thead><tbody>${(c.zub||[]).map((z,i)=>`<tr><td><select data-zc="${esc(c.id)}" data-zi="${i}" data-zk="cat"><option value="">– Position –</option>${opts(z.cat)}</select></td>
     ${isK?`<td style="width:110px"><input type="text" data-zc="${esc(c.id)}" data-zi="${i}" data-zk="perShaft" value="${esc(String(z.perShaft||0).replace('.',','))}" style="text-align:right"></td><td style="width:110px"><input type="text" data-zc="${esc(c.id)}" data-zi="${i}" data-zk="perEnd" value="${esc(String(z.perEnd||0).replace('.',','))}" style="text-align:right"></td>`
          :`<td style="width:130px"><input type="text" data-zc="${esc(c.id)}" data-zi="${i}" data-zk="perUnit" value="${esc(String(z.perUnit||0).replace('.',','))}" style="text-align:right"></td>`}
@@ -1719,7 +1727,7 @@ function zubEditor(c){ const isK=c.cat==='kabel';
     <div class="addres" data-zres="${esc(c.id)}" hidden></div></td></tr>`; }
 function renderCatalog(){
   if(!P) return; const t=$('#cat-tbl'); const groups=Object.keys(CATS);
-  t.innerHTML=`<thead><tr><th>Pos.</th><th>Leistung</th><th>Bereich</th><th>Einheit</th><th class="num">EP €</th><th>Farbe</th><th class="num" title="Kabel: Reserve je durchlaufenem Schacht">Reserve/Schacht m</th><th class="num" title="Kabel: Zuschlag je Kabelende">Anschluss/Ende m</th><th class="num" title="Ausbau: Vorgabemenge je neuem Schacht">Vorgabe</th><th>LV-Position</th><th>Zubehör</th><th></th></tr></thead><tbody>`+
+  t.innerHTML=`<thead><tr><th>Pos.</th><th>Leistung</th><th>Bereich</th><th>Einheit</th><th class="num">EP €</th><th>Farbe</th><th class="num" title="Kabel: Reserve je durchlaufenem Schacht">Reserve/Schacht m</th><th class="num" title="Kabel: Zuschlag je Kabelende">Anschluss/Ende m</th><th class="num" title="Kabel: prozentualer Zuschlag; leer = Projektwert aus „Aufmaß“">Zuschlag %</th><th class="num" title="Ausbau: Vorgabemenge je neuem Schacht">Vorgabe</th><th>LV-Position</th><th>Zubehör</th><th></th></tr></thead><tbody>`+
   groups.map(g=>{const list=P.catalog.filter(c=>c.cat===g);return `<tr class="grp"><td colspan="12">${esc(CATS[g])} (${list.length})</td></tr>`+list.map(c=>`<tr data-id="${esc(c.id)}">
     <td style="width:135px"><input type="text" data-f="pos" value="${esc(c.pos||'')}"></td>
     <td style="min-width:260px"><input type="text" data-f="text" value="${esc(c.text||'')}"></td>
@@ -1729,12 +1737,13 @@ function renderCatalog(){
     <td style="width:56px">${['trasse','kabel','produkt'].includes(c.cat)?`<input type="color" data-f="color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#7c3aed')}" aria-label="Farbe">`:''}</td>
     <td style="width:100px">${c.cat==='kabel'?`<input type="number" step="0.1" min="0" data-f="resShaft" value="${c.resShaft??0}">`:''}</td>
     <td style="width:100px">${c.cat==='kabel'?`<input type="number" step="0.1" min="0" data-f="resEnd" value="${c.resEnd??0}">`:''}</td>
+    <td style="width:90px">${c.cat==='kabel'?`<input type="number" step="0.5" min="0" data-f="addPct" value="${c.addPct??''}" placeholder="${fmt(+(P.settings?.cablePct)||0,1)}">`:''}</td>
     <td style="width:80px">${c.cat==='ausbau'?`<input type="number" step="1" min="0" data-f="defQty" value="${c.defQty??''}">`:''}</td>
     <td style="min-width:170px">${P.lv.length?`<select data-f="lv"><option value="">– kein LV-Bezug –</option>${P.lv.map(l=>`<option value="${esc(l.oz)}" ${l.oz===c.lv?'selected':''}>${esc(l.oz)} · ${esc(l.text.slice(0,48))}</option>`).join('')}</select>`:'<span class="note">kein LV geladen</span>'}</td>
     <td>${['produkt','schacht'].includes(c.cat)?`<button class="btn small ${zubOpen===c.id?'dark':''}" data-zub="${esc(c.id)}">${(c.zub||[]).length?(c.zub.length+' Pos.'):'+ Zubehör'}</button>`:''}</td>
     <td><button class="btn small danger" data-del="${esc(c.id)}" aria-label="Position löschen">✕</button></td></tr>${zubOpen===c.id?zubEditor(c):''}`).join('');}).join('')+'</tbody>';
   t.querySelectorAll('tr[data-id] [data-f]').forEach(inp=>inp.onchange=()=>{const id=inp.closest('tr').dataset.id;const c=P.catalog.find(x=>x.id===id);const f=inp.dataset.f;snapshot();
-    c[f]=['price','resShaft','resEnd','defQty'].includes(f)?(inp.value===''?null:parseFloat(inp.value)):inp.value; changed(); if(f==='cat') renderCatalog(); renderToolOpts(); draw(); });
+    c[f]=['price','resShaft','resEnd','defQty','addPct'].includes(f)?(inp.value===''?null:parseFloat(inp.value)):inp.value; changed(); if(f==='cat') renderCatalog(); renderToolOpts(); draw(); });
   renderLV();
   t.querySelectorAll('[data-zub]').forEach(b=>b.onclick=()=>{zubOpen=zubOpen===b.dataset.zub?null:b.dataset.zub;renderCatalog();});
   t.querySelectorAll('[data-zi]').forEach(inp=>inp.onchange=()=>{const c=P.catalog.find(x=>x.id===inp.dataset.zc);const z=c.zub[+inp.dataset.zi];snapshot();const k=inp.dataset.zk;z[k]=k==='cat'?inp.value:(parseNum(inp.value)||0);changed();});
