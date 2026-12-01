@@ -92,6 +92,27 @@ select.need{outline:2px solid var(--y);outline-offset:0}
 .kr-st{font-size:11px;color:var(--muted);white-space:nowrap}
 .krcard{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--head);color:#fff}
 .krcard b{font-size:14px}.krcard .note{color:var(--headmuted);margin-left:auto}
+.wz-back{position:fixed;inset:0;z-index:200;background:rgba(13,17,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.wz{width:min(860px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;background:var(--card);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.wz-head{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;padding:18px 22px 6px}
+.wz-head h2{margin:2px 0 0;font-size:20px}.wz-kick{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.wz-steps{display:flex;gap:4px;list-style:none;margin:8px 22px 0;padding:0;flex-wrap:wrap}
+.wz-steps li{flex:1 1 0;min-width:90px;padding:7px 8px 6px;border-top:4px solid var(--line);font-size:12px;color:var(--muted);cursor:pointer}
+.wz-steps li.done{border-top-color:#16a34a;color:var(--ink)}.wz-steps li.on{border-top-color:var(--y);color:var(--ink);font-weight:700}
+.wz-steps li b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase}
+.wz-body{padding:14px 22px 10px;overflow:auto;flex:1}
+.wz-body h3{margin:0 0 4px;font-size:16px}.wz-body .lead{color:var(--muted);margin:0 0 12px;font-size:13.5px}
+.wz-foot{display:flex;gap:8px;align-items:center;padding:12px 22px;border-top:1px solid var(--line);background:var(--soft)}
+.wz-foot .grow{flex:1}
+.wz-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:22px;border:2px dashed var(--fieldline);border-radius:12px;background:var(--field);text-align:center;cursor:pointer}
+.wz-drop.over{border-color:var(--y);background:var(--ybg,#fff8dc)}
+.wz-drop b{font-size:15px}
+.wz-list{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.wz-list li{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}
+.wz-list .st{margin-left:auto;font-size:12px;white-space:nowrap}.st.ok{color:#15803d}.st.warn{color:#b45309}.st.busy{color:var(--muted)}
+.wz-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}.wz-grid .full{grid-column:1/-1}
+@media (max-width:640px){.wz-grid{grid-template-columns:1fr}}
+.wz-sum{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}.wz-sum span:nth-child(odd){color:var(--muted)}
 .pp-lbl{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin:8px 0 3px}
 .pp{position:relative}
 .pp-btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:7px 28px 7px 10px;border:1px solid var(--fieldline);border-radius:10px;background:var(--field);color:var(--ink);font:inherit;cursor:pointer;position:relative;line-height:1.3}
@@ -428,6 +449,7 @@ tr.sel td{background:var(--ybg)}
     <div class="toolbar"><h2>Projekte</h2><span class="grow"></span>
       <button class="btn" id="prj-import">Projektdatei öffnen …</button>
       <input type="file" id="in-prj" accept=".json,application/json" hidden>
+      <button class="btn" id="prj-wizard" title="Pläne, LV, Schachtliste und Stromkreise des geöffneten Projekts Schritt für Schritt ergänzen">Projekt einrichten …</button>
       <button class="btn primary" id="prj-new">+ Neues Projekt</button></div>
     <div id="prj-new-form" hidden class="georef">
       <div class="row" style="flex-wrap:wrap;gap:8px">
@@ -442,6 +464,14 @@ tr.sel td{background:var(--ybg)}
   </div>
 </div></div></section>
 </main>
+<div class="wz-back" id="wz" hidden role="dialog" aria-modal="true" aria-labelledby="wz-title">
+  <div class="wz">
+    <div class="wz-head"><div><div class="wz-kick" id="wz-kick">Neues Projekt</div><h2 id="wz-title">Projekt einrichten</h2></div><button class="btn small" id="wz-close" title="Schließen – später über „Projekte › Einrichten“ fortsetzen">✕</button></div>
+    <ol class="wz-steps" id="wz-steps"></ol>
+    <div class="wz-body" id="wz-body"></div>
+    <div class="wz-foot"><button class="btn" id="wz-prev">Zurück</button><span class="grow"></span><button class="btn" id="wz-skip">Überspringen</button><button class="btn primary" id="wz-next">Weiter</button></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -588,7 +618,7 @@ async function spStart(interactive){
   try{ const c=await spDownload('_katalog.json'); const j=JSON.parse(new TextDecoder().decode(c)); if(Array.isArray(j.items)) STD_CATALOG=j.items; }catch(e){}
   renderProjectSelect(); renderProjects();
   const want=new URLSearchParams(location.search).get('p')||lsGet('aufmass.lastProject',null); const id=projectsIndex.find(p=>p.id===want)?.id||projectsIndex[0]?.id;
-  if(id) await openProject(id); else { P=null; setSave('ok','SharePoint · '+(SP.account?.name||'angemeldet')); renderAll(); showView('projekte'); }
+  if(id) await openProject(id); else { P=null; setSave('ok','SharePoint · '+(SP.account?.name||'angemeldet')); renderAll(); showView('projekte'); openWizard(null); }
   return true; }
 async function spLogin(){ const ok=await spStart(true); if(ok) toast('Angemeldet – Projekte werden in SharePoint gespeichert.'); else toast('Anmeldung nicht möglich.',4000); }
 
@@ -909,7 +939,7 @@ async function addPdfFiles(files){
   renderSheets(); draw();
   for(const s of added){ if(s._text&&!s.T) await autoGeoref(s,true); }
   const open=added.filter(s=>!s.T);
-  if(!open.length) return;
+  if(!open.length||WZ.quiet) return;
   if(added.length===1) startGeoref(added[0]);
   else toast(`${added.length} Blätter hinzugefügt. Ein Blatt mit bekannten Schächten einpassen, die übrigen über „An Nachbarblatt anschließen“.`,7000);
 }
@@ -2358,13 +2388,103 @@ function renderProjects(){
     try{ const pkg=await packProject(clone(data)); saveFile(`Aufmass-Projekt_${(data.name||'Projekt').replace(/[^\wäöüÄÖÜß\-]+/g,'_')}.json`,JSON.stringify(pkg),'application/json'); }
     catch(e){ toast('Projektdatei konnte nicht erstellt werden: '+e.message,5000); } b.disabled=false; b.textContent=old; });
 }
-$('#prj-new').onclick=()=>{$('#prj-new-form').hidden=false;$('#np-name').focus();};
+$('#prj-new').onclick=()=>openWizard(null);
+/* ---------- Projekt-Assistent: Schritt für Schritt einrichten ---------- */
+const WZ={step:0,files:[],lvMsg:'',listMsg:''};
+const WZ_STEPS=[['proj','Projektdaten'],['koord','Koordinaten'],['plaene','Pläne'],['lv','LV'],['kreise','Stromkreise'],['fertig','Fertig']];
+function openWizard(startAt){ if(startAt==null){ WZ.forProject=null; WZ.step=0; WZ.isNew=true; } else { WZ.step=startAt; WZ.isNew=false; } WZ.lvMsg='';WZ.listMsg='';
+  $('#wz-kick').textContent=WZ.isNew?'Neues Projekt':'Projekt einrichten'; $('#wz').hidden=false; renderWizard(); }
+function closeWizard(){ $('#wz').hidden=true; if(P){ renderAll(); fitView(); } }
+function wzDone(key){ if(!P||(WZ.isNew&&!WZ.forProject)) return false; return key==='proj'?true:key==='koord'?P.nodes.some(n=>n.kind==='schacht'):key==='plaene'?P.sheets.length>0:key==='lv'?P.lv.length>0:key==='kreise'?P.circuits.length>0:false; }
+function renderWizard(){ const st=WZ_STEPS[WZ.step][0];
+  $('#wz-steps').innerHTML=WZ_STEPS.map(([k,l],i)=>`<li class="${i===WZ.step?'on':''} ${wzDone(k)&&i!==WZ.step?'done':''}" data-i="${i}"><b>Schritt ${i+1}</b>${l}</li>`).join('');
+  $$('#wz-steps li').forEach(li=>li.onclick=()=>{ const i=+li.dataset.i; if(i>0&&!wzDone('proj')){toast('Bitte zuerst die Projektdaten speichern.');return;} WZ.step=i; renderWizard(); });
+  $('#wz-prev').hidden=WZ.step===0; $('#wz-skip').hidden=!['koord','plaene','lv','kreise'].includes(st); $('#wz-next').textContent=st==='fertig'?'Zum Plan':st==='proj'&&WZ.isNew&&!WZ.forProject?'Projekt anlegen':'Weiter';
+  const b=$('#wz-body'); const sysCount={};
+  if(st==='proj'){ const p=WZ.forProject&&P?P:null;
+    b.innerHTML=`<h3>Projektdaten</h3><p class="lead">Grunddaten für Projektliste, Aufmaß und D12-Export. Alles lässt sich später ändern.</p>
+      <div class="wz-grid"><label class="f full">Projektname *<input type="text" id="wz-name" value="${esc(p?.name||'')}" placeholder="z. B. TWY L20 + L21 · Grundsanierung"></label>
+      <label class="f">Kunde / Flughafen<input type="text" id="wz-kunde" value="${esc(p?.kunde||'')}" placeholder="z. B. Fraport AG"></label>
+      <label class="f">Projektkennung (D12)<input type="text" id="wz-kenn" maxlength="14" value="${esc(p?.d12?.projekt||'')}" placeholder="z. B. IV-BE-1378"></label>
+      <label class="f">Koordinatensystem<select id="wz-crs">${['Gauß-Krüger Zone 3 (EPSG:31467)','UTM Zone 32N (EPSG:25832)','UTM Zone 33N (EPSG:25833)','Lokales System (Plankoordinaten)'].map(c=>`<option ${c===(p?.crs||'Gauß-Krüger Zone 3 (EPSG:31467)')?'selected':''}>${c}</option>`).join('')}</select></label>
+      <label class="f">Erstes Teilaufmaß<input type="text" id="wz-ta" value="${esc(p?(P.teil.find(t=>t.id===P.activeTeil)?.name||''):'Teilaufmaß 1')}"></label></div>`;
+    setTimeout(()=>$('#wz-name')?.focus(),30); }
+  else if(st==='koord'){ const n=P.nodes.filter(x=>x.kind==='schacht').length;
+    b.innerHTML=`<h3>Schächte mit Koordinaten <span class="note">(optional, empfohlen)</span></h3><p class="lead">Liegt eine Schachtliste mit Rechts- und Hochwerten vor (Excel oder CSV), lies sie zuerst ein. Dann passt die App die Pläne gleich auf echte Landeskoordinaten ein. Ohne Liste übernimmt sie den Maßstab aus dem ersten Plan.</p>
+      <div class="wz-drop" id="wz-drop-list"><b>Schachtliste hierher ziehen oder klicken</b><span class="note">Spalten z. B. Schacht-Nr · Rechts · Hoch · Typ</span></div>
+      ${WZ.listMsg?`<div class="info" style="margin-top:10px">${WZ.listMsg}</div>`:''}${n?`<p class="note" style="margin-top:10px">Im Projekt: ${n} Schächte.</p>`:''}`;
+    wzDrop('#wz-drop-list','.xlsx,.xls,.csv,.txt',false,async fs=>{ const before=P.nodes.length; await wzFeed('#in-list',fs[0]); WZ.listMsg=`${P.nodes.length-before} Schächte aus „${esc(fs[0].name)}“ übernommen.`; renderWizard(); }); }
+  else if(st==='plaene'){
+    b.innerHTML=`<h3>Pläne einlesen</h3><p class="lead">Mehrere PDF-Pläne auf einmal möglich. Die App passt sie automatisch ein: über gleiche CAD-Ebenen, Bildabgleich, Beschriftungen oder die Schachtliste – beim ersten Plan notfalls über den Maßstab im Plankopf.</p>
+      <div class="wz-drop" id="wz-drop-pdf"><b>PDF-Pläne hierher ziehen oder klicken</b><span class="note">mehrseitige PDFs werden in einzelne Blätter zerlegt</span></div>
+      <ul class="wz-list">${P.sheets.map(x=>`<li><span>📄</span><span>${esc(x.name)}</span><span class="st ${x._loading?'busy':x.T?'ok':'warn'}">${x._loading?'lädt …':x._err?'Fehler':x.T?(x.local?'Maßstab aus Plan ✓':'eingepasst ✓'):'noch einpassen'}</span></li>`).join('')||''}</ul>
+      ${P.sheets.some(x=>!x.T&&!x._loading)?'<p class="note" style="margin-top:8px">Nicht automatisch eingepasste Pläne passt du nach dem Assistenten über „Plan einstellen …“ mit zwei Punkten ein.</p>':''}`;
+    wzDrop('#wz-drop-pdf','.pdf,application/pdf,.png,.jpg,.jpeg',true,async fs=>{ WZ.quiet=true; try{ await addPdfFiles(fs); } finally{ WZ.quiet=false; } renderWizard(); }); }
+  else if(st==='lv'){
+    b.innerHTML=`<h3>Leistungsverzeichnis</h3><p class="lead">GAEB X83 (auch X81–X86), Excel oder CSV. Die Positionen stehen danach im Werkzeug zur Auswahl, Langtexte werden mit übernommen.</p>
+      <div class="wz-drop" id="wz-drop-lv"><b>LV-Datei hierher ziehen oder klicken</b><span class="note">.x83 · .xlsx · .csv</span></div>
+      ${WZ.lvMsg?`<div style="margin-top:10px">${WZ.lvMsg}</div>`:P.lv.length?`<div class="info" style="margin-top:10px">${P.lv.length} LV-Positionen im Projekt${P.lvName?` („${esc(P.lvName)}“)`:''}.</div>`:''}
+      <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" id="wz-lvcat" ${WZ.lvCat!==false?'checked':''}> LV-Positionen als Leistungen übernehmen (Feuer, Kabel, Schachtausbau … nach Kurztext zugeordnet; Standardkatalog wird ersetzt)</label>
+      ${WZ.lvCatMsg?`<p class="note">${WZ.lvCatMsg}</p>`:''}`;
+    $('#wz-lvcat').onchange=e=>WZ.lvCat=e.target.checked;
+    wzDrop('#wz-drop-lv','.x81,.x82,.x83,.x84,.x86,.xml,.xlsx,.xls,.csv,.txt',false,async fs=>{ await wzFeed('#in-lv',fs[0]); WZ.lvMsg=$('#lv-msg').innerHTML;
+      if(WZ.lvCat!==false&&P.lv.length){ const n=lvToCatalog(true); const by={}; P.catalog.forEach(c=>by[c.cat]=(by[c.cat]||0)+1); WZ.lvCatMsg=`${n} Leistungen angelegt – ${Object.entries(by).map(([k,v])=>`${CATS[k]||k}: ${v}`).join(' · ')}. Zuordnung später unter „LV & Katalog“ anpassbar.`; }
+      renderWizard(); }); }
+  else if(st==='kreise'){ P.circuits.forEach(k=>sysCount[k.system]=(sysCount[k.system]||0)+1);
+    b.innerHTML=`<h3>Stromkreise</h3><p class="lead">Eine Zeile je Kreis, z. B. <b>ANW TXE 05</b> oder <b>TX TXC 26</b> (Station · System · Nummer). Farbe, Primär- und Sekundärkabel setzt die App nach System.</p>
+      <label class="f">Stromkreise<textarea id="wz-kr" rows="7" style="width:100%;font:inherit" placeholder="ANW TXE 05&#10;ANW TXC 14&#10;ANW STB 03&#10;ANW TGS 05"></textarea></label>
+      <div class="row" style="margin-top:8px"><button class="btn small primary" id="wz-kr-add">Übernehmen</button><span class="note" id="wz-kr-msg"></span></div>
+      ${P.circuits.length?`<p class="note" style="margin-top:12px">Im Projekt: ${P.circuits.length} Kreise – ${Object.entries(sysCount).map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}`;
+    $('#wz-kr-add').onclick=()=>{ const n=wzAddKreise($('#wz-kr').value); $('#wz-kr').value=''; renderWizard(); toast(n?`${n} Stromkreis(e) angelegt.`:'Keine neuen Stromkreise erkannt.'); }; }
+  else if(st==='fertig'){
+    b.innerHTML=`<h3>Fertig eingerichtet</h3><p class="lead">So geht es weiter: links einen Stromkreis wählen, mit „Erfassen“ Feuer, Schilder und Schächte anklicken, mit „Kabel“ die Kabel ziehen.</p>
+      <div class="wz-sum"><span>Projekt</span><b>${esc(P.name)}${P.kunde?' · '+esc(P.kunde):''}</b>
+      <span>Schächte</span><span>${P.nodes.filter(n=>n.kind==='schacht').length}</span>
+      <span>Pläne</span><span>${P.sheets.length} (${P.sheets.filter(x=>x.T).length} eingepasst)</span>
+      <span>LV</span><span>${P.lv.length} Positionen</span>
+      <span>Stromkreise</span><span>${P.circuits.length}</span></div>`; } }
+function wzDrop(sel,accept,multi,cb){ const d=$(sel); if(!d) return; const inp=document.createElement('input'); inp.type='file'; inp.accept=accept; inp.multiple=multi; inp.hidden=true; d.after(inp);
+  const run=async fs=>{ fs=[...fs]; if(!fs.length) return; d.innerHTML='<b>Wird eingelesen …</b>'; try{ await cb(fs); }catch(e){ toast('Fehler beim Einlesen: '+(e.message||e),5000); renderWizard(); } };
+  d.onclick=()=>inp.click(); inp.onchange=()=>run(inp.files);
+  d.ondragover=e=>{e.preventDefault();d.classList.add('over');}; d.ondragleave=()=>d.classList.remove('over'); d.ondrop=e=>{e.preventDefault();d.classList.remove('over');run(e.dataTransfer.files);}; }
+async function wzFeed(inputSel,file){ // vorhandene Import-Logik wiederverwenden
+  const inp=$(inputSel); const dt=new DataTransfer(); dt.items.add(file); inp.files=dt.files;
+  await new Promise(res=>{ const h=inp.onchange; Promise.resolve(h({target:inp})).then(res,res); }); }
+// LV-Positionen als Leistungen in den Katalog übernehmen (Kategorie nach Kurztext/Einheit)
+function lvToCatalog(replaceStd){ if(!P||!P.lv.length) return 0; snapshot();
+  if(replaceStd){ const used=new Set(); P.nodes.forEach(n=>{used.add(n.cat);Object.keys(n.ausbau||{}).forEach(k=>used.add(k.split('@')[0]));}); P.cables.forEach(c=>used.add(c.cat)); P.edges.forEach(e=>used.add(e.cat));
+    P.catalog=P.catalog.filter(c=>c.lv||used.has(c.id)); }
+  let n=0; for(const l of P.lv){ if(P.catalog.some(c=>c.lv===l.oz)) continue; const t=l.text||'', u=normUnit(l.unit||'');
+    const cat=DEM_RX.test(t)?'sonst':/kabel|leitung|H07RN|FLYCY|NYY|N2XS/i.test(t)&&u==='m'?'kabel':/schacht/i.test(t)&&u==='stk'?'schacht':u==='m'&&/rohr|trasse|graben|kabelschutz|kabelfuge|verband/i.test(t)?'trasse':/feuer|rollverkehrszeichen|leuchte|\bfeuer/i.test(t)&&u==='stk'?'produkt':/stecker|buchse|transformator|trafo|schild|muffe|abdicht|verbinder|klemme/i.test(t)?'ausbau':'sonst';
+    P.catalog.push({id:'lv-'+l.oz,pos:l.oz,lv:l.oz,text:t,unit:l.unit||'',price:l.ep||0,cat,lang:l.lang||'',color:cat==='kabel'?'#e5c000':cat==='trasse'?'#7c3aed':'#e11d1d',showInShaft:cat==='ausbau'&&/stecker|buchse|schild|abdicht/i.test(t)}); n++; }
+  changed(); return n; }
+function wzAddKreise(txt){ let n=0; const lines=String(txt||'').split(/[\n;]+/).map(l=>l.trim()).filter(Boolean); snapshot();
+  for(const l of lines){ const parts=l.toUpperCase().replace(/[-_]/g,' ').split(/\s+/).filter(Boolean); let st='',sy='',nr='';
+    if(parts.length>=3){ [st,sy]=parts; nr=parts.slice(2).join(' '); } else if(parts.length===2){ [sy,nr]=parts; } else continue;
+    const name=[st,sy,nr].filter(Boolean).join(' '); if(P.circuits.some(k=>k.name===name)) continue;
+    const prim=catsOf('kabel').filter(isPrim).find(c=>sysMatch(sy,c.text)); const col=(SYS_COL[sy]||['#e5c000'])[0];
+    P.circuits.push({id:'k'+uid(),name,station:st,system:sy,nr,cat:prim?.id||'',sek:sekDefault(),color:col}); n++; }
+  if(n) changed(); return n; }
+$('#wz-close').onclick=closeWizard;
+$('#wz').addEventListener('keydown',e=>{ if(e.key==='Escape') closeWizard(); e.stopPropagation(); });
+$('#wz-prev').onclick=()=>{ if(WZ.step>0){WZ.step--;renderWizard();} };
+$('#wz-skip').onclick=()=>{ WZ.step=Math.min(WZ_STEPS.length-1,WZ.step+1); renderWizard(); };
+$('#wz-next').onclick=async()=>{ const st=WZ_STEPS[WZ.step][0];
+  if(st==='proj'){ const name=$('#wz-name').value.trim(); if(!name){toast('Bitte einen Projektnamen eingeben.');$('#wz-name').focus();return;}
+    if(WZ.isNew&&!WZ.forProject){ if(dirty) await persistNow(); const p=newProject(name,$('#wz-kunde').value.trim(),$('#wz-crs').value); P=p; WZ.forProject=p.id; }
+    P.name=name; P.kunde=$('#wz-kunde').value.trim(); P.crs=$('#wz-crs').value; P.d12=P.d12||{}; const kn=$('#wz-kenn').value.trim(); if(kn) P.d12.projekt=kn;
+    const ta=$('#wz-ta').value.trim(); const t=P.teil.find(x=>x.id===P.activeTeil); if(ta&&t) t.name=ta;
+    changed(); await persistNow(); if(!projectsIndex.some(x=>x.id===P.id)) projectsIndex.push({id:P.id,name:P.name}); renderProjectSelect(); renderTeil(); try{renderProjects();}catch(e){} $('#h-title').textContent=`Aufmaß nach Plan · ${P.name}`; }
+  if(st==='kreise'&&$('#wz-kr')?.value.trim()) wzAddKreise($('#wz-kr').value);
+  if(st==='fertig'){ closeWizard(); showView('plan'); return; }
+  WZ.step++; renderWizard(); };
 $('#np-cancel').onclick=()=>{$('#prj-new-form').hidden=true;};
 $('#np-ok').onclick=async()=>{const name=$('#np-name').value.trim();if(!name){toast('Bitte einen Projektnamen eingeben.');return;}
   if(dirty) await persistNow();
   const p=newProject(name,$('#np-kunde').value.trim(),$('#np-crs').value.trim()); P=p; $('#prj-new-form').hidden=true; $('#np-name').value='';$('#np-kunde').value='';
   if(Store.mode==='db'){ await persistNow(); openProject(p.id);} else { await persistNow(); openProject(p.id);} showView('plan'); toast('Projekt angelegt.'); };
 $('#prj-import').onclick=()=>$('#in-prj').click();
+$('#prj-wizard').onclick=()=>{ if(!P){openWizard(null);return;} WZ.forProject=P.id; openWizard(1); };
 $('#in-prj').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f) return;try{let d=JSON.parse(await f.text());const files=d&&d.aufmassPaket?d.files||{}:{}; if(d&&d.aufmassPaket) d=d.project;
   if(!d||!Array.isArray(d.nodes)) throw new Error('Keine Projektdatei');
   if(projectsIndex.some(x=>x.id===d.id)){ d.id=uid('p'); d.name=(d.name||'Projekt')+' (Kopie)'; }
