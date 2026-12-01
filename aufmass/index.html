@@ -53,7 +53,7 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .panel.closed>h3::before{transform:rotate(-90deg);margin:0 2px 0 0}
 .panel.closed>h3{margin:0}.panel.closed>.pbody{display:none}
 #sel-plan{width:100%;font-weight:600}
-.stage{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;min-height:420px}
+.stage{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;min-height:420px}
 .stagebar{display:flex;gap:6px;align-items:center;padding:7px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap;font-size:12px;color:var(--muted)}
 .stagebar .grow{flex:1}
 #cv-wrap{flex:1;position:relative;min-height:0;background:var(--canvas)}
@@ -97,6 +97,8 @@ select.need{outline:2px solid var(--y);outline-offset:0}
 .ly-grp{font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin:6px 0 2px;display:flex;align-items:center;gap:6px}
 .ly-grp.dem{color:#b91c1c}
 .ph-sel{font-size:11px;padding:1px 4px;margin-left:4px;max-width:110px}
+.learn-box{position:absolute;right:14px;bottom:44px;z-index:30;width:320px;background:var(--card);border:2px solid var(--y);border-radius:14px;box-shadow:0 12px 36px rgba(0,0,0,.25);padding:12px 14px;font-size:13px}
+.learn-box .lb-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.learn-box .lb-n{margin:4px 0}
 .st-box{margin-top:10px}
 .st-lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
 .st-card{border:2px solid var(--y);border-radius:12px;padding:10px 12px;background:#fffdf3}
@@ -308,7 +310,7 @@ tr.sel td{background:var(--ybg)}
         <div id="plan-set" hidden>
           <ul class="list" id="sheet-list" style="margin-top:8px"></ul>
           <div id="sheet-detail"></div>
-          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-import-list" title="Excel oder CSV mit Rechts- und Hochwert: Schächte, Feuer/Schilder (nach Typ oder System) und Trassenpunkte (nach Trassen-Nr. und Reihenfolge) übernehmen">Koordinatenliste (Schächte, Feuer, Trassen) …</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-find-muster" title="Alle gespeicherten Symbol-Muster in den sichtbaren Plänen suchen">Gelernte Muster suchen</button> <button class="btn small" id="btn-import-list" title="Excel oder CSV mit Rechts- und Hochwert: Schächte, Feuer/Schilder (nach Typ oder System) und Trassenpunkte (nach Trassen-Nr. und Reihenfolge) übernehmen">Koordinatenliste (Schächte, Feuer, Trassen) …</button></div>
         </div>
         <input type="file" id="in-pdf" accept=".pdf,application/pdf,.png,.jpg,.jpeg" multiple hidden>
         <input type="file" id="in-cad" accept=".dgn" multiple hidden>
@@ -914,7 +916,7 @@ async function renderSheet(s){
     const hid=effHidden(s); s._layers.forEach(l=>{try{occ.setVisibility(l.id,!hid.has(l.name));}catch(e){}});
   }catch(e){occ=null;}
   await page.render({canvasContext:cx2,canvas:c,viewport:vp,optionalContentConfigPromise:occ?Promise.resolve(occ):undefined}).promise;
-  s._img=c;s._r=r;s._page=page;s._occ=occ;s._tile=null;
+  s._img=c;s._r=r;s._page=page;s._occ=occ;s._tile=null; if(s._pathsPage!==(s.page||1)){ s._paths=null; s._pathsPage=s.page||1; }
   if(!s._text){ try{const tc=await page.getTextContent(); s._text=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{const [x,y]=vp1.convertToViewportPoint(it.transform[4],it.transform[5]);return {str:it.str.trim(),x,y};});}catch(e){s._text=[];} }
   s._pages=s._doc.numPages;
 }
@@ -1073,6 +1075,7 @@ function draw(){
     if(VW.namen&&showNames&&!dim&&n.name&&(n.kind!=='produkt'||view.s>2.5)&&(n.status!=='rueckbau'||n.cat||view.s>7)) label(n.name,sx+9,sy-8,'#0d1112',false);
   }
   ctx.globalAlpha=1;
+  if(learnState){ ctx.strokeStyle='#e5c000'; ctx.lineWidth=3; learnState.world.forEach(w=>{ const [x,y]=w2s(w[0],w[1]); ctx.beginPath(); ctx.arc(x,y,9,0,7); ctx.stroke(); }); }
   // Messen
   if(tool.name==='messen'&&tool.state&&tool.state.pts.length){const pts=tool.state.pts.concat(mouseW?[mouseW]:[]);strokePts(pts,2,'#e11d1d',0,[5,4]);
     const [sx,sy]=w2s(...pts[pts.length-1]);label(fmt(polyLen(pts),2)+' m',sx+10,sy+18,'#e11d1d',true);}
@@ -1204,6 +1207,7 @@ function renderToolOpts(){
         ${on?`<label class="f" for="opt-sekcat">Standard-Sekundärkabel<select id="opt-sekcat" title="Wird genommen, wenn beim Stromkreis kein Sekundärkabel hinterlegt ist">${sk.map(c=>`<option value="${esc(c.id)}" ${c.id===sekDefault()?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– kein H07RN-Kabel im Katalog –</option>'}</select></label>`:''}`;})()}</div>`; }
   if(tool.name==='trasse') h=pick('trasse','trasse','Trasse / Leistung (optional)')+`<div class="note" style="margin-top:6px">Nur für Trassen, die im Plan nicht erkannt wurden: an einem Schacht beginnen, Knickpunkte setzen, an einem Schacht oder Feuer enden.</div>`;
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
+  if(tool.name==='kabel') h+=`<label class="note" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="opt-follow" ${tool.opt.follow!==false?'checked':''}> Planlinie folgen: Klick auf eine Linie übernimmt den ganzen verbundenen Linienzug (gleiche Ebene, Farbe, Strichstärke)</label>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
   o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;tool.opt._last=s.dataset.k;renderToolOpts();});
   if($('#st-q')) wireStdSearch();
@@ -1213,6 +1217,7 @@ function renderToolOpts(){
   o.querySelectorAll('select.poscompact').forEach(sel=>{ const short=()=>[...sel.options].forEach(op=>op.textContent=op.selected?op.dataset.short:op.dataset.full); const full=()=>[...sel.options].forEach(op=>op.textContent=op.dataset.full);
     short(); sel.addEventListener('mousedown',full); sel.addEventListener('focus',full); sel.addEventListener('keydown',full); sel.addEventListener('blur',short); sel.addEventListener('change',short); });
   if($('#erf-more')) $('#erf-more').ontoggle=e=>lsSet('aufmass.erfmore',e.target.open);
+  if($('#opt-follow')) $('#opt-follow').onchange=e=>{tool.opt.follow=e.target.checked;};
   if($('#opt-autosek')) $('#opt-autosek').onchange=e=>{P.settings=P.settings||{};P.settings.autoSek=e.target.checked;changed();renderToolOpts();};
   if($('#opt-sekcat')) $('#opt-sekcat').onchange=e=>{P.settings=P.settings||{};P.settings.sekCat=e.target.value;changed();};
   o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{tool.opt.mode=b.dataset.mode; if(b.dataset.mode==='dem'&&!VW.demont){VW.demont=true;lsSet('aufmass.view',VW);renderViewOpts();} renderToolOpts(); setHint(); draw();});
@@ -1254,7 +1259,7 @@ cv.addEventListener('pointerdown',ev=>{
       .map(n=>{const q=w2s(n.x,n.y);return {n,d:Math.hypot(q[0]-sx,q[1]-sy)};}).filter(o=>o.d<14)
       .sort((a,b)=>(Math.round(a.d/6)-Math.round(b.d/6))||((a.n.kind!=='produkt')-(b.n.kind!=='produkt'))||(!!a.n.cat-!!b.n.cat)||a.d-b.d);
     const hit=cand[0]?.n;
-    if(!hit){ toast('Hier ist kein Feuer, Schild oder Schacht aus dem Plan. Bitte genau auf das Symbol klicken.'); return; }
+    if(!hit){ startLearn(sx,sy).then(ok=>{ if(ok) setHint('Symbol angelernt – rechts unten prüfen und übernehmen. Danach den Standort anklicken und die LV-Position zuordnen.'); }); return; }
     if(hit.kind==='schacht'){ if(tool.opt.kreis) insKreis=tool.opt.kreis; sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
     const dem=hit.status==='rueckbau', pos=tool.opt.stdPos, pc=catById(pos);
     if(!pos||!pc){ toast('Bitte links wählen, was am Standort steht (LV-Position).'); return; }
@@ -1324,7 +1329,19 @@ function addEdge(a,b,pts){ const e={id:uid('e'),a,b,pts:pts.slice(),cat:tool.opt
 function kabelClick(sx,sy,dbl){
   const n=hitNode(sx,sy);
   if(!n){ if(!tool.state){ toast('Kabel beginnt an einem Schacht, Feuer oder Schild aus dem Plan.'); return; }
-    if(dbl){ finishTool(); return; } const w=s2w(sx,sy); tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
+    if(dbl){ finishTool(); return; } const w=s2w(sx,sy);
+    if(tool.opt.follow!==false){ const last=tool.state.wp[tool.state.wp.length-1]; const lw=typeof last==='string'?(n0=>n0?[n0.x,n0.y]:null)(nodeById(last)):[last.x,last.y];
+      followLine(sx,sy,lw).then(r=>{ if(!r||r.pts.length<2){ tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
+        // vom letzten Punkt in Klickrichtung bis zum nächsten Schacht/Feuer am Linienzug
+        const near=(pt)=>{ let bi=0,bd=Infinity; r.pts.forEach((q,i)=>{ const d=Math.hypot(q[0]-pt[0],q[1]-pt[1]); if(d<bd){bd=d;bi=i;} }); return bi; };
+        const iS=lw?near(lw):0, iC=near(w), dirn=iC>=iS?1:-1; const startId=typeof last==='string'?last:null; const seg=[]; let stopNode=null;
+        for(let i=iS;i>=0&&i<r.pts.length;i+=dirn){ const q=r.pts[i]; seg.push(q); if(Math.abs(i-iS)<2) continue;
+          const hitN=P.nodes.find(n=>n.kind!=='punkt'&&n.id!==startId&&Math.hypot(n.x-q[0],n.y-q[1])<2.0); if(hitN&&(dirn>0?i>=iC:i<=iC)){ stopNode=hitN; break; } }
+        r.pts=seg; seg.forEach(q=>tool.state.wp.push({x:+q[0].toFixed(3),y:+q[1].toFixed(3)}));
+        const end=stopNode?{n:stopNode,d:0}:null;
+        if(end&&end.n.id!==tool.state.wp[0]){ tool.state.wp.push(end.n.id); toast(`Linie gefolgt (${fmt(polyLen(r.pts),1)} m, Ebene „${esc((r.layer||'–').split('|').pop())}“) bis ${end.n.name}. Enter beendet.`,5000); }
+        else toast(`Linie gefolgt (${fmt(polyLen(r.pts),1)} m). Weiter zum nächsten Abschnitt oder am Ziel klicken.`,4500); draw(); }); return; }
+    tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
   if(!tool.state){ tool.state={wp:[n.id]}; setHint('Ziel anklicken. Zwischen Objekten folgt das Kabel den erkannten Trassen. Fehlt die Trasse, entlang des Leerrohrs im Plan Knickpunkte setzen (ins Leere klicken). Am Ziel-Schacht beenden, Enter oder Doppelklick. Rücktaste nimmt den letzten Knickpunkt zurück.'); draw(); return; }
   const wp=tool.state.wp; if(wp[wp.length-1]===n.id){ if(dbl) finishTool(); return; }
   wp.push(n.id); draw(); if(dbl) finishTool();
@@ -2848,6 +2865,144 @@ $('#cat-toggle').onclick=()=>fold('#cat-toggle','#cat-body');
 ['#cat-add','#cat-load-std'].forEach(id=>$(id).addEventListener('click',()=>fold('#cat-toggle','#cat-body',true)));
 
 /* =====================================================================
+   Muster anlernen (PDF): Symbole aus Klick oder Legende lernen, alle gleichen im Plan finden;
+   Linien gleicher Ebene/Farbe/Strichstärke folgen. Muster werden gespeichert und bei neuen Plänen wiederverwendet.
+   ===================================================================== */
+async function pdfPaths(s){ if(s._paths) return s._paths; if(!s._doc) return null;
+  const lib=await loadPdfjs(), O=lib.OPS; const page=await s._doc.getPage(s.page||1); const vp1=page.getViewport({scale:1});
+  const ol=await page.getOperatorList(); const nameOf=new Map((s._layers||[]).map(l=>[String(l.id),l.name]));
+  const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+  let ctm=[1,0,0,1,0,0], sc='0', fc='0', lw=1; const st=[], mc=[], out=[];
+  const cKey=a=>{ try{ return Array.isArray(a)?a.map(v=>typeof v==='number'?Math.round(v*100)/100:v).join(','):String(a); }catch(e){ return '?'; } };
+  const fn=ol.fnArray, ar=ol.argsArray;
+  for(let i=0;i<fn.length;i++){ const f=fn[i], a=ar[i];
+    if(f===O.save) st.push([ctm.slice(),sc,fc,lw]); else if(f===O.restore){ if(st.length){ const q=st.pop(); ctm=q[0];sc=q[1];fc=q[2];lw=q[3]; } }
+    else if(f===O.transform) ctm=mul(ctm,a);
+    else if(f===O.paintFormXObjectBegin){ st.push([ctm.slice(),sc,fc,lw]); if(a&&a[0]) ctm=mul(ctm,a[0]); } else if(f===O.paintFormXObjectEnd){ if(st.length){ const q=st.pop(); ctm=q[0];sc=q[1];fc=q[2];lw=q[3]; } }
+    else if(f===O.setStrokeRGBColor||f===O.setStrokeGray||f===O.setStrokeCMYKColor||f===O.setStrokeColor) sc=cKey(a);
+    else if(f===O.setFillRGBColor||f===O.setFillGray||f===O.setFillCMYKColor||f===O.setFillColor) fc=cKey(a);
+    else if(f===O.setLineWidth) lw=Math.round((a&&a[0]||0)*Math.hypot(ctm[0],ctm[1])*100)/100;
+    else if(f===O.beginMarkedContentProps){ const isOC=a&&a[0]==='OC'; const id=isOC?(typeof a[1]==='object'&&a[1]?(a[1].id||''):a[1]):null; mc.push(isOC?(nameOf.get(String(id))||null):(mc.length?mc[mc.length-1]:null)); }
+    else if(f===O.beginMarkedContent) mc.push(mc.length?mc[mc.length-1]:null);
+    else if(f===O.endMarkedContent) mc.pop();
+    else if(f===O.constructPath){ const pts=[]; let curves=0;
+      const P2=(x,y)=>{ const X=ctm[0]*x+ctm[2]*y+ctm[4], Y=ctm[1]*x+ctm[3]*y+ctm[5]; const v=vp1.convertToViewportPoint(X,Y); pts.push(v[0],v[1]); };
+      if(Array.isArray(a[0])){ const ops=a[0], c=a[1]; let k=0;
+        for(const o of ops){ if(o===O.rectangle){ P2(c[k],c[k+1]);P2(c[k]+c[k+2],c[k+1]);P2(c[k]+c[k+2],c[k+1]+c[k+3]);P2(c[k],c[k+1]+c[k+3]);P2(c[k],c[k+1]);k+=4; } else if(o===O.moveTo){ pts.push(NaN,NaN); P2(c[k],c[k+1]);k+=2; } else if(o===O.lineTo){P2(c[k],c[k+1]);k+=2;}
+          else if(o===O.curveTo){P2(c[k+4],c[k+5]);k+=6;curves++;} else if(o===O.curveTo2||o===O.curveTo3){P2(c[k+2],c[k+3]);k+=4;curves++;} } }
+      else { const d=a[1]&&a[1][0]; if(d&&d.length){ let k=0; while(k<d.length){ const o=d[k++]; if(o===0){ pts.push(NaN,NaN); P2(d[k],d[k+1]);k+=2; } else if(o===1){P2(d[k],d[k+1]);k+=2;} else if(o===2){P2(d[k+4],d[k+5]);k+=6;curves++;} else if(o===3){P2(d[k+2],d[k+3]);k+=4;curves++;} else if(o!==4) break; } } }
+      const clean=[]; for(let q=0;q<pts.length;q+=2){ if(isNaN(pts[q])){ if(clean.length&&!isNaN(clean[clean.length-2])) clean.push(NaN,NaN); continue; } clean.push(pts[q],pts[q+1]); }
+      while(clean.length&&isNaN(clean[clean.length-1])) clean.length-=2; if(clean.length<4) continue;
+      let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,n=0; for(let q=0;q<clean.length;q+=2){ const x=clean[q],y=clean[q+1]; if(isNaN(x)) continue; n++; if(x<x0)x0=x; if(x>x1)x1=x; if(y<y0)y0=y; if(y>y1)y1=y; }
+      // drehungsunabhängig: Schwerpunkt der Punkte und größter Abstand davon
+      let mx=0,my=0; for(let q=0;q<clean.length;q+=2){ if(!isNaN(clean[q])){ mx+=clean[q]; my+=clean[q+1]; } } mx/=n; my/=n; let rad=0; for(let q=0;q<clean.length;q+=2){ if(!isNaN(clean[q])) rad=Math.max(rad,Math.hypot(clean[q]-mx,clean[q+1]-my)); }
+      out.push({p:Float32Array.from(clean),bb:[x0,y0,x1,y1],cx:mx,cy:my,d:2*rad,n,cv:curves,ly:(mc.length?mc[mc.length-1]||'':''),key:(mc.length?mc[mc.length-1]||'':'')+'|'+sc+'|'+fc+'|'+lw}); } }
+  // Raster zum schnellen Suchen
+  const G=20, grid=new Map(); out.forEach((o,i)=>{ const gx=Math.floor(o.cx/G), gy=Math.floor(o.cy/G); const k=gx+','+gy; (grid.get(k)||grid.set(k,[]).get(k)).push(i); });
+  out._grid=grid; out._G=G; s._paths=out; return out; }
+function pathsNear(P0,x,y,r){ const G=P0._G, out=[]; for(let gx=Math.floor((x-r)/G);gx<=Math.floor((x+r)/G);gx++) for(let gy=Math.floor((y-r)/G);gy<=Math.floor((y+r)/G);gy++){ const l=P0._grid.get(gx+','+gy); if(l) l.forEach(i=>out.push(i)); } return out; }
+const pSig=o=>o.key+'#'+o.n+'#'+o.cv;
+// Symbol an der Klickstelle (Seitenkoordinaten) bestimmen
+function learnAt(PS,x,y,maxD){ const segD=(px,py,o)=>{ let b=Infinity; for(let q=0;q+3<o.p.length;q+=2){ if(isNaN(o.p[q])||isNaN(o.p[q+2])) continue; const x1=o.p[q],y1=o.p[q+1],dx=o.p[q+2]-x1,dy=o.p[q+3]-y1,L2=dx*dx+dy*dy; let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t)); b=Math.min(b,Math.hypot(px-x1-t*dx,py-y1-t*dy)); } return b; };
+  const near=pathsNear(PS,x,y,maxD).filter(i=>{ const o=PS[i]; return o.d<=maxD&&x>=o.bb[0]-maxD*0.25&&x<=o.bb[2]+maxD*0.25&&y>=o.bb[1]-maxD*0.25&&y<=o.bb[3]+maxD*0.25; });
+  if(!near.length) return null;
+  // Startteil: nächstliegendes kleines Element; danach nur Teile derselben Ebene (Symbole liegen meist auf eigener Ebene)
+  const grow=(si)=>{ const seed=PS[si], ly=seed.ly; let parts=new Set([si]); let bb=seed.bb.slice();
+  for(let it=0;it<8;it++){ const pad=Math.max(0.5,Math.max(bb[2]-bb[0],bb[3]-bb[1])*0.2); let grew=false;
+    pathsNear(PS,(bb[0]+bb[2])/2,(bb[1]+bb[3])/2,maxD).forEach(i=>{ if(parts.has(i)) return; const o=PS[i]; if(o.d>maxD||o.ly!==ly) return;
+      if(o.bb[0]<=bb[2]+pad&&o.bb[2]>=bb[0]-pad&&o.bb[1]<=bb[3]+pad&&o.bb[3]>=bb[1]-pad){ const nb=[Math.min(bb[0],o.bb[0]),Math.min(bb[1],o.bb[1]),Math.max(bb[2],o.bb[2]),Math.max(bb[3],o.bb[3])]; if(Math.hypot(nb[2]-nb[0],nb[3]-nb[1])>maxD) return; parts.add(i); bb=nb; grew=true; } });
+    if(!grew) break; }
+    return {parts,bb,ly}; };
+  // je Ebene einen Kandidaten bilden; Symbol = kompakte Gruppe mit mehreren Teilen/Bögen nahe am Klick, keine langen Einzellinien
+  const byLy=new Map(); near.forEach(i=>{ const o=PS[i]; const d=segD(x,y,o); const b=byLy.get(o.ly); if(!b||d<b.d) byLy.set(o.ly,{i,d}); });
+  let best=null; byLy.forEach(({i,d})=>{ const c=grow(i); const L=[...c.parts].map(k=>PS[k]); const size=Math.hypot(c.bb[2]-c.bb[0],c.bb[3]-c.bb[1]);
+    const curves=L.reduce((a,o)=>a+o.cv,0); const inside=x>=c.bb[0]&&x<=c.bb[2]&&y>=c.bb[1]&&y<=c.bb[3];
+    const score=Math.min(L.length,12)+Math.min(curves,6)*0.7+(inside?2:0)-d/Math.max(0.5,maxD*0.05)-(L.length===1&&L[0].n<=2&&!curves?4:0);
+    if(!best||score>best.score) best={...c,score}; });
+  if(!best) return null; const L=[...best.parts].map(i=>PS[i]); const bb=best.bb, ly=best.ly; const cx=L.reduce((a,o)=>a+o.cx,0)/L.length, cy=L.reduce((a,o)=>a+o.cy,0)/L.length;
+  return {parts:L.map(o=>({sig:pSig(o),d:o.d,r:Math.hypot(o.cx-cx,o.cy-cy),dx:o.cx-cx,dy:o.cy-cy})),cx,cy,size:Math.hypot(bb[2]-bb[0],bb[3]-bb[1]),bb,layer:ly}; }
+// Alle Vorkommen eines Musters finden (drehungsunabhängig über Abstände zum Mittelpunkt)
+function findAll(PS,tpl){ const bySig=new Map(); PS.forEach((o,i)=>{ const k=pSig(o); (bySig.get(k)||bySig.set(k,[]).get(k)).push(i); });
+  const parts=tpl.parts; let anchor=parts[0]; parts.forEach(p=>{ if((bySig.get(p.sig)||[]).length<(bySig.get(anchor.sig)||[]).length||(p.r<anchor.r&&(bySig.get(p.sig)||[]).length===(bySig.get(anchor.sig)||[]).length)) anchor=p; });
+  const cand=(bySig.get(anchor.sig)||[]).filter(i=>Math.abs(PS[i].d-anchor.d)<=Math.max(0.6,anchor.d*0.15)); const res=[];
+  for(const ci of cand){ const a=PS[ci]; const R=tpl.size*0.75+1; const pool=pathsNear(PS,a.cx,a.cy,R);
+    // mögliche Mittelpunkte: bei Teil im Zentrum = Teilmittelpunkt, sonst Mittel der gefundenen Teile
+    const found=[a]; let ok=0;
+    for(const p of parts){ if(p===anchor){ok++;continue;} const tol=Math.max(0.8,p.d*0.2);
+      const hit=pool.find(i=>{ const o=PS[i]; return !found.includes(o)&&pSig(o)===p.sig&&Math.abs(o.d-p.d)<=tol&&Math.abs(Math.hypot(o.cx-a.cx,o.cy-a.cy)-Math.hypot((p.dx??0)-(anchor.dx??0),(p.dy??0)-(anchor.dy??0)))<=Math.max(0.6,tpl.size*0.08); });
+      if(hit!==undefined){ ok++; found.push(PS[hit]); } }
+    if(ok/parts.length>=0.8){ const cx=found.reduce((s,o)=>s+o.cx,0)/found.length, cy=found.reduce((s,o)=>s+o.cy,0)/found.length; if(!res.some(r=>Math.hypot(r.x-cx,r.y-cy)<tpl.size*0.5)) res.push({x:cx,y:cy}); } }
+  return res; }
+// Legende: Bereich unter/rechts der Überschrift „Legende“/„Zeichenerklärung“ und Beschreibungstext rechts neben einem Symbol
+function legendBox(s){ const t=(s._text||[]).find(t=>/^(legende|zeichenerkl)/i.test(t.str)); if(!t) return null; return {x0:t.x-30,y0:t.y-10,x1:s._w,y1:s._h}; }
+function legendText(s,x,y,size){ const row=(s._text||[]).filter(t=>t.x>x&&t.x-x<size*25+40&&Math.abs(t.y-y)<Math.max(4,size*0.9)).sort((a,b)=>a.x-b.x); return row.map(t=>t.str).join(' ').slice(0,90); }
+let learnState=null;
+function sheetAt(w){ return P.sheets.filter(s=>sheetOn(s)&&s._doc&&sheetT(s)).map(s=>{ const p=w2p(sheetT(s),w[0],w[1]); return {s,p}; }).find(o=>o.p[0]>=0&&o.p[1]>=0&&o.p[0]<=o.s._w&&o.p[1]<=o.s._h)||null; }
+async function startLearn(sx,sy){ const w=s2w(sx,sy); const hit=sheetAt(w); if(!hit){ toast('Hier liegt kein eingepasster PDF-Plan.'); return false; }
+  const {s,p}=hit; setLoading(1); let PS; try{ PS=await pdfPaths(s); }finally{ setLoading(-1); } if(!PS||!PS.length){ toast('In diesem Plan sind keine Vektordaten lesbar (eingescannter Plan?). Dann bitte „✦ Claude hinzuziehen“.',6000); return false; }
+  const T=sheetT(s); const a=w2p(T,...s2w(sx,sy)), b=w2p(T,...s2w(sx+60,sy)); const maxD=Math.max(4,Math.hypot(b[0]-a[0],b[1]-a[1]));
+  const tpl=learnAt(PS,p[0],p[1],maxD); if(!tpl){ toast('Hier wurde kein Symbol gefunden – bitte genau auf das Symbol klicken (bei Bedarf hineinzoomen).',5000); return false; }
+  let found=findAll(PS,tpl); const lb=legendBox(s); const inLeg=r=>lb&&r.x>=lb.x0&&r.y>=lb.y0&&r.x<=lb.x1&&r.y<=lb.y1; const fromLegend=inLeg({x:tpl.cx,y:tpl.cy});
+  const desc=legendText(s,tpl.bb[2],tpl.cy,tpl.size); found=found.filter(r=>!inLeg(r));
+  const sys=CAD_SYS.find(x=>sysMatch(x,desc))||(catById(tool.opt.stdPos)?CAD_SYS.find(x=>sysMatch(x,catById(tool.opt.stdPos).text)):'')||'';
+  learnState={s,tpl,found,desc,fromLegend,sys,phase:VW.phase==='dem'?'dem':'mont',world:found.map(r=>p2w(T,r.x,r.y)),click:w};
+  renderLearn(); draw(); return true; }
+function renderLearn(){ const L=learnState; let el=$('#learn-box'); if(!L){ if(el) el.remove(); return; }
+  if(!el){ el=document.createElement('div'); el.id='learn-box'; el.className='learn-box'; document.querySelector('.stage').appendChild(el); }
+  const newCnt=L.world.filter(w=>!P.nodes.some(n=>n.kind==='produkt'&&Math.hypot(n.x-w[0],n.y-w[1])<1.0)).length;
+  el.innerHTML=`<div class="lb-h"><b>Symbol angelernt</b><button class="btn small" id="lb-x">✕</button></div>
+    <div class="lb-n"><b>${L.found.length}</b> gleiche Symbole im Plan gefunden${L.found.length!==newCnt?` (${newCnt} neu)`:''}${L.fromLegend?' – aus der Legende gelernt':''}.</div>
+    ${L.desc?`<div class="note">Legende: „${esc(L.desc)}“</div>`:''}
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap"><label class="f" style="flex:1">System<select id="lb-sys"><option value="">–</option>${CAD_SYS.map(x=>`<option ${x===L.sys?'selected':''}>${x}</option>`).join('')}</select></label>
+      <label class="f" style="flex:1">Phase<select id="lb-ph"><option value="mont" ${L.phase==='mont'?'selected':''}>Montage ●</option><option value="dem" ${L.phase==='dem'?'selected':''}>Demontage ✕</option></select></label></div>
+    <label class="f">Name für das Muster<input type="text" id="lb-name" value="${esc(L.desc||L.sys||'Symbol')}"></label>
+    <div class="row" style="gap:6px;margin-top:8px"><button class="btn primary" id="lb-ok">${newCnt} Standorte übernehmen</button>${L.fromLegend?'':'<button class="btn" id="lb-one">Nur dieses</button>'}</div>
+    <div class="note" style="margin-top:6px">Gelb markiert = gefunden. Das Muster wird gespeichert und bei weiteren Plänen dieses Planers automatisch gesucht.</div>`;
+  $('#lb-x').onclick=()=>{ learnState=null; renderLearn(); draw(); };
+  $('#lb-sys').onchange=e=>L.sys=e.target.value; $('#lb-ph').onchange=e=>L.phase=e.target.value;
+  $('#lb-ok').onclick=()=>applyLearn(false); if($('#lb-one')) $('#lb-one').onclick=()=>applyLearn(true); }
+function applyLearn(onlyOne){ const L=learnState; if(!L) return; snapshot(); const dem=L.phase==='dem', sy=L.sys||'';
+  const store=lsGet('aufmass.pdfMuster',[]); const nm=($('#lb-name')?.value||L.desc||sy||'Symbol').trim();
+  store.push({name:nm,sys:sy,phase:L.phase,tpl:{parts:L.tpl.parts,size:L.tpl.size},created:new Date().toISOString()}); lsSet('aufmass.pdfMuster',store.slice(-200));
+  const pts=onlyOne?[L.world.reduce((b,w)=>Math.hypot(w[0]-L.click[0],w[1]-L.click[1])<Math.hypot(b[0]-L.click[0],b[1]-L.click[1])?w:b,L.world[0]||L.click)]:L.world;
+  const seq={}; P.nodes.forEach(n=>{ const m=/^([A-Z]{2,4})-(\d+)$/.exec(n.name||''); if(m) seq[m[1]]=Math.max(seq[m[1]]||0,+m[2]); }); let neu=0;
+  pts.forEach(w=>{ if(P.nodes.some(n=>n.kind==='produkt'&&Math.hypot(n.x-w[0],n.y-w[1])<1.0)) return; const pre=dem?'DM':(sy||'OBJ');
+    P.nodes.push({id:uid('n'),kind:'produkt',name:`${pre}-${String((seq[pre]=(seq[pre]||0)+1)).padStart(3,'0')}`,x:Math.round(w[0]*1000)/1000,y:Math.round(w[1]*1000)/1000,typ:dem?'Demontage':sy,status:dem?'rueckbau':undefined,auto:true,muster:nm,cat:'',kreis:'',stand:100,teil:P.activeTeil}); neu++; });
+  learnState=null; renderLearn(); changed(); renderAll(); toast(`${neu} Standorte angelegt. Jetzt mit „Standort“ anklicken und die LV-Position zuordnen.`,6000); }
+// Gespeicherte Muster in allen sichtbaren Plänen suchen
+async function findLearned(){ const store=lsGet('aufmass.pdfMuster',[]); if(!store.length){ toast('Noch keine Muster gelernt – mit „Standort“ auf ein Symbol im Plan oder in der Legende klicken.',6000); return; }
+  setLoading(1); let neu=0; const seq={}; P.nodes.forEach(n=>{ const m=/^([A-Z]{2,4})-(\d+)$/.exec(n.name||''); if(m) seq[m[1]]=Math.max(seq[m[1]]||0,+m[2]); }); snapshot();
+  try{ for(const s of P.sheets.filter(s=>sheetOn(s)&&s._doc&&sheetT(s))){ const PS=await pdfPaths(s); if(!PS) continue; const lb=legendBox(s); const T=sheetT(s);
+      for(const m of store){ const res=findAll(PS,m.tpl).filter(r=>!(lb&&r.x>=lb.x0&&r.y>=lb.y0)); const dem=m.phase==='dem';
+        res.forEach(r=>{ const w=p2w(T,r.x,r.y); if(P.nodes.some(n=>n.kind==='produkt'&&Math.hypot(n.x-w[0],n.y-w[1])<1.0)) return; const pre=dem?'DM':(m.sys||'OBJ');
+          P.nodes.push({id:uid('n'),kind:'produkt',name:`${pre}-${String((seq[pre]=(seq[pre]||0)+1)).padStart(3,'0')}`,x:w[0],y:w[1],typ:dem?'Demontage':m.sys,status:dem?'rueckbau':undefined,auto:true,muster:m.name,cat:'',kreis:'',stand:100,teil:P.activeTeil}); neu++; }); } } }
+  finally{ setLoading(-1); }
+  if(neu){ changed(); renderAll(); } else undoStack.pop(); toast(neu?`${neu} Standorte über gelernte Muster gefunden.`:'Keine weiteren Symbole der gelernten Muster gefunden.',5000); }
+// Linie im Plan folgen (gleiche Ebene, Farbe, Strichstärke) – liefert Weltpunkte des verbundenen Linienzugs
+async function followLine(sx,sy,fromW){ const w=s2w(sx,sy); const hit=sheetAt(w); if(!hit) return null; const {s,p}=hit; const PS=await pdfPaths(s); if(!PS) return null; const T=sheetT(s);
+  const a=w2p(T,...s2w(sx,sy)), b=w2p(T,...s2w(sx+7,sy)); const tol=Math.hypot(b[0]-a[0],b[1]-a[1]);
+  const segD=(px,py,x1,y1,x2,y2)=>{ const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy; let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-x1-t*dx,py-y1-t*dy); };
+  let best=null,bd=tol; pathsNear(PS,p[0],p[1],tol*3+40).forEach(i=>{ const o=PS[i]; if(o.n<2||o.cv>o.n/2) return; for(let q=0;q+3<o.p.length;q+=2){ if(isNaN(o.p[q])||isNaN(o.p[q+2])) continue; const d=segD(p[0],p[1],o.p[q],o.p[q+1],o.p[q+2],o.p[q+3]); if(d<bd){bd=d;best=o;} } });
+  if(!best) return null;
+  // verbundene Teile gleicher Art einsammeln: Endpunkte in der Nähe (auch Strichlinien mit Lücken), möglichst in gleicher Richtung
+  const same=PS.filter(o=>o.key===best.key&&o.n>=2&&o.cv<=o.n/2).map(o=>({o,pts:[...o.p].filter(v=>!isNaN(v))}));
+  const EG=10, eg=new Map(); const ek=(x,y)=>Math.floor(x/EG)+','+Math.floor(y/EG);
+  same.forEach((it,k)=>{ const a=it.pts; [[a[0],a[1]],[a[a.length-2],a[a.length-1]]].forEach(e=>{ const key=ek(e[0],e[1]); (eg.get(key)||eg.set(key,[]).get(key)).push(k); }); });
+  const startK=same.findIndex(it=>it.o===best); const used=new Set([startK]); let chain=same[startK].pts.slice(); const eps=Math.max(2.5,tol*1.5);
+  const rev=a2=>{ const r=[]; for(let q=a2.length-2;q>=0;q-=2) r.push(a2[q],a2[q+1]); return r; };
+  const extend=(atEnd)=>{ const n=chain.length; const e=atEnd?[chain[n-2],chain[n-1]]:[chain[0],chain[1]]; const pr=atEnd?[chain[n-4],chain[n-3]]:[chain[2],chain[3]];
+    const dir=Math.atan2(e[1]-pr[1],e[0]-pr[0]); let bestK=-1,bestS=Infinity,bestRev=false;
+    for(let gx=-1;gx<=1;gx++) for(let gy=-1;gy<=1;gy++){ const l=eg.get((Math.floor(e[0]/EG)+gx)+','+(Math.floor(e[1]/EG)+gy)); if(!l) continue;
+      l.forEach(k=>{ if(used.has(k)) return; const a=same[k].pts; const s0=[a[0],a[1]], s1=[a[a.length-2],a[a.length-1]];
+        [[s0,false],[s1,true]].forEach(([q,isRev])=>{ const d=Math.hypot(q[0]-e[0],q[1]-e[1]); if(d>eps) return; const nxt=isRev?[a[a.length-4],a[a.length-3]]:[a[2],a[3]];
+          const nd=Math.atan2(nxt[1]-q[1],nxt[0]-q[0]); let da=Math.abs(((atEnd?nd-dir:nd-(dir+Math.PI))+3*Math.PI)%(2*Math.PI)-Math.PI); const sc=d+(d>0.6?da*3:0); if(d>0.6&&da>0.7) return; if(sc<bestS){bestS=sc;bestK=k;bestRev=isRev;} }); }); }
+    if(bestK<0) return false; used.add(bestK); let a=same[bestK].pts; if(atEnd){ if(bestRev) a=rev(a); chain=chain.concat(a.slice(2)); } else { if(!bestRev) a=rev(a); chain=a.slice(0,-2).concat(chain); } return true; };
+  let guard=0; while(guard++<5000&&extend(true)); guard=0; while(guard++<5000&&extend(false));
+  let W2=[]; for(let q=0;q<chain.length;q+=2) W2.push(p2w(T,chain[q],chain[q+1]));
+  if(fromW&&W2.length>1&&Math.hypot(W2[W2.length-1][0]-fromW[0],W2[W2.length-1][1]-fromW[1])<Math.hypot(W2[0][0]-fromW[0],W2[0][1]-fromW[1])) W2.reverse();
+  return {pts:W2,layer:best.ly||''}; }
+
+/* =====================================================================
    CAD-Import: MicroStation DGN (V8) direkt im Browser lesen
    Feuer/Schilder = Symbole (Shared Cells) mit Name und echter Lage, Beschriftungen, Linien.
    Zuordnung Symbolname → System wird gemerkt (je Planer) und beim nächsten Plan automatisch genutzt.
@@ -2965,6 +3120,7 @@ function applyClaudeAnswer(d){ const L=d.standorte||[]; if(!L.length){toast('Die
     P.nodes.push({id:uid('n'),kind:s.kind==='schacht'?'schacht':'produkt',name:s.name||((s.system||'OBJ')+'-'+(neu+1)),x,y,typ:dem?'Demontage':(s.system||''),status:dem?'rueckbau':undefined,auto:true,claude:true,cat:'',kreis:'',stand:100,teil:P.activeTeil}); neu++; });
   changed(); renderAll(); toast(`Antwort von Claude übernommen: ${neu} neue, ${upd} ergänzte Standorte (mit ✦ markiert, bitte prüfen).`,7000); }
 $('#btn-claude').onclick=claudeRequest;
+$('#btn-find-muster').onclick=()=>{ if(P) findLearned(); };
 
 /* =====================================================================
    Drag & Drop: Pläne und andere Dateien ins Fenster ziehen (auch mehrere Dateien oder ganze Ordner)
