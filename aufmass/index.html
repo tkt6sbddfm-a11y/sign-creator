@@ -301,16 +301,18 @@ tr.sel td{background:var(--ybg)}
       </div>
     </div>
     <div class="panel" data-pnl="plan">
-      <h3>Plan <span class="grow"></span><button class="btn small dark" id="btn-add-pdf" title="PDF-Plan hinzufügen">+ Plan</button></h3>
+      <h3>Plan <span class="grow"></span><button class="btn small" id="btn-add-cad" title="CAD-Daten (MicroStation DGN) einlesen: Feuer, Schilder und Linien mit echten Koordinaten">+ DGN</button><button class="btn small dark" id="btn-add-pdf" title="PDF-Plan hinzufügen">+ Plan</button></h3>
       <div class="pbody">
         <select id="sel-plan" aria-label="Plan wählen"></select>
         <div class="row" style="margin-top:6px"><button class="btn small" id="btn-plan-set" aria-expanded="false">Plan einstellen …</button></div>
         <div id="plan-set" hidden>
           <ul class="list" id="sheet-list" style="margin-top:8px"></ul>
           <div id="sheet-detail"></div>
-          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-import-list" title="Optional: Schächte mit Koordinaten (Schacht-Nr, Rechts, Hoch) aus einer Excel- oder CSV-Liste übernehmen">Schachtliste importieren (optional) …</button></div>
+          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-import-list" title="Excel oder CSV mit Rechts- und Hochwert: Schächte, Feuer/Schilder (nach Typ oder System) und Trassenpunkte (nach Trassen-Nr. und Reihenfolge) übernehmen">Koordinatenliste (Schächte, Feuer, Trassen) …</button></div>
         </div>
         <input type="file" id="in-pdf" accept=".pdf,application/pdf,.png,.jpg,.jpeg" multiple hidden>
+        <input type="file" id="in-cad" accept=".dgn" multiple hidden>
+        <div id="cad-list"></div>
         <input type="file" id="in-list" accept=".xlsx,.xls,.csv,.txt" hidden>
       </div>
     </div>
@@ -324,6 +326,7 @@ tr.sel td{background:var(--ybg)}
     <div class="stagebar">
       <span id="sb-coord">R – · H –</span><span>·</span><span id="sb-scale">–</span><span>·</span><span id="sb-rot">Drehung 0°</span>
       <span class="grow"></span>
+      <button class="btn small" id="btn-claude" title="Wenn die automatische Erkennung nicht weiterkommt: Anfrage mit Planausschnitt und Projektdaten für Claude erstellen">✦ Claude hinzuziehen</button>
       <button class="btn small dark" id="btn-check">Prüfen</button>
       <button class="btn small" id="btn-undo" title="Rückgängig (Strg+Z)">↶ Rückgängig</button>
       <button class="btn small" id="btn-fit" title="Alles zeigen (F)">⤢</button>
@@ -514,6 +517,10 @@ tr.sel td{background:var(--ybg)}
   </div>
 </div></div></section>
 </main>
+<div class="wz-back" id="cadm" hidden role="dialog" aria-modal="true" aria-labelledby="cadm-title"><div class="wz" style="width:min(780px,100%)">
+  <div class="wz-head"><div><div class="wz-kick">CAD-Daten</div><h2 id="cadm-title">Feuer und Schilder aus der DGN übernehmen</h2></div><button class="btn small" id="cadm-x">✕</button></div>
+  <div class="wz-body" id="cadm-body"></div>
+  <div class="wz-foot"><span class="note" id="cadm-note"></span><span class="grow"></span><button class="btn" id="cadm-no">Nur anzeigen</button><button class="btn primary" id="cadm-ok">Übernehmen</button></div></div></div>
 <div class="wz-back" id="wz" hidden role="dialog" aria-modal="true" aria-labelledby="wz-title">
   <div class="wz">
     <div class="wz-head"><div><div class="wz-kick" id="wz-kick">Neues Projekt</div><h2 id="wz-title">Projekt einrichten</h2></div><button class="btn small" id="wz-close" title="Schließen – später über „Projekte › Einrichten“ fortsetzen">✕</button></div>
@@ -705,7 +712,7 @@ async function openProject(id){
 function normalize(p){
   p.catalog=p.catalog||clone(STD_CATALOG);p.teil=p.teil&&p.teil.length?p.teil:[{id:uid('ta'),name:'Teilaufmaß 1'}];
   if(!p.teil.find(t=>t.id===p.activeTeil)) p.activeTeil=p.teil[0].id;
-  p.lv=p.lv||[];p.fremd=p.fremd||[];p.circuits=p.circuits||[];p.free=p.free||[];p.closed=p.closed||[];p.nodes=p.nodes||[];p.edges=p.edges||[];p.cables=p.cables||[];p.sheets=p.sheets||[];return p;
+  p.lv=p.lv||[];p.fremd=p.fremd||[];p.circuits=p.circuits||[];p.free=p.free||[];p.closed=p.closed||[];p.nodes=p.nodes||[];p.edges=p.edges||[];p.cables=p.cables||[];p.sheets=p.sheets||[];p.cad=p.cad||[];return p;
 }
 /* Tiefbauleistungen (Schacht setzen, Kabelschutzrohre, Schlitze) gehören nicht zum Leistungsumfang – Innovence zieht nur Kabel ein.
    Unbenutzte Tiefbau-Positionen werden aus Katalog und Standardkatalog entfernt; benutzte bleiben erhalten (Hinweis). */
@@ -907,10 +914,28 @@ async function renderSheet(s){
     const hid=effHidden(s); s._layers.forEach(l=>{try{occ.setVisibility(l.id,!hid.has(l.name));}catch(e){}});
   }catch(e){occ=null;}
   await page.render({canvasContext:cx2,canvas:c,viewport:vp,optionalContentConfigPromise:occ?Promise.resolve(occ):undefined}).promise;
-  s._img=c;s._r=r;
+  s._img=c;s._r=r;s._page=page;s._occ=occ;s._tile=null;
   if(!s._text){ try{const tc=await page.getTextContent(); s._text=tc.items.filter(it=>it.str&&it.str.trim()).map(it=>{const [x,y]=vp1.convertToViewportPoint(it.transform[4],it.transform[5]);return {str:it.str.trim(),x,y};});}catch(e){s._text=[];} }
   s._pages=s._doc.numPages;
 }
+/* Schärfe nachladen: beim Hineinzoomen den sichtbaren Ausschnitt in Bildschirmauflösung neu aus der PDF rendern (wie Adobe) */
+let sharpT=null, sharpTok=0;
+function sharpNeed(s){ const T=sheetT(s); if(!T||!s._page) return null;
+  const a=w2s(...p2w(T,0,0)), b=w2s(...p2w(T,1,0)); const ppu=Math.hypot(b[0]-a[0],b[1]-a[1])*DPR; if(ppu<=s._r*1.15) return null;
+  const cs=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>w2p(T,...s2w(x,y))); let x0=Math.min(...cs.map(q=>q[0])),x1=Math.max(...cs.map(q=>q[0])),y0=Math.min(...cs.map(q=>q[1])),y1=Math.max(...cs.map(q=>q[1]));
+  const mx=(x1-x0)*0.08,my=(y1-y0)*0.08; x0=Math.max(0,x0-mx);y0=Math.max(0,y0-my);x1=Math.min(s._w,x1+mx);y1=Math.min(s._h,y1+my); if(x1<=x0||y1<=y0) return null;
+  const r=Math.min(ppu,4096/(x1-x0),4096/(y1-y0)); if(r<=s._r*1.1) return null; return {x0,y0,x1,y1,r}; }
+function scheduleSharpen(){ clearTimeout(sharpT); sharpT=setTimeout(sharpen,220); }
+async function sharpen(){ if(!P||!VW.plaene) return; const tok=++sharpTok;
+  for(const s of P.sheets){ if(!sheetOn(s)||!s._img||s.kind==='image') continue; const nd=sharpNeed(s);
+    if(!nd){ if(s._tile){ s._tile=null; draw(); } continue; }
+    const t=s._tile; if(t&&t.x0<=nd.x0+1&&t.y0<=nd.y0+1&&t.x1>=nd.x1-1&&t.y1>=nd.y1-1&&t.r>=nd.r*0.9) continue;
+    try{ const page=s._page, vp=page.getViewport({scale:nd.r}); const c=document.createElement('canvas'); c.width=Math.ceil((nd.x1-nd.x0)*nd.r); c.height=Math.ceil((nd.y1-nd.y0)*nd.r);
+      const cx=c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height);
+      if(s._occ){ const hid=effHidden(s); (s._layers||[]).forEach(l=>{try{s._occ.setVisibility(l.id,!hid.has(l.name));}catch(e){}}); }
+      await page.render({canvasContext:cx,canvas:c,viewport:vp,transform:[1,0,0,1,-nd.x0*nd.r,-nd.y0*nd.r],optionalContentConfigPromise:s._occ?Promise.resolve(s._occ):undefined}).promise;
+      if(tok!==sharpTok) return; s._tile={...nd,img:c}; draw();
+    }catch(e){} } }
 let loadingCount=0;
 function setLoading(d){loadingCount+=d;$('#loadbox').textContent=loadingCount>0?`Plan wird geladen … (${loadingCount})`:'';}
 async function loadSheets(){
@@ -1001,9 +1026,14 @@ function draw(){
     ctx.save();ctx.globalAlpha=s.opacity??1;
     ctx.setTransform(DPR*(SX[0]-S0[0])/1000,DPR*(SX[1]-S0[1])/1000,DPR*(SY[0]-S0[0])/1000,DPR*(SY[1]-S0[1])/1000,DPR*S0[0],DPR*S0[1]);
     ctx.imageSmoothingQuality='high';ctx.drawImage(s._img,0,0);ctx.restore();
+    const tl=s._tile; if(tl&&tl.img){ const O=w2s(...p2w(T,tl.x0,tl.y0)),EX=w2s(...p2w(T,tl.x0+1000/tl.r,tl.y0)),EY=w2s(...p2w(T,tl.x0,tl.y0+1000/tl.r));
+      ctx.save();ctx.globalAlpha=s.opacity??1;ctx.setTransform(DPR*(EX[0]-O[0])/1000,DPR*(EX[1]-O[1])/1000,DPR*(EY[0]-O[0])/1000,DPR*(EY[1]-O[1])/1000,DPR*O[0],DPR*O[1]);
+      ctx.imageSmoothingQuality='high';ctx.drawImage(tl.img,0,0);ctx.restore(); }
     if(!s.T){ctx.setTransform(DPR,0,0,DPR,0,0);const [sx,sy]=w2s(...p2w(T,0,0));ctx.fillStyle=css('--warn');ctx.font='600 12px '+FONT;ctx.fillText('Plan noch nicht eingepasst',sx+6,sy+16);}
   }
   ctx.setTransform(DPR,0,0,DPR,0,0);
+  scheduleSharpen();
+  drawCad();
   // Trassen
   const FS=filterSets();
   for(const e of P.edges){const pts=edgePts(e);if(!pts) continue;const c=catById(e.cat); const isSek=e.kind==='sek'; const dim=FS&&!FS.edges.has(e.id);
@@ -1364,7 +1394,7 @@ function choosePlan(v){ if(!P) return; P.sheets.forEach(x=>x.visible=v==='*'||x.
   const x=P.sheets.find(q=>q.id===v);
   if(x&&x.T&&x._w){const xs=[],ys=[];[[0,0],[x._w,0],[0,x._h],[x._w,x._h]].forEach(q=>{const w=p2w(x.T,q[0],q[1]);xs.push(w[0]);ys.push(w[1]);});fitTo(xs,ys,30,10);updateScale();}
   changed(); renderSheets(); renderViewOpts(); draw(); }
-function renderSheets(){
+function renderSheets(){ try{renderCad();}catch(e){}
   renderPlanSelect();
   const ul=$('#sheet-list'); if(!P){ul.innerHTML='';return;}
   if(!P.sheets.length){ul.innerHTML=`<li class="note">Noch kein Plan im Projekt. Oben auf <b>„+ Plan“</b> klicken und die PDF wählen. Der erste Plan wird über zwei bekannte Punkte eingepasst, alle weiteren Pläne desselben Projekts legt die App automatisch darüber.</li>`;$('#sheet-detail').innerHTML='';return;}
@@ -2729,23 +2759,41 @@ $('#in-list').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; 
   }catch(er){toast('Datei konnte nicht gelesen werden: '+er.message,4500);return;}
   const sets=Array.isArray(rows[0]?.rows)?rows:[{sheet:'',rows}];
   const num=parseNum;
-  let added=0,updated=0; snapshot();
+  let added=0,updated=0,addF=0,updF=0,addT=0; snapshot();
   sets.forEach(({sheet,rows:R})=>{
     let hi=-1,col={};
     for(let i=0;i<Math.min(R.length,30);i++){const r=R[i].map(v=>String(v).toLowerCase());
       const ix=r.findIndex(v=>/^(rechts|ostwert|easting)|^(x|r|ost)$/.test(v)),iy=r.findIndex(v=>/^(hoch|nordwert|northing)|^(y|h|nord)$/.test(v));
-      if(ix>=0&&iy>=0){hi=i;col={x:ix,y:iy,n:r.findIndex(v=>/(schacht|^nr|nummer|name|bezeichnung|punkt)/.test(v)&&!/fraport|alt/.test(v)),t:r.findIndex(v=>/^typ/.test(v)),k:r.findIndex(v=>/(standort|bereich|lage)/.test(v)),f:r.findIndex(v=>/(fraport|alias|alt-?nr|bestands)/.test(v))};break;}}
+      if(ix>=0&&iy>=0){hi=i;col={x:ix,y:iy,n:r.findIndex(v=>/(schacht|^nr|nummer|name|bezeichnung|punkt|feuer-?id|kennung|^id$)/.test(v)&&!/fraport|alt|reihenfolge|lfd/.test(v)),t:r.findIndex(v=>/^(typ|system|feuertyp)/.test(v)),a:r.findIndex(v=>/^(art|objekt|objektart|kategorie|klasse)/.test(v)),tr:r.findIndex(v=>/(trasse|linie|strang|kabelweg)/.test(v)&&!/punkt/.test(v)),o:r.findIndex(v=>/(reihenfolge|lfd|index|^seq|punkt-?nr|stützpunkt)/.test(v)),k:r.findIndex(v=>/(standort|bereich|lage)/.test(v)),f:r.findIndex(v=>/(fraport|alias|alt-?nr|bestands)/.test(v))};break;}}
     if(hi<0) return; if(col.n<0) col.n=0;
-    const rueck=/rück|rueck|demont|abbruch/i.test(sheet);
-    for(let i=hi+1;i<R.length;i++){const r=R[i];const name=String(r[col.n]??'').trim();const x=num(r[col.x]),y=num(r[col.y]);if(!name||!isFinite(x)||!isFinite(y)) continue;
-      const typ=col.t>=0?String(r[col.t]||'').trim():''; const fr=col.f>=0?String(r[col.f]||'').trim():'';
-      let n=P.nodes.find(z=>z.name===name);
+    const rueck=/rück|rueck|demont|abbruch/i.test(sheet); const tr={};
+    for(let i=hi+1;i<R.length;i++){const r=R[i];const name=String(r[col.n]??'').trim();const x=num(r[col.x]),y=num(r[col.y]);if(!isFinite(x)||!isFinite(y)) continue;
+      const typ=col.t>=0?String(r[col.t]||'').trim():''; const art=col.a>=0?String(r[col.a]||'').trim():''; const fr=col.f>=0?String(r[col.f]||'').trim():''; const tid=col.tr>=0?String(r[col.tr]||'').trim():'';
+      const kd=coordKind(sheet,name,typ,art,tid);
+      if(kd.k==='trasse'){ const key=tid||name||sheet||'Trasse'; (tr[key]=tr[key]||[]).push({o:col.o>=0?num(r[col.o]):i,x,y}); continue; }
+      if(!name) continue;
+      if(kd.k==='produkt'){ const dem=rueck||/demont|rückbau|rueckbau/i.test(art+' '+typ); let n=P.nodes.find(z=>z.kind==='produkt'&&(z.name===name||Math.hypot(z.x-x,z.y-y)<0.5));
+        if(n){ n.x=x;n.y=y; if(name&&n.auto) n.name=name; if(kd.sys&&!n.typ) n.typ=kd.sys; if(dem) n.status='rueckbau'; updF++; }
+        else { P.nodes.push({id:uid('n'),kind:'produkt',name,x,y,typ:dem?'Demontage':(kd.sys||typ),status:dem?'rueckbau':undefined,auto:true,cat:'',kreis:'',stand:100,teil:P.activeTeil}); addF++; } continue; }
+      let n=P.nodes.find(z=>z.name===name&&z.kind==='schacht');
       if(n){n.x=x;n.y=y;if(typ) n.typ=typ;if(fr) n.fraport=fr;if(rueck) n.status='rueckbau';updated++;}
       else {n={id:uid('n'),kind:'schacht',name,x,y,cat:'',typ,fraport:fr,status:rueck?'rueckbau':'neu',teil:P.activeTeil,ausbau:{}};P.nodes.push(n);added++;}
     }
+    const lines=Object.entries(tr).filter(([k,pts])=>pts.length>1).map(([k,pts])=>({l:k,p:pts.sort((a,b)=>a.o-b.o).flatMap(q=>[q.x,q.y])}));
+    if(lines.length){ P.cad=P.cad||[]; const nm=`Koordinatenliste ${f.name}${sheet?' · '+sheet:''}`; P.cad=P.cad.filter(c=>c.name!==nm); P.cad.push({id:uid('cad'),name:nm,phase:rueck?'dem':'mont',visible:true,lines,texts:lines.map(o=>({s:o.l,x:o.p[0],y:o.p[1]}))}); addT+=lines.length; }
   });
-  if(!added&&!updated){undoStack.pop();toast('Keine Spalten für Rechts- und Hochwert gefunden.',4500);return;}
-  changed();renderAll();fitView();toast(`${added} Schächte als Messpunkte übernommen, ${updated} aktualisiert.`+(sets.some(s=>/rück|rueck/i.test(s.sheet))?' Rückbauschächte sind rot markiert.':''),4500); };
+  if(!added&&!updated&&!addF&&!updF&&!addT){undoStack.pop();toast('Keine Spalten für Rechts- und Hochwert gefunden.',4500);return;}
+  changed();renderAll();try{renderCad();}catch(e){}fitView();
+  toast([added||updated?`Schächte: ${added} neu, ${updated} aktualisiert`:'',addF||updF?`Feuer/Schilder: ${addF} neu, ${updF} aktualisiert`:'',addT?`${addT} Trasse(n) als Hintergrund unter „Plan“`:''].filter(Boolean).join(' · ')+'.',6000); };
+// Zeile einer Koordinatenliste einordnen: Schacht, Feuer/Schild (mit System) oder Trassenpunkt
+function coordKind(sheet,name,typ,art,tid){ const s=(art+' '+typ+' '+name).toUpperCase().replace(/_/g,' ');
+  if(/TRASSE|LEITUNG|KABELWEG|ROHR/.test(art.toUpperCase())) return {k:'trasse'};
+  if(/SCHACHT|^KS\s?\d|\bKS\d/.test(s)) return {k:'schacht'};
+  if((/trasse|leitung|kabelweg/i.test(sheet)&&!/schacht|feuer/i.test(art))||(tid&&!/FEUER|LEUCHTE|SCHILD/.test(s))) return {k:'trasse'};
+  if(/schacht/i.test(sheet)) return {k:'schacht'};
+  const sy=CAD_SYS.find(x=>new RegExp('(^|[^A-Z])'+x+'([^A-Z]|$)').test(s));
+  if(sy||/FEUER|LEUCHTE|SCHILD|ZEICHEN/.test(s)||/feuer|leuchte|schild/i.test(sheet)) return {k:'produkt',sys:sy||(/SCHILD|ZEICHEN/.test(s)?'TGS':'')};
+  return {k:'schacht'}; }
 
 /* =====================================================================
    Ansichten & Start
@@ -2800,6 +2848,125 @@ $('#cat-toggle').onclick=()=>fold('#cat-toggle','#cat-body');
 ['#cat-add','#cat-load-std'].forEach(id=>$(id).addEventListener('click',()=>fold('#cat-toggle','#cat-body',true)));
 
 /* =====================================================================
+   CAD-Import: MicroStation DGN (V8) direkt im Browser lesen
+   Feuer/Schilder = Symbole (Shared Cells) mit Name und echter Lage, Beschriftungen, Linien.
+   Zuordnung Symbolname → System wird gemerkt (je Planer) und beim nächsten Plan automatisch genutzt.
+   ===================================================================== */
+async function inflateZ(u8){ const s=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate')); return new Uint8Array(await new Response(s).arrayBuffer()); }
+function cfbOpen(buf){ const d=new Uint8Array(buf), v=new DataView(buf); const u32=o=>v.getUint32(o,true), u16=o=>v.getUint16(o,true);
+  if(u32(0)!==0xE011CFD0) throw new Error('Keine DGN-V8-Datei (MicroStation V8 erwartet)');
+  const ss=1<<u16(30), mss=1<<u16(32), nfat=u32(44), dirStart=u32(48), cutoff=u32(56), miniStart=u32(60), nmini=u32(64); let difSec=u32(68), ndif=u32(72);
+  const sec=i=>d.subarray((i+1)*ss,(i+2)*ss); const difat=[]; for(let i=0;i<109;i++) difat.push(u32(76+i*4));
+  while(ndif-->0&&difSec<0xFFFFFFFA){ const o=(difSec+1)*ss; for(let i=0;i<ss/4-1;i++) difat.push(u32(o+i*4)); difSec=u32(o+ss-4); }
+  const fat=[]; for(let k=0;k<nfat;k++){ const o=(difat[k]+1)*ss; for(let i=0;i<ss/4;i++) fat.push(u32(o+i*4)); }
+  const chain=st=>{ const parts=[]; let n=0; while(st<0xFFFFFFFA&&n++<1e6){ parts.push(sec(st)); st=fat[st]; } const out=new Uint8Array(parts.length*ss); parts.forEach((p,i)=>out.set(p,i*ss)); return out; };
+  const dir=chain(dirStart), dv=new DataView(dir.buffer,dir.byteOffset,dir.byteLength), ents=[];
+  for(let i=0;i<dir.length/128;i++){ const o=i*128, nl=dv.getUint16(o+64,true); let name=''; for(let k=0;k<Math.max(0,nl-2);k+=2) name+=String.fromCharCode(dv.getUint16(o+k,true));
+    ents.push({name,typ:dir[o+66],l:dv.getUint32(o+68,true),r:dv.getUint32(o+72,true),c:dv.getUint32(o+76,true),start:dv.getUint32(o+116,true),size:dv.getUint32(o+120,true)}); }
+  const root=ents[0], ministream=chain(root.start).subarray(0,root.size), minifat=[];
+  if(nmini){ const m=chain(miniStart), mv=new DataView(m.buffer,m.byteOffset,m.byteLength); for(let i=0;i<m.length/4;i++) minifat.push(mv.getUint32(i*4,true)); }
+  const paths={}; const walk=(i,pre)=>{ if(i===0xFFFFFFFF||i>=ents.length) return; const e=ents[i]; walk(e.l,pre); walk(e.r,pre); const pth=pre+'/'+e.name; paths[pth]=e; if(e.typ===1) walk(e.c,pth); }; walk(root.c,'');
+  const read=pth=>{ const e=paths[pth]; if(e.size<cutoff){ const out=new Uint8Array(e.size); let st=e.start,o=0; while(st<0xFFFFFFFA&&o<e.size){ out.set(ministream.subarray(st*mss,st*mss+Math.min(mss,e.size-o)),o); o+=mss; st=minifat[st]; } return out; } return chain(e.start).subarray(0,e.size); };
+  return {paths,read}; }
+async function parseDGN(buf){ const cf=cfbOpen(buf); const keys=Object.keys(cf.paths);
+  const mhKey=keys.find(k=>k.endsWith('Dgn~Mh')); if(!mhKey) throw new Error('Kein Modell in der DGN gefunden');
+  const mh=await inflateZ(cf.read(mhKey)); let hi=-1; for(let i=0;i<mh.length-4;i++){ if(mh[i]===0x42&&mh[i+1]===0&&mh[i+2]===0x80&&mh[i+3]===0){hi=i;break;} }
+  if(hi<0) throw new Error('Einheiten der DGN nicht lesbar'); const mv=new DataView(mh.buffer,mh.byteOffset,mh.byteLength);
+  const GX=mv.getFloat64(hi+112,true), GY=mv.getFloat64(hi+120,true), U=mv.getFloat64(hi+224,true); if(!(U>0)) throw new Error('Einheiten der DGN nicht lesbar');
+  const X=v=>(v-GX)/U, Y=v=>(v-GY)/U; const cells=[], texts=[], lines=[];
+  const str=(e,from)=>{ for(let j=from;j<e.length-4;j++){ if(e[j]===0xff&&e[j+1]===0xfe&&e[j+2]===1&&e[j+3]===0){ let k=j+4; while(k<e.length&&e[k]>=0x20) k++; let t=''; for(let q=j+4;q<k;q++) t+=String.fromCharCode(e[q]); return t.replace(/[#$%&'()*+,\-./]$/,'').trim(); } } return ''; };
+  for(const k of keys.filter(k=>k.includes('/Dgn^G/'))){ const b=cf.read(k); if(b.length<=16) continue; let d;
+    try{ d=b[16]===0x78?await inflateZ(b.subarray(16)):b.subarray(16); }catch(e){ continue; }
+    const dv=new DataView(d.buffer,d.byteOffset,d.byteLength); let i=0;
+    while(i+12<=d.length){ const h=i+4, t=d[h], L=dv.getUint32(h+4,true)*2; if(L<=0||h+L>d.length) break; const e=d.subarray(h,h+L), ev=new DataView(e.buffer,e.byteOffset,e.byteLength); i=h+L;
+      const lvl=ev.getUint32(12,true), f=o=>ev.getFloat64(o,true);
+      try{
+        if(t===35&&L>240){ let m=-1; for(let o=152;o<L-24;o+=4){ if(e[o+6]===0x24&&e[o+7]===0x40&&e[o]===0&&e[o+1]===0&&e[o+2]===0&&e[o+3]===0&&e[o+4]===0&&e[o+5]===0){m=o;break;} }
+          if(m>0) cells.push({n:str(e,m),x:X(f(m+8)),y:Y(f(m+16)),l:lvl}); }
+        else if(t===17&&L>=168){ let s0=str(e,100); const ln=ev.getUint16(0x96,true)-4; if(ln>0&&ln<s0.length) s0=s0.slice(0,ln).trim(); s0=s0.replace(/([0-9A-Za-z)])[\u0080-\u00bf\u00c0-\u00c3\u00c5-\u00d5\u00d7-\u00db\u00dd-\u00e3\u00e5-\u00f5\u00f7-\u00fb\u00fd-\u00ff]+$/,'$1').trim(); if(s0) texts.push({s:s0,x:X(f(152)),y:Y(f(160)),l:lvl}); }
+        else if(t===3&&L>=136){ lines.push({l:lvl,p:[X(f(104)),Y(f(112)),X(f(120)),Y(f(128))]}); }
+        else if((t===4||t===6)&&L>=120){ const n=ev.getUint32(96,true); if(n>1&&104+n*16<=L){ const pp=[]; for(let q=0;q<n;q++) pp.push(X(f(104+q*16)),Y(f(112+q*16))); lines.push({l:lvl,p:pp,closed:t===6}); } }
+      }catch(er){}
+    } }
+  // Plausibilität: alles verwerfen, was weit vom Schwerpunkt liegt (Hilfsmodelle, Zellbibliotheken)
+  const xs=[],ys=[]; lines.forEach(o=>{for(let q=0;q<o.p.length;q+=2){xs.push(o.p[q]);ys.push(o.p[q+1]);}}); cells.forEach(c=>{xs.push(c.x);ys.push(c.y);}); texts.forEach(c=>{xs.push(c.x);ys.push(c.y);});
+  const med=a=>{const b=[...a].sort((p,q)=>p-q);return b[Math.floor(b.length/2)]||0;}; const mx=med(xs), my=med(ys), ok=(x,y)=>isFinite(x)&&isFinite(y)&&Math.abs(x-mx)<25000&&Math.abs(y-my)<25000;
+  return {cells:cells.filter(c=>ok(c.x,c.y)),texts:texts.filter(c=>ok(c.x,c.y)),lines:lines.filter(o=>ok(o.p[0],o.p[1])),center:[mx,my]}; }
+const CAD_SYS=['TXC','TXE','STB','RGL','THR','RWE','REH','RCL','SFL','TGS','RVZ','APH','RTZ'];
+function cadGuess(name){ const n=String(name||'').toUpperCase(); const m=lsGet('aufmass.cadMap',{})[name]; if(m!==undefined) return m;
+  if(/BEZUG|ACHSE|NORD|PFEIL|SCHRAFF|RAHMEN/.test(n)) return '';
+  const sy=CAD_SYS.find(x=>new RegExp('(^|[^A-Z])'+x+'([^A-Z]|$)').test(n.replace(/_/g,' '))); if(sy) return sy;
+  if(/SCHILD|ZEICHEN|SIGN/.test(n)) return 'TGS'; if(/STOP\s*BAR|STOPBAR/.test(n)) return 'STB'; return ''; }
+const cadPhase=name=>PH_DEM_RX.test(name||'')?'dem':'mont';
+let cadPending=null;
+async function importCad(files){ if(!P){toast('Bitte zuerst ein Projekt anlegen oder öffnen.');return;} setLoading(1); const res=[];
+  try{ for(const f of files){ try{ const r=await parseDGN(await f.arrayBuffer()); res.push({name:f.name,...r}); }catch(e){ toast(`„${f.name}“: ${e.message}`,6000); } } } finally{ setLoading(-1); }
+  if(!res.length) return; cadPending=res; openCadDialog(); }
+function openCadDialog(){ const res=cadPending; const byName={}; res.forEach(r=>r.cells.forEach(c=>{ byName[c.n]=(byName[c.n]||0)+1; }));
+  const names=Object.entries(byName).sort((a,b)=>b[1]-a[1]);
+  $('#cadm-body').innerHTML=`<p class="lead">${res.map(r=>`<b>${esc(r.name)}</b>: ${r.cells.length} Symbole, ${r.texts.length} Beschriftungen, ${r.lines.length} Linien`).join('<br>')}</p>
+    <div class="wz-grid">${res.map((r,i)=>`<label class="f">Phase „${esc(r.name.replace(/\.dgn$/i,'').slice(-38))}“<select data-cph="${i}"><option value="mont" ${cadPhase(r.name)==='mont'?'selected':''}>Montage (neue Feuer ●)</option><option value="dem" ${cadPhase(r.name)==='dem'?'selected':''}>Demontage (✕)</option><option value="bg">Nur Hintergrund (keine Feuer)</option></select></label>`).join('')}</div>
+    <h3 style="margin-top:14px">Welches System steht hinter welchem Symbol?</h3><p class="note">Vorschlag aus dem Symbolnamen. Deine Zuordnung wird gemerkt und beim nächsten Plan desselben Planers automatisch genommen. „nicht übernehmen“ für Bezugspunkte, Fundamente usw.</p>
+    <div class="tbl"><table><thead><tr><th>Symbol in der DGN</th><th class="num">Anzahl</th><th>System</th></tr></thead><tbody>${names.map(([n,c])=>{const g=cadGuess(n);return `<tr><td title="${esc(n)}"><b>${esc((n||'(ohne Namen)').split('$0$').pop())}</b>${n.includes('$0$')?`<div class="note">${esc(n.split('$0$')[0].slice(0,50))}</div>`:''}</td><td class="num">${c}</td><td><select data-cmap="${esc(n)}"><option value="">nicht übernehmen</option>${CAD_SYS.map(x=>`<option ${x===g?'selected':''}>${x}</option>`).join('')}</select></td></tr>`;}).join('')||'<tr><td colspan="3" class="empty">Keine Symbole gefunden – die Linien werden trotzdem als Hintergrund angezeigt.</td></tr>'}</tbody></table></div>`;
+  $('#cadm-note').textContent='Vorhandene Standorte an derselben Stelle (± 1 m) werden nicht doppelt angelegt.'; $('#cadm').hidden=false; }
+function applyCad(takeCells){ const res=cadPending; if(!res) return; snapshot(); const map=lsGet('aufmass.cadMap',{});
+  $$('#cadm [data-cmap]').forEach(sl=>{ map[sl.dataset.cmap]=sl.value; }); lsSet('aufmass.cadMap',map);
+  const ph=$$('#cadm [data-cph]').map(sl=>sl.value); let neu=0, upd=0;
+  P.cad=P.cad||[];
+  // Feuer-IDs: Beschriftungen aller Dateien, je Symbol die nächste passende (gleiches System bevorzugt), jede nur einmal
+  const allT=res.flatMap(r=>r.texts).filter(t=>/H\s?\d{2,}/.test(t.s)&&t.s.length<=40), pairs=[], labOf=new Map();
+  res.forEach(r=>r.cells.forEach(c=>{ const sy=map[c.n]; if(!sy) return; allT.forEach((t,ti)=>{ const d=Math.hypot(t.x-c.x,t.y-c.y); if(d>=6) return; const other=CAD_SYS.some(x=>x!==sy&&sysMatch(x,t.s)); if(other&&!sysMatch(sy,t.s)) return; pairs.push({c,ti,d:d-(sysMatch(sy,t.s)?3:0)}); }); }));
+  pairs.sort((a,b)=>a.d-b.d); const usedT=new Set(); pairs.forEach(q=>{ if(labOf.has(q.c)||usedT.has(q.ti)) return; labOf.set(q.c,allT[q.ti].s); usedT.add(q.ti); });
+  res.forEach((r,i)=>{ const phase=ph[i]||cadPhase(r.name); const rd=v=>Math.round(v*100)/100;
+    P.cad=P.cad.filter(c=>c.name!==r.name);
+    P.cad.push({id:uid('cad'),name:r.name,phase,visible:true,lines:r.lines.map(o=>({l:o.l,p:o.p.map(rd)})),texts:r.texts.map(t=>({s:t.s,x:rd(t.x),y:rd(t.y)}))});
+    if(!takeCells||phase==='bg') return;
+    const seq={}; P.nodes.forEach(n=>{ const m=/^([A-Z]{2,4})-(\d+)$/.exec(n.name||''); if(m) seq[m[1]]=Math.max(seq[m[1]]||0,+m[2]); });
+    r.cells.forEach(c=>{ const sy=map[c.n]; if(!sy) return; const dem=phase==='dem';
+      const near=P.nodes.find(n=>n.kind==='produkt'&&(n.status==='rueckbau')===dem&&Math.hypot(n.x-c.x,n.y-c.y)<1.0);
+      const lab=labOf.get(c)||null;
+      if(near){ if(!near.typ) near.typ=sy; if(lab&&near.auto&&!near.cat&&/^[A-Z]{2,4}-\d+$/.test(near.name||'')) near.name=lab; upd++; return; }
+      const nm=lab||`${dem?'DM':sy}-${String((seq[dem?'DM':sy]=(seq[dem?'DM':sy]||0)+1)).padStart(3,'0')}`;
+      P.nodes.push({id:uid('n'),kind:'produkt',name:nm,x:rd(c.x),y:rd(c.y),typ:dem?'Demontage':sy,status:dem?'rueckbau':undefined,auto:true,cad:c.n,cat:'',kreis:'',stand:100,teil:P.activeTeil}); neu++; }); });
+  cadPending=null; $('#cadm').hidden=true; changed(); renderCad(); renderAll(); fitView();
+  toast(takeCells?`${neu} Standorte aus der DGN angelegt${upd?`, ${upd} vorhandene ergänzt`:''}. Linien als Hintergrund unter „Plan“.`:'DGN als Hintergrund übernommen.',6000); }
+function renderCad(){ const el=$('#cad-list'); if(!el) return; const L=P?.cad||[]; if(!L.length){el.innerHTML='';return;}
+  el.innerHTML=`<div class="note" style="margin-top:8px;font-weight:700">CAD-Daten (DGN)</div><ul class="list">${L.map(c=>`<li><input type="checkbox" data-cadv="${c.id}" ${c.visible!==false?'checked':''} aria-label="anzeigen"><span class="nm" title="${esc(c.name)}" style="${phaseOk(c.phase)?'':'opacity:.45'}">${esc(c.name.replace(/\.dgn$/i,''))}</span><select class="ph-sel" data-cadp="${c.id}">${[['mont','Montage'],['dem','Demontage'],['bg','Hintergrund']].map(([k,l])=>`<option value="${k}" ${c.phase===k?'selected':''}>${l}</option>`).join('')}</select><button class="btn small" data-cadx="${c.id}" title="Entfernen">✕</button></li>`).join('')}</ul>`;
+  el.querySelectorAll('[data-cadv]').forEach(b=>b.onchange=()=>{const c=P.cad.find(x=>x.id===b.dataset.cadv);c.visible=b.checked;changed();draw();});
+  el.querySelectorAll('[data-cadp]').forEach(b=>b.onchange=()=>{const c=P.cad.find(x=>x.id===b.dataset.cadp);c.phase=b.value;changed();renderCad();draw();});
+  el.querySelectorAll('[data-cadx]').forEach(b=>b.onclick=()=>{snapshot();P.cad=P.cad.filter(x=>x.id!==b.dataset.cadx);changed();renderCad();draw();}); }
+function drawCad(){ if(!P?.cad?.length||!VW.plaene) return; ctx.save(); ctx.setTransform(DPR,0,0,DPR,0,0); ctx.lineWidth=1; ctx.lineCap='round'; ctx.lineJoin='round';
+  for(const c of P.cad){ if(c.visible===false||!phaseOk(c.phase)) continue; ctx.strokeStyle=c.phase==='dem'?'rgba(220,38,38,.55)':c.phase==='bg'?'rgba(100,116,139,.45)':'rgba(30,41,59,.6)'; ctx.beginPath();
+    for(const o of c.lines){ for(let q=0;q<o.p.length;q+=2){ const [sx,sy]=w2s(o.p[q],o.p[q+1]); q?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy); } }
+    ctx.stroke();
+    if(VW.namen&&view.s>2.5){ ctx.font='10px '+FONT; ctx.fillStyle=c.phase==='dem'?'#b91c1c':'#334155'; for(const t of c.texts){ const [sx,sy]=w2s(t.x,t.y); if(sx>-50&&sy>-20&&sx<W+50&&sy<H+20) ctx.fillText(t.s,sx,sy); } } }
+  ctx.restore(); }
+$('#btn-add-cad').onclick=()=>{ if(!P){toast('Bitte zuerst ein Projekt anlegen.');return;} $('#in-cad').click(); };
+$('#in-cad').onchange=e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length) importCad(fs); };
+$('#cadm-ok').onclick=()=>applyCad(true); $('#cadm-no').onclick=()=>applyCad(false); $('#cadm-x').onclick=()=>{ cadPending=null; $('#cadm').hidden=true; };
+
+/* =====================================================================
+   Claude hinzuziehen: Anfrage mit Planausschnitt und Projektdaten; Antwort wird wieder eingelesen
+   ===================================================================== */
+function claudeRequest(){ if(!P){toast('Bitte zuerst ein Projekt öffnen.');return;}
+  const tl=s2w(0,0), br=s2w(W,H); const bb={x0:Math.min(tl[0],br[0]),x1:Math.max(tl[0],br[0]),y0:Math.min(tl[1],br[1]),y1:Math.max(tl[1],br[1])}; const inB=(x,y)=>x>=bb.x0&&x<=bb.x1&&y>=bb.y0&&y<=bb.y1;
+  let img=''; try{ img=cv.toDataURL('image/jpeg',0.85); }catch(e){}
+  const sh=P.sheets.filter(s=>sheetOn(s)).map(s=>({name:s.name,phase:sheetPhase(s),eingepasst:!!s.T,ebenen:(s._layers||[]).map(l=>l.name).slice(0,400),beschriftungen:(s._text||[]).slice(0,1500).map(t=>({s:t.s||t.str||t.t,x:t.x,y:t.y}))}));
+  const pkg={claudeAnfrage:true,version:1,erstellt:new Date().toISOString(),projekt:{name:P.name,kunde:P.kunde,crs:P.crs},phase:VW.phase,ausschnitt:bb,
+    aufgabe:'Bitte Standorte (Feuer, Schilder, Demontage-Kreuze) und Schächte im Ausschnitt erkennen, die die App nicht automatisch gefunden hat. Antwort als JSON {claudeAntwort:true, standorte:[{name,system,x,y,demontage}]} in Projektkoordinaten.',
+    stromkreise:P.circuits.map(k=>({name:k.name,system:k.system})),standorte:P.nodes.filter(n=>inB(n.x,n.y)).map(n=>({name:n.name,kind:n.kind,typ:n.typ,x:n.x,y:n.y,demontage:n.status==='rueckbau'})),
+    plaene:sh,cad:(P.cad||[]).map(c=>({name:c.name,phase:c.phase,beschriftungen:c.texts.filter(t=>inB(t.x,t.y)).slice(0,800)})),bild:img};
+  const blob=new Blob([JSON.stringify(pkg)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download=`Claude-Anfrage_${(P.name||'Projekt').replace(/[^\wäöüÄÖÜß-]+/g,'_').slice(0,40)}_${new Date().toISOString().slice(0,10)}.json`; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+  toast('Anfrage erstellt. Ziehe die Datei in den Claude-Chat des Projekts „Aufmaß APP“. Claudes Antwortdatei ziehst du danach einfach wieder in die App.',9000); }
+function applyClaudeAnswer(d){ const L=d.standorte||[]; if(!L.length){toast('Die Antwort enthält keine Standorte.');return;} snapshot(); let neu=0,upd=0;
+  L.forEach(s=>{ const x=+s.x,y=+s.y; if(!isFinite(x)||!isFinite(y)) return; const dem=!!s.demontage; const near=P.nodes.find(n=>n.kind==='produkt'&&(n.status==='rueckbau')===dem&&Math.hypot(n.x-x,n.y-y)<1.0);
+    if(near){ if(s.name&&!near.cat) near.name=s.name; if(s.system&&!near.typ) near.typ=s.system; upd++; return; }
+    P.nodes.push({id:uid('n'),kind:s.kind==='schacht'?'schacht':'produkt',name:s.name||((s.system||'OBJ')+'-'+(neu+1)),x,y,typ:dem?'Demontage':(s.system||''),status:dem?'rueckbau':undefined,auto:true,claude:true,cat:'',kreis:'',stand:100,teil:P.activeTeil}); neu++; });
+  changed(); renderAll(); toast(`Antwort von Claude übernommen: ${neu} neue, ${upd} ergänzte Standorte (mit ✦ markiert, bitte prüfen).`,7000); }
+$('#btn-claude').onclick=claudeRequest;
+
+/* =====================================================================
    Drag & Drop: Pläne und andere Dateien ins Fenster ziehen (auch mehrere Dateien oder ganze Ordner)
    PDF/PNG/JPG → Pläne (in „Fremdaufmaße“ → Fremdaufmaß) · .json → Projektdatei · GAEB .x8x → LV
    .d11/.d12 → Fremdaufmaß · Excel/CSV → LV (Ansicht LV & Katalog), Fremdaufmaß (Ansicht Fremdaufmaße), sonst Schachtliste
@@ -2827,8 +2994,10 @@ $('#cat-toggle').onclick=()=>fold('#cat-toggle','#cat-body');
     files=files.filter(f=>!f.name.startsWith('.'));
     if(!files.length){ toast('Keine verwendbaren Dateien gefunden.'); return; }
     const v=curView();
+    const dgn=files.filter(f=>ext(f)==='dgn'); if(dgn.length){ await importCad(dgn); files=files.filter(f=>ext(f)!=='dgn'); if(!files.length) return; }
     const prj=files.filter(f=>ext(f)==='json');
-    if(prj.length){ await $('#in-prj').onchange(fake(prj[0])); if(prj.length>1) toast('Es wurde nur die erste Projektdatei geöffnet.',4000); return; }
+    if(prj.length){ try{ const d=JSON.parse(await prj[0].text()); if(d&&d.claudeAntwort){ applyClaudeAnswer(d); return; } }catch(e){}
+      await $('#in-prj').onchange(fake(prj[0])); if(prj.length>1) toast('Es wurde nur die erste Projektdatei geöffnet.',4000); return; }
     if(!P){ toast('Bitte zuerst ein Projekt anlegen oder öffnen.'); return; }
     const img=[],lv=[],fr=[],tab=[],skip=[];
     for(const f of files){ const x=ext(f);
