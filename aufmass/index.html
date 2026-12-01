@@ -1,4 +1,9 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>Aufmaß nach Plan</title>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}.badge.b-nt{background:#fff1e0;color:#b45309;border:1px solid #f59e0b;margin-left:6px;font-weight:600}.badge.b-bed{background:#eef2f7;color:#475569;border:1px solid #cbd5e1;margin-left:6px}.lv-co{margin:6px 0 10px;font-size:13px;color:#7c4a03;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px}
+.na-tag{font-size:11px;font-weight:600;color:#b45309;letter-spacing:.02em}
+.btn-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}.btn-grid .btn{justify-content:center}.btn-grid .full{grid-column:1/-1}
+.btn-stack{display:flex;flex-direction:column;gap:6px}.btn-stack .btn{justify-content:center;white-space:normal;text-align:center;line-height:1.3}
+.conf-ov{position:fixed;inset:0;background:rgba(13,17,18,.45);z-index:9999;display:flex;align-items:center;justify-content:center}.conf-box{background:#fff;border-radius:14px;max-width:560px;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}.conf-box h3{margin:0 0 8px;font-size:17px}.conf-btns{display:grid;gap:8px;margin-top:12px}.conf-btns .btn{white-space:normal;flex-direction:column;align-items:flex-start;text-align:left;padding:8px 14px;border-radius:10px}
+</style></head><body><title>Aufmaß nach Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: Innovence-Kopfband (schwarz/gelb) + Arbeitsfläche: Werkzeugleiste links, Plan mittig, Eigenschaften rechts */
@@ -310,7 +315,7 @@ tr.sel td{background:var(--ybg)}
         <div id="plan-set" hidden>
           <ul class="list" id="sheet-list" style="margin-top:8px"></ul>
           <div id="sheet-detail"></div>
-          <div class="row" style="margin-top:8px"><button class="btn small" id="btn-find-muster" title="Alle gespeicherten Symbol-Muster in den sichtbaren Plänen suchen">Gelernte Muster suchen</button> <button class="btn small" id="btn-import-list" title="Excel oder CSV mit Rechts- und Hochwert: Schächte, Feuer/Schilder (nach Typ oder System) und Trassenpunkte (nach Trassen-Nr. und Reihenfolge) übernehmen">Koordinatenliste (Schächte, Feuer, Trassen) …</button></div>
+          <div class="btn-stack" style="margin-top:8px"><button class="btn small" id="btn-find-muster" title="Alle gespeicherten Symbol-Muster in den sichtbaren Plänen suchen">Gelernte Muster suchen</button> <button class="btn small" id="btn-import-list" title="Excel oder CSV mit Rechts- und Hochwert: Schächte, Feuer/Schilder (nach Typ oder System) und Trassenpunkte (nach Trassen-Nr. und Reihenfolge) übernehmen">Koordinatenliste (Schächte, Feuer, Trassen) …</button></div>
         </div>
         <input type="file" id="in-pdf" accept=".pdf,application/pdf,.png,.jpg,.jpeg" multiple hidden>
         <input type="file" id="in-cad" accept=".dgn" multiple hidden>
@@ -482,7 +487,7 @@ tr.sel td{background:var(--ybg)}
     <div id="lv-msg"></div>
     <div id="lv-hist" class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"></div>
     <div class="row" style="margin:10px 0 6px;gap:8px;align-items:center"><button class="btn primary" id="lv-take" hidden></button><span class="note">Bereiche sind Vorschläge – bitte prüfen. Tiefbau wird nicht übernommen.</span></div>
-    <div class="tbl"><table id="lv-tbl"></table></div>
+    <div class="tbl"><div id="lv-co"></div><table id="lv-tbl"></table></div>
     </div>
   </div>
   <div class="card" id="cat-card">
@@ -631,6 +636,8 @@ async function spPutJSON(id,body,json){ const d=await spDrive(); const h={'Conte
   const m=SP.meta[id]||{}; if(m.name!==body.name||m.kunde!==(body.kunde||'')||!m.typed){
     try{ await gx(`/drives/${d}/items/${it.id}/listItem/fields`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({Title:body.name||id,Kunde:body.kunde||'',Bearbeiter:SP.account?.name||'',Dateiart:'Projekt'})}); SP.meta[id]={name:body.name,kunde:body.kunde||'',typed:true}; }catch(e){} }
   try{ await gx(`/drives/${d}/items/${it.id}`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({description:JSON.stringify(body.counts||{})})}); }catch(e){}
+  // Die Metadaten-Änderungen erzeugen in SharePoint eine neue Fassung – eTag neu holen, sonst meldet das nächste Speichern fälschlich „Konflikt“
+  try{ const it2=await gx(`/drives/${d}/items/${it.id}?$select=eTag`); if(it2&&it2.eTag) SP.etag[id]=it2.eTag; }catch(e){}
   return it; }
 async function spDelete(id){ const d=await spDrive(); await gx(`/drives/${d}/root:/${spPath(id+'.json')}`,{method:'DELETE'}); }
 async function spUpload(path,blob){ const d=await spDrive();
@@ -733,6 +740,37 @@ function changed(){ // nach jeder Bearbeitung
   if(Store.mode==='db'||Store.mode==='sp') setSave('busy','Ungespeichert …');
   clearTimeout(saveTimer);saveTimer=setTimeout(persistNow,Store.mode==='sp'?2000:1200);
 }
+/* Konflikt beim Speichern in SharePoint: nie Arbeit verlieren */
+async function spConflict(body,json){
+  const pid=P.id; try{ lsSet('aufmass.konflikt.'+pid,{date:new Date().toISOString(),body}); }catch(e){}   // eigene Fassung sofort lokal sichern
+  setSave('busy','Prüfe Konflikt …');
+  let srv=null; try{ srv=await spGetJSON(pid); }catch(e){}
+  const canon=o=>{ if(!o) return null; const c=JSON.parse(JSON.stringify(o)); delete c.updated; delete c.counts; delete c.rev; return JSON.stringify(c); };
+  let last=null; try{ last=lastSavedJSON?canon(JSON.parse(lastSavedJSON)):null; }catch(e){}
+  // Fall 1: In SharePoint liegt noch unser letzter Stand (nur Metadaten/Fassung geändert) → einfach erneut speichern
+  if(srv&&last&&canon(srv)===last){ setSave('busy','Ungespeichert …'); return 'retry'; }
+  if(srv&&canon(srv)===canon(body)){ lastSavedJSON=json; setSave('ok','In SharePoint gespeichert'); return 'same'; }
+  // Fall 2: Jemand anderes (oder ein anderes Fenster/Gerät) hat zwischendurch gespeichert → fragen
+  setSave('err','Konflikt');
+  const when=srv&&srv.updated?new Date(srv.updated).toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'}):'unbekannt';
+  const sc=srv?.counts||{}, mc=body.counts||{}; const cnt=c=>`${c.nodes??c.schacht??'–'} Objekte · ${c.cables??c.kabel??'–'} Kabel`;
+  return new Promise(res=>{ const ov=document.createElement('div'); ov.className='conf-ov';
+    ov.innerHTML=`<div class="conf-box"><h3>Projekt wurde zwischenzeitlich anders gespeichert</h3>
+      <p>„${esc(body.name||pid)}“ ist in SharePoint inzwischen in einer anderen Fassung gespeichert (Stand ${esc(when)}${srv&&srv.bearbeiter?' von '+esc(srv.bearbeiter):''}) – z. B. weil das Projekt gleichzeitig in der Mac-App und im Browser oder von einem Kollegen geöffnet ist.</p>
+      <p class="note">Deine Fassung ist bereits auf diesem Gerät gesichert. Ältere Fassungen findest du außerdem im SharePoint-Versionsverlauf der Projektdatei.</p>
+      <div class="conf-btns">
+        <button class="btn primary" data-k="mine">Meine Fassung speichern<br><span class="note">überschreibt die andere Fassung</span></button>
+        <button class="btn" data-k="copy">Meine als Kopie speichern<br><span class="note">beide Fassungen bleiben erhalten</span></button>
+        <button class="btn" data-k="theirs">Andere Fassung laden<br><span class="note">meine letzten Änderungen verwerfen</span></button>
+      </div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelectorAll('[data-k]').forEach(b=>b.onclick=async()=>{ const k=b.dataset.k; ov.remove();
+      if(k==='mine'){ delete SP.etag[pid]; setSave('busy','Ungespeichert …'); res('mine'); return; }
+      if(k==='theirs'){ if(srv){ const keep=P.sheets; P=normalize(srv); P.sheets.forEach(s=>{const o=keep.find(x=>x.id===s.id); if(o) for(const kk of Object.keys(o)) if(kk.startsWith('_')) s[kk]=o[kk];}); lastSavedJSON=JSON.stringify(serial(P)); dirty=false; loadSheets(); renderAll(); setSave('ok','In SharePoint gespeichert'); toast('Andere Fassung geladen. Deine verworfene Fassung ist auf diesem Gerät noch gesichert.',6000); } res('theirs'); return; }
+      if(k==='copy'){ const nid=uid('p'); const cp=JSON.parse(json); cp.id=nid; cp.name=(cp.name||'Projekt')+' (Kopie '+new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'})+')';
+        try{ await spPutJSON(nid,cp,JSON.stringify(cp)); P=normalize(cp); Object.assign(P,{sheets:P.sheets}); lastSavedJSON=JSON.stringify(cp); dirty=false; projectsIndex.push({id:nid,name:cp.name,kunde:cp.kunde||'',updated:cp.updated,counts:cp.counts}); renderProjectSelect(); renderAll(); setSave('ok','In SharePoint gespeichert'); toast('Deine Fassung wurde als Kopie gespeichert: '+cp.name,7000); }
+        catch(e){ setSave('err','Nicht gespeichert'); toast('Kopie konnte nicht gespeichert werden: '+e.message,7000); }
+        res('copy'); } }); }); }
 async function persistNow(){
   if(!P) return; clearTimeout(saveTimer);
   const body=serial(P);body.updated=new Date().toISOString();body.counts=counts(P);
@@ -747,7 +785,7 @@ async function persistNow(){
     try{ await spPutJSON(P.id,body,json); lastSavedJSON=json; setSave('ok','In SharePoint gespeichert');
       const i=projectsIndex.findIndex(x=>x.id===P.id), row={id:P.id,name:body.name,kunde:body.kunde||'',updated:body.updated,counts:body.counts};
       if(i>=0) projectsIndex[i]=row; else projectsIndex.push(row); renderProjectSelect(); }
-    catch(e){ if(e.status===412){ setSave('err','Konflikt'); toast('Das Projekt wurde zwischenzeitlich von jemand anderem gespeichert. Bitte Projekt neu öffnen – deine letzte Änderung ist noch nicht gespeichert.',9000); }
+    catch(e){ if(e.status===412){ saving=false; const how=await spConflict(body,json); if(how==='retry'||how==='mine'){ dirty=true; saveTimer=setTimeout(persistNow,50); } return; }
       else { dirty=true; setSave('err','Nicht gespeichert'); toast('Speichern in SharePoint fehlgeschlagen: '+e.message,6000); } }
     saving=false; if(dirty&&!/Konflikt/.test($('#save-txt').textContent)) saveTimer=setTimeout(persistNow,1500); return; }
   if(saving){dirty=true;return;}
@@ -771,7 +809,12 @@ function undo(){ if(!undoStack.length){toast('Nichts zum Rückgängigmachen.');r
    ===================================================================== */
 const catById=id=>P&&P.catalog.find(c=>c.id===id);
 const catsOf=c=>P?P.catalog.filter(x=>x.cat===c):[];
-const catLabel=c=>c?`${c.pos?c.pos+' · ':''}${c.text}`:'– ohne Position –';
+const ntLabel=no=>'N'+String(no).padStart(2,'0');
+const lvOf=oz=>oz&&P&&P.lv?P.lv.find(l=>l.oz===oz):null;
+const ntOf=c=>{ const l=c&&lvOf(c.lv||c.pos); return l&&l.nt?l.nt:(c&&c.nt)||''; };
+const ntCell=l=>l&&l.nt?`<span class="na-tag" title="Nachtrag ${esc(l.nt)}${l.ntStatus==='Approved'?' (genehmigt)':l.ntStatus?' ('+esc(l.ntStatus)+')':''}">${ntLabel(l.nt)}</span>`:'';
+const lvBadges=l=>!l?'':(l.bedarf?`<span class="badge b-bed" title="Bedarfsposition (${l.bedarf==='WithTotal'?'mit':'ohne'} Gesamtbetrag)">Bedarf</span>`:'');
+const catLabel=c=>c?`${c.pos?c.pos+' · ':''}${c.text}${ntOf(c)?' · '+ntLabel(ntOf(c)):''}`:'– ohne Position –';
 const nodeById=id=>P.nodes.find(n=>n.id===id);
 const teilName=id=>(P.teil.find(t=>t.id===id)||{}).name||'–';
 function catOptions(cat,selId,allowNone){
@@ -1448,7 +1491,7 @@ function renderSheets(){ try{renderCad();}catch(e){}
     ${s.T?`<div class="note" style="margin-top:6px">Maßstab 1 : ${fmt(Math.hypot(...s.T.a)/0.000352778,0)} · Drehung ${fmt(Math.atan2(s.T.a[1],s.T.a[0])*180/Math.PI,2)}°${s.rms!=null?` · Restfehler ${fmt(s.rms,2)} m`:''}</div>`:''}
     <div id="sh-confirm"></div>
     ${layers.length?`<label class="f" for="ly-q">Ebenen (${layers.length})</label><input type="text" id="ly-q" placeholder="Ebene suchen …"><div class="layers" id="ly-list"></div>
-      <div class="row" style="margin-top:6px"><button class="btn small" id="ly-all">Alle an</button><button class="btn small" id="ly-none">Gefilterte aus</button><button class="btn small primary" id="ly-apply">Anwenden</button></div>`:''}
+      <div class="btn-grid" style="margin-top:6px"><button class="btn small" id="ly-all">Alle an</button><button class="btn small" id="ly-none">Gefilterte aus</button><button class="btn small primary full" id="ly-apply">Anwenden</button></div>`:''}
   </div>`;
   if($('#sh-page')) $('#sh-page').onchange=async e=>{s.page=+e.target.value;s._img=null;s._text=null;s._layers=null;changed();setLoading(1);try{await renderSheet(s);}catch(er){s._err=er.message;}setLoading(-1);renderSheets();draw();};
   $('#sh-op').oninput=e=>{s.opacity=+e.target.value;draw();}; $('#sh-op').onchange=()=>changed();
@@ -1922,9 +1965,9 @@ function renderAufmass(){
   else { const ab=lvAbrechnung(am.sum); let gsum=0;
     const tr=ab.rows.map(r=>{const l=r.lv;const q=Math.round(r.qty*100)/100;const ep=+l.ep||0;const gp=ep*q;gsum+=gp;const d=l.qty?q-l.qty:null;const pct=l.qty?q/l.qty*100:null;
       const cls=pct==null?'':pct>110?'b-bad':pct>=90?'b-ok':'b-info';
-      return `<tr><td>${esc(l.oz)}</td><td>${esc(l.text)}${r.unitWarn?' <span class="badge b-warn">Einheit prüfen</span>':''}</td><td>${esc(l.unit)}</td><td class="num">${l.qty!=null?fmt(l.qty,2):''}</td><td class="num"><b>${r.cats.length?fmt(q,2):'–'}</b></td><td class="num">${d!=null&&r.cats.length?(d>0?'+':'')+fmt(d,2):''}</td><td class="num">${pct!=null&&r.cats.length?`<span class="badge ${cls}">${fmt(pct,0)} %</span>`:''}</td><td class="num">${ep?fmt(ep,2):''}</td><td class="num">${ep&&r.cats.length?fmt(gp,2):''}</td></tr>`;}).join('');
-    const oh=ab.ohne.map(s=>`<tr><td>${esc(s.cat.pos||'')}</td><td>${esc(s.cat.text)} <span class="badge b-warn">ohne LV-Bezug / Nachtrag?</span></td><td>${esc(s.cat.unit)}</td><td></td><td class="num"><b>${fmt(Math.round(s.qty*100)/100,2)}</b></td><td></td><td></td><td class="num">${+s.cat.price?fmt(+s.cat.price,2):''}</td><td class="num">${+s.cat.price?fmt(+s.cat.price*s.qty,2):''}</td></tr>`).join('');
-    $('#am-lv').innerHTML=`<thead><tr><th>OZ</th><th>Kurztext</th><th>Einheit</th><th class="num">LV-Menge</th><th class="num">Aufmaß</th><th class="num">Differenz</th><th class="num">Erfüllt</th><th class="num">EP €</th><th class="num">GP Aufmaß €</th></tr></thead><tbody>${tr}${oh?`<tr class="grp"><td colspan="9">Mengen ohne LV-Bezug</td></tr>${oh}`:''}<tr class="sum"><td></td><td colspan="7">Summe LV-Positionen netto</td><td class="num">${fmt(gsum,2)}</td></tr></tbody>`;
+      return `<tr${l.nt?' style="background:#fffaf2"':''}><td>${esc(l.oz)}</td><td>${ntCell(l)}</td><td>${esc(l.text)}${r.unitWarn?' <span class="badge b-warn">Einheit prüfen</span>':''}</td><td>${esc(l.unit)}</td><td class="num">${l.qty!=null?fmt(l.qty,2):''}</td><td class="num"><b>${r.cats.length?fmt(q,2):'–'}</b></td><td class="num">${d!=null&&r.cats.length?(d>0?'+':'')+fmt(d,2):''}</td><td class="num">${pct!=null&&r.cats.length?`<span class="badge ${cls}">${fmt(pct,0)} %</span>`:''}</td><td class="num">${ep?fmt(ep,2):''}</td><td class="num">${ep&&r.cats.length?fmt(gp,2):''}</td></tr>`;}).join('');
+    const oh=ab.ohne.map(s=>`<tr><td>${esc(s.cat.pos||'')}</td><td></td><td>${esc(s.cat.text)} <span class="badge b-warn">ohne LV-Bezug / Nachtrag?</span></td><td>${esc(s.cat.unit)}</td><td></td><td class="num"><b>${fmt(Math.round(s.qty*100)/100,2)}</b></td><td></td><td></td><td class="num">${+s.cat.price?fmt(+s.cat.price,2):''}</td><td class="num">${+s.cat.price?fmt(+s.cat.price*s.qty,2):''}</td></tr>`).join('');
+    $('#am-lv').innerHTML=`<thead><tr><th>OZ</th><th style="width:44px">NA</th><th>Kurztext</th><th>Einheit</th><th class="num">LV-Menge</th><th class="num">Aufmaß</th><th class="num">Differenz</th><th class="num">Erfüllt</th><th class="num">EP €</th><th class="num">GP Aufmaß €</th></tr></thead><tbody>${tr}${oh?`<tr class="grp"><td colspan="10">Mengen ohne LV-Bezug</td></tr>${oh}`:''}<tr class="sum"><td></td><td colspan="8">Summe LV-Positionen netto</td><td class="num">${fmt(gsum,2)}</td></tr></tbody>`;
     $('#am-lv-note').textContent=`${P.lvName?P.lvName+' · ':''}${ab.rows.filter(r=>r.cats.length).length} von ${ab.rows.length} LV-Positionen mit Aufmaß`+(ab.ohne.length?` · ${ab.ohne.length} ohne LV-Bezug`:''); }
   const grp=$('#am-detail-group').checked; let body='',last=null;
   am.rows.forEach(r=>{ if(grp&&r.cat.id!==last){last=r.cat.id;const s=am.sum.find(x=>x.cat.id===r.cat.id);body+=`<tr class="grp"><td>${esc(r.cat.pos)}</td><td colspan="3">${esc(r.cat.text)}</td><td class="num">${fmt(roundQ(s.qty,r.cat.unit),r.cat.unit==='Stk'?0:2)}</td><td>${esc(r.cat.unit)}</td></tr>`;}
@@ -1978,7 +2021,7 @@ function renderCatalog(){
   t.innerHTML=`<thead><tr><th>Pos.</th><th>Leistung</th><th>Bereich</th><th>Einheit</th><th class="num">EP €</th><th>Farbe</th><th class="num" title="Kabel: Reserve je durchlaufenem Schacht">Reserve/Schacht m</th><th class="num" title="Kabel: Zuschlag je Kabelende">Anschluss/Ende m</th><th class="num" title="Kabel: prozentualer Zuschlag; leer = Projektwert aus „Aufmaß“">Zuschlag %</th><th class="num" title="Ausbau: Vorgabemenge je neuem Schacht">Vorgabe</th><th>LV-Position</th><th>Zubehör</th><th></th></tr></thead><tbody>`+
   (P.catalog.length?'':`<tr><td colspan="12" class="empty">Noch keine Positionen. Lade oben das LV und übernimm die Positionen mit ihrem Bereich.</td></tr>`)+groups.map(g=>{const list=P.catalog.filter(c=>c.cat===g);if(!list.length) return '';return `<tr class="grp"><td colspan="12">${esc(CATS[g])} (${list.length})</td></tr>`+list.map(c=>`<tr data-id="${esc(c.id)}">
     <td style="width:135px"><input type="text" data-f="pos" value="${esc(c.pos||'')}"></td>
-    <td style="min-width:260px"><input type="text" data-f="text" value="${esc(c.text||'')}"></td>
+    <td style="min-width:260px"><div style="display:flex;align-items:center;gap:4px"><input type="text" data-f="text" value="${esc(c.text||'')}">${ntOf(c)?`<span class="na-tag">${ntLabel(ntOf(c))}</span>`:''}</div></td>
     <td style="min-width:150px"><select data-f="cat" style="min-width:140px">${groups.map(k=>`<option value="${k}" ${k===c.cat?'selected':''}>${esc(CATS[k])}</option>`).join('')}</select></td>
     <td style="width:80px"><select data-f="unit">${['m','Stk','psch','m²','m³','h'].map(u=>`<option ${u===c.unit?'selected':''}>${u}</option>`).join('')}</select></td>
     <td style="width:90px"><input type="number" step="0.01" min="0" data-f="price" value="${c.price??''}"></td>
@@ -2027,9 +2070,11 @@ function renderLV(){
   const pend=P._lvPend||(P._lvPend={});
   P.lv.forEach(l=>{ if(!(l.oz in pend)) pend[l.oz]=linked(l.oz).length?'':guessCat(l); });
   const todo=P.lv.filter(l=>!linked(l.oz).length&&pend[l.oz]);
-  t.innerHTML=`<thead><tr><th>OZ</th><th>Kurztext</th><th class="num">LV-Menge</th><th>Einheit</th><th class="num">EP €</th><th>Im Katalog</th><th>Bereich (Vorschlag)</th></tr></thead><tbody>`+
+  const nts=[...new Set(P.lv.filter(l=>l.nt).map(l=>l.nt))]; const coEl=$('#lv-co');
+  if(coEl) coEl.innerHTML=nts.length?`<div class="lv-co">Hauptauftrag: ${P.lv.filter(l=>!l.nt).length} Positionen · `+nts.map(no=>{const ci=(P.lvCo||[]).find(c=>c.no===no); return `<b>${ntLabel(no)}</b>: ${P.lv.filter(l=>l.nt===no).length} Positionen${ci&&ci.status==='Approved'?' (genehmigt)':''}${ci&&ci.reas?' – '+esc(ci.reas):''}`;}).join(' · ')+`${P.lv.some(l=>l.bedarf)?` · Bedarfspositionen: ${P.lv.filter(l=>l.bedarf).length}`:''}</div>`:(P.lv.some(l=>l.bedarf)?`<div class="lv-co">Bedarfspositionen: ${P.lv.filter(l=>l.bedarf).length}</div>`:'');
+  t.innerHTML=`<thead><tr><th>OZ</th><th style="width:44px">NA</th><th>Kurztext</th><th class="num">LV-Menge</th><th>Einheit</th><th class="num">EP €</th><th>Im Katalog</th><th>Bereich (Vorschlag)</th></tr></thead><tbody>`+
     P.lv.map((l,i)=>{const ln=linked(l.oz); const g=pend[l.oz]||''; const tb=isTBtext(l.text);
-      return `<tr><td>${esc(l.oz)}</td><td>${esc(l.text)}</td><td class="num">${fmt(l.qty,l.unit&&normUnit(l.unit)==='stk'?0:2)}</td><td>${esc(l.unit)}</td><td class="num" style="width:110px"><input type="text" data-lvep="${i}" value="${l.ep!=null&&l.ep!==''?String(l.ep).replace('.',','):''}" placeholder="EP" style="text-align:right"></td>
+      return `<tr${l.nt?' style="background:#fffaf2"':''}><td style="white-space:nowrap">${esc(l.oz)}</td><td>${ntCell(l)}</td><td>${esc(l.text)}${lvBadges(l)}</td><td class="num">${fmt(l.qty,l.unit&&normUnit(l.unit)==='stk'?0:2)}</td><td>${esc(l.unit)}</td><td class="num" style="width:110px"><input type="text" data-lvep="${i}" value="${l.ep!=null&&l.ep!==''?String(l.ep).replace('.',','):''}" placeholder="EP" style="text-align:right"></td>
       <td>${l.entfallen?'<span class="badge b-warn">entfallen</span> ':''}${ln.length?ln.map(c=>c.lvCheck?`<span class="badge b-warn" title="Text im LV hat sich geändert – Katalogposition prüfen">⚠ prüfen</span> <button class="btn small" data-lvok="${esc(c.id)}" title="Neuen LV-Text und -Preis in die Katalogposition übernehmen">übernehmen</button>`:`<span class="badge b-ok">✓ ${esc(CATS[c.cat])}</span>`).join(' '):'<span class="note">–</span>'}</td>
       <td style="white-space:nowrap">${ln.length?'':`<select data-lvcat="${esc(l.oz)}" aria-label="Bereich" style="min-width:170px"><option value="">nicht übernehmen${tb?' (Tiefbau)':''}</option>${Object.entries(CATS).filter(([k])=>k!=='trasse'&&k!=='schacht').map(([k,v])=>`<option value="${k}" ${k===g?'selected':''}>${esc(v)}</option>`).join('')}</select>`}</td></tr>`;}).join('')+'</tbody>';
   $('#lv-take').hidden=!todo.length; $('#lv-take').textContent=`${todo.length} Position${todo.length===1?'':'en'} in den Katalog übernehmen`;
@@ -2044,14 +2089,14 @@ function guessCat(l){ const t=String(l.text||''), u=normUnit(l.unit);
   if(DEM_RX.test(t)||/entsorg|abbrechen/i.test(t)) return /kabel|leitung/i.test(t)?'kabel':'demontage';
   if(u==='h'||/Stunde|\bStd\b|Wartezeit|Stillstand|Abschalt|Zuschalt|Schalthandlung|An- und Abfahrt|Anfahrt|auspumpen|Pumpen|Sperr|Tagelohn|Nachtzuschlag|Zuschlag Nacht/i.test(t)) return 'sonst';
   if(/Stecker|Steckverb|Buchse|Schild|Muffe|Abdichtung|Schiene|Konsole|Kabelträger|Blinddeckel|Kernbohr|Bohrung|Transformator|\bTrafo|Erdungsanschluss|Beschriftung|Dokumentation|Messprotokoll|Lichtmessung/i.test(t)) return 'ausbau';
-  if(/kabel|Leitung|FLYCY|H07RN|NYY|N2XY|LWL|Erdungsleiter|Erdungsband/i.test(t)) return 'kabel';
+  if(/kabel|Leitung|FLYCY|H07RN|NYY|N2XY|LWL|Erdungsleiter|Erdungsband/i.test(t)) return (u&&u!=='m'&&/abklemm|anklemm|anschlie|auflegen|abisolier|prüfen|messen/i.test(t))?'ausbau':'kabel';
   if(/feuer|Leuchte|Rollverkehrszeichen|\bRVZ\b|PAPI|Mast|Trennkasten|Verteiler|Schaltschrank|Hindernis|Windsack/i.test(t)) return 'produkt';
   if(/montier|herstellen|anschließen|einbauen/i.test(t)) return 'ausbau';
   return ''; }
 function takeLv(){ const pend=P._lvPend||{}; const linked=oz=>P.catalog.some(c=>c.lv===oz);
   const colors={kabel:'#e5c000',produkt:'#e11d1d'}; let n=0; snapshot();
   P.lv.forEach(l=>{ const g=pend[l.oz]; if(!g||linked(l.oz)) return;
-    P.catalog.push({id:uid('c'),pos:l.oz,text:l.text,cat:g,unit:normUnit(l.unit)==='m'?'m':normUnit(l.unit)==='stk'?'Stk':(l.unit||'Stk'),price:l.ep!=null&&l.ep!==''?+l.ep:null,lv:l.oz,color:colors[g],resShaft:g==='kabel'?3:undefined,resEnd:g==='kabel'?2:undefined}); n++; });
+    P.catalog.push({id:uid('c'),pos:l.oz,text:l.text,cat:g,unit:normUnit(l.unit)==='m'?'m':normUnit(l.unit)==='stk'?'Stk':(l.unit||'Stk'),price:l.ep!=null&&l.ep!==''?+l.ep:null,lv:l.oz,nt:l.nt||undefined,color:colors[g],resShaft:g==='kabel'?3:undefined,resEnd:g==='kabel'?2:undefined}); n++; });
   changed(); renderLV(); renderCatalog(); renderToolOpts(); renderKreise(); fold('#cat-toggle','#cat-body',true); toast(`${n} Position${n===1?'':'en'} in den Katalog übernommen.`); }
 function parseGAEB(xml){
   const doc=new DOMParser().parseFromString(xml,'application/xml'); if(doc.querySelector('parsererror')) throw new Error('XML nicht lesbar');
@@ -2065,8 +2110,15 @@ function parseGAEB(xml){
       let text=txt(first(it,'OutlineText')); const dt=first(it,'DetailTxt');
       let lang=''; if(dt){ const ps=[...dt.getElementsByTagNameNS('*','p')]; lang=(ps.length?ps.map(txt).filter(Boolean).join('\n'):txt(dt)).trim(); }
       if(!text) text=lang.slice(0,140);
-      out.push({oz,text:text||'(ohne Kurztext)',lang,qty:q?parseFloat(txt(q)):null,unit:txt(qu),ep:up?parseFloat(txt(up)):null}); } };
+      const co=kids(it,'CONo')[0], cos=kids(it,'COStatus')[0], pv=kids(it,'Provis')[0];
+      const row={oz,text:text||'(ohne Kurztext)',lang,qty:q?parseFloat(txt(q)):null,unit:txt(qu),ep:up?parseFloat(txt(up)):null};
+      if(co&&txt(co)) { row.nt=txt(co); if(cos) row.ntStatus=txt(cos); }   // Nachtrag (GAEB CONo/COStatus)
+      if(pv&&txt(pv)) row.bedarf=txt(pv);                                  // Bedarfs-/Eventualposition (GAEB Provis)
+      out.push(row); } };
   const body=first(doc,'BoQBody'); if(!body) throw new Error('Keine LV-Positionen in der GAEB-Datei gefunden'); walk(body,'');
+  try{ const pi=first(doc,'PrjInfo'), own=first(doc,'OWN'); const on=own?first(own,'Name1'):null, oc=own?first(own,'City'):null;
+    out.prj={kennung:txt(pi&&first(pi,'NamePrj')), name:txt(pi&&first(pi,'LblPrj')), kunde:txt(on), ort:txt(oc), boq:txt(first(doc,'LblBoQ'))||txt(first(doc,'BoQInfo')&&first(first(doc,'BoQInfo'),'Name'))}; }catch(e){}
+  try{ out.co=[...doc.getElementsByTagNameNS('*','COInfo')].map(c=>({no:txt(first(c,'CONo')),status:txt(first(c,'COStatus')),reas:txt(first(c,'COReas'))})).filter(c=>c.no); }catch(e){}
   // OZ-Maske aus der LV-Gliederung (z. B. 1223344PPPI)
   try{ let mask='',lvl=0; [...doc.getElementsByTagNameNS('*','BoQBkdn')].forEach(b=>{const ty=txt(first(b,'Type')),len=parseInt(txt(first(b,'Length')))||0;
       if(ty==='BoQLevel'||ty==='Lot'){lvl++;mask+=String(lvl).repeat(len);} else if(ty==='Item') mask+='P'.repeat(len); else if(ty==='Index') mask+='I'; });
@@ -2126,7 +2178,14 @@ function lvCompareDialog(list,name){
   $('#lvm-add').onclick=()=>applyLv(list,name,'merge',d);
   $('#lvm-upd').onclick=()=>applyLv(list,name,'update',d);
 }
-function applyLv(list,name,mode,d){
+function syncLvMeta(list){ if(!P||!list) return; const m=new Map(list.map(l=>[l.oz,l]));
+  if(list.prj){ P.d12=P.d12||{}; const f=[]; if(!P.d12.projekt&&list.prj.kennung){ P.d12.projekt=list.prj.kennung.slice(0,14); f.push('Projektkennung '+P.d12.projekt); }
+    if(!P.kunde&&list.prj.kunde){ P.kunde=list.prj.kunde; f.push('Kunde'); } if(f.length) setTimeout(()=>toast('Aus der GAEB-Datei übernommen: '+f.join(', ')+'.',5000),600); }
+  P.lv.forEach(l=>{ const n=m.get(l.oz); if(!n) return; ['nt','ntStatus','bedarf'].forEach(k=>{ if(n[k]) l[k]=n[k]; else delete l[k]; }); });
+  if(list.co&&list.co.length){ const old=P.lvCo||[]; P.lvCo=[...old.filter(o=>!list.co.some(c=>c.no===o.no)),...list.co]; }
+  P.catalog.forEach(c=>{ const l=c.lv&&P.lv.find(x=>x.oz===c.lv); if(l){ if(l.nt) c.nt=l.nt; else delete c.nt; } }); }
+function applyLv(list,name,mode,d){ try{ return applyLv0(list,name,mode,d); } finally { syncLvMeta(list); changed(); renderLV(); renderCatalog(); } }
+function applyLv0(list,name,mode,d){
   snapshot();
   if(P.lv.length){ P.lvHist=P.lvHist||[]; P.lvHist.unshift({name:P.lvName||'LV',date:new Date().toISOString(),lv:clone(P.lv),mask:P.d12?.mask||null}); P.lvHist=P.lvHist.slice(0,5); }
   let msg='', auto=0, mark=0;
@@ -2183,9 +2242,9 @@ function ensureSek(v){ if(!v||!v.startsWith('new:')) return v; const q=v.slice(4
   if(!catById(id)) P.catalog.push({id,pos:'',text:`Sekundärkabel H07RN-F ${lab} mm² einziehen`,cat:'kabel',unit:'m',color:'#64748b'}); return id; }
 // Primärkabel: drei Standardkabel FLYCY 1x6 mm² (1/2, 3/6, 5/10 kV), Katalogpositionen und LV-Positionen
 const PRIM_STD=[['12','1/2'],['36','3/6'],['510','5/10']];
-function primStd(){ return PRIM_STD.map(([k,v])=>{ const re=new RegExp('FLYCY.*?\\b'+v.replace('/','\\s*/\\s*')+'\\s*kV','i');
+function primStd(){ return PRIM_STD.map(([k,v])=>{ const re=new RegExp('(FLYCY|Prim[äa]r\\w*kabel|Spezialkabel|Flugplatzkabel|Serienkreiskabel|kabel).*?(^|[^\\d])'+v.replace('/','\\s*/\\s*')+'\\s*kV','i');
     // nur aus dem geladenen LV (GAEB) beziehen – nichts aus dem bestehenden Katalog übernehmen
-    const l=(P.lv||[]).find(x=>re.test(x.text)&&!/demont|zurück|ausbauen/i.test(x.text)); const c=l?P.catalog.find(x=>x.lv===l.oz):null;
+    const l=(P.lv||[]).find(x=>re.test(x.text)&&!/demont|zurück|ausbauen|Steckverb|Stecker|Muffe/i.test(x.text)); const c=l?P.catalog.find(x=>x.lv===l.oz):null;
     return {k,v,l,id:c?c.id:l?'lv:'+l.oz:'k-flycy-'+k}; }); }
 function primOptions(cur){
   const std=primStd(), ids=new Set(std.map(x=>x.id)), stdLv=new Set(std.filter(x=>x.l).map(x=>x.l.oz));
@@ -2202,17 +2261,17 @@ function ensurePrim(v){ if(!v) return v;
     const id='k-lv-'+uid(); P.catalog.push(base({id,pos:oz,lv:oz,text:l.text,unit:l.unit||'m',price:l.ep??''})); return id; }
   return v; }
 /* Nach dem Laden des LV: Standard-Primärkabel mit den LV-Positionen abgleichen (Abfrage) */
-function primLvState(){ return PRIM_STD.map(([k,v])=>{ const re=new RegExp('FLYCY.*?\\b'+v.replace('/','\\s*/\\s*')+'\\s*kV','i');
+function primLvState(){ return PRIM_STD.map(([k,v])=>{ const re=new RegExp('(FLYCY|Prim[äa]r\\w*kabel|Spezialkabel|Flugplatzkabel|Serienkreiskabel|kabel).*?(^|[^\\d])'+v.replace('/','\\s*/\\s*')+'\\s*kV','i');
   const l=(P.lv||[]).find(x=>re.test(x.text)&&!/demont|zurück|ausbauen/i.test(x.text)); const c=catById('k-flycy-'+k);
   const used=P.circuits.filter(kr=>kr.cat==='k-flycy-'+k).length; return {k,v,l,c,used,linked:!!(c&&l&&c.lv===l.oz)}; }); }
 function linkPrimLv(k){ const st=primLvState().find(x=>x.k===k); if(!st||!st.l) return; const id='k-flycy-'+k;
   if(!st.c) ensurePrim(id); const c=catById(id); c.lv=st.l.oz; c.pos=st.l.oz; if(st.l.unit) c.unit=normUnit(st.l.unit)==='m'?'m':st.l.unit; if(st.l.ep!=null&&st.l.ep!=='') c.price=st.l.ep; }
 function renderPrimLv(){ const el=$('#lv-prim'); if(!el) return; if(!P.lv.length){el.innerHTML='';return;}
   const st=primLvState(); const found=st.filter(x=>x.l);
-  if(!found.length){ el.innerHTML=`<div class="lv-prim">Im LV wurden keine Standard-Primärkabel (FLYCY 1x6 mm² 1/2, 3/6, 5/10 kV) gefunden. Weitere Primärkabel aus dem LV kannst du im Stromkreis unter „Aus dem LV“ wählen.</div>`; return; }
+  if(!found.length){ el.innerHTML=`<div class="lv-prim">Im LV wurden keine Primärkabel 1/2, 3/6 oder 5/10 kV gefunden. Weitere Primärkabel aus dem LV kannst du im Stromkreis unter „Aus dem LV“ wählen.</div>`; return; }
   const open=found.filter(x=>!x.linked);
-  el.innerHTML=`<div class="lv-prim"><b>Standard-Primärkabel im LV gefunden</b> – Position, Einheit und Preis werden aus dem LV übernommen.
-    <table>${st.map(x=>`<tr><td>FLYCY 1x6 mm² ${x.v} kV</td><td>${x.l?'→ LV '+esc(x.l.oz)+' · '+esc(String(x.l.text).slice(0,60)):'<span class="note">nicht im LV</span>'}</td><td>${x.l?(x.linked?'✓ verknüpft':`<button class="btn small" data-plink="${x.k}">Verknüpfen</button>`):''}</td><td class="note">${x.used?x.used+' Stromkreis(e)':''}</td></tr>`).join('')}</table>
+  el.innerHTML=`<div class="lv-prim"><b>Primärkabel im LV gefunden</b> – Position, Einheit und Preis werden aus dem LV übernommen.
+    <table>${st.map(x=>`<tr><td>Primärkabel ${x.v} kV</td><td>${x.l?'→ LV '+esc(x.l.oz)+' · '+esc(String(x.l.text).slice(0,60)):'<span class="note">nicht im LV</span>'}</td><td>${x.l?(x.linked?'✓ verknüpft':`<button class="btn small" data-plink="${x.k}">Verknüpfen</button>`):''}</td><td class="note">${x.used?x.used+' Stromkreis(e)':''}</td></tr>`).join('')}</table>
     ${open.length>1?`<div style="margin-top:6px"><button class="btn small primary" id="plink-all">Alle verknüpfen</button></div>`:''}</div>`;
   el.querySelectorAll('[data-plink]').forEach(b=>b.onclick=()=>{snapshot();linkPrimLv(b.dataset.plink);changed();renderLV();renderCatalog();renderKreise();toast('Primärkabel mit dem LV verknüpft.');});
   const all=$('#plink-all'); if(all) all.onclick=()=>{snapshot();open.forEach(x=>linkPrimLv(x.k));changed();renderLV();renderCatalog();renderKreise();toast(`${open.length} Primärkabel mit dem LV verknüpft.`);};
@@ -2661,7 +2720,7 @@ $('#prj-new').onclick=()=>openWizard(null);
 /* ---------- Projekt-Assistent: Schritt für Schritt einrichten ---------- */
 const WZ={step:0,files:[],lvMsg:'',listMsg:''};
 const WZ_STEPS=[['proj','Projektdaten'],['koord','Koordinaten'],['plaene','Pläne'],['lv','LV'],['kreise','Stromkreise'],['fertig','Fertig']];
-function openWizard(startAt){ if(startAt==null){ WZ.forProject=null; WZ.step=0; WZ.isNew=true; } else { WZ.step=startAt; WZ.isNew=false; } WZ.lvMsg='';WZ.listMsg='';
+function openWizard(startAt){ if(startAt==null){ WZ.forProject=null; WZ.step=0; WZ.isNew=true; } else { WZ.step=startAt; WZ.isNew=false; } WZ.lvMsg='';WZ.listMsg='';WZ.gaebFile=null;WZ.gaebMsg='';
   $('#wz-kick').textContent=WZ.isNew?'Neues Projekt':'Projekt einrichten'; $('#wz').hidden=false; renderWizard(); }
 function closeWizard(){ $('#wz').hidden=true; if(P){ renderAll(); fitView(); } }
 function wzDone(key){ if(!P||(WZ.isNew&&!WZ.forProject)) return false; return key==='proj'?true:key==='koord'?P.nodes.some(n=>n.kind==='schacht'):key==='plaene'?P.sheets.length>0:key==='lv'?P.lv.length>0:key==='kreise'?P.circuits.length>0:false; }
@@ -2676,7 +2735,14 @@ function renderWizard(){ const st=WZ_STEPS[WZ.step][0];
       <label class="f">Kunde / Flughafen<input type="text" id="wz-kunde" value="${esc(p?.kunde||'')}" placeholder="z. B. Fraport AG"></label>
       <label class="f">Projektkennung (D12)<input type="text" id="wz-kenn" maxlength="14" value="${esc(p?.d12?.projekt||'')}" placeholder="z. B. IV-BE-1378"></label>
       <label class="f">Koordinatensystem<select id="wz-crs">${['Gauß-Krüger Zone 3 (EPSG:31467)','UTM Zone 32N (EPSG:25832)','UTM Zone 33N (EPSG:25833)','Lokales System (Plankoordinaten)'].map(c=>`<option ${c===(p?.crs||'Gauß-Krüger Zone 3 (EPSG:31467)')?'selected':''}>${c}</option>`).join('')}</select></label>
-      <label class="f">Erstes Teilaufmaß<input type="text" id="wz-ta" value="${esc(p?(P.teil.find(t=>t.id===P.activeTeil)?.name||''):'Teilaufmaß 1')}"></label></div>`;
+      <label class="f">Erstes Teilaufmaß<input type="text" id="wz-ta" value="${esc(p?(P.teil.find(t=>t.id===P.activeTeil)?.name||''):'Teilaufmaß 1')}"></label></div>
+      <div class="wz-drop" id="wz-drop-gaeb" style="margin-top:12px">${WZ.gaebMsg||'<b>GAEB-Datei (X83/X84/X86) hierher ziehen oder klicken</b><span class="note">übernimmt Projektkennung, Bezeichnung und Kunde aus der Datei – das LV wird gleich mit eingelesen</span>'}</div>`;
+    wzDrop('#wz-drop-gaeb','.x83,.x84,.x86,.X83,.X84,.X86,.xml',false,async fs=>{ const f=fs[0]; const list=parseGAEB(await f.text()); const pr=list.prj||{};
+      if(pr.kennung) $('#wz-kenn').value=pr.kennung.slice(0,14);
+      const nm=$('#wz-name'); if(!nm.value.trim()&&pr.name) nm.value=pr.name;
+      const ku=$('#wz-kunde'); if(!ku.value.trim()&&pr.kunde) ku.value=pr.kunde;
+      WZ.gaebFile=f; WZ.gaebMsg=`<b>✓ ${esc(f.name)}</b><span class="note">${esc(pr.kennung||'ohne Kennung')}${pr.name?' · '+esc(pr.name):''}${pr.kunde?' · '+esc(pr.kunde):''} – ${list.length} LV-Positionen${(list.co||[]).length?' inkl. '+list.co.map(c=>'N'+String(c.no).padStart(2,'0')).join(', '):''}; werden beim Anlegen eingelesen</span>`;
+      $('#wz-drop-gaeb').innerHTML=WZ.gaebMsg; });
     setTimeout(()=>$('#wz-name')?.focus(),30); }
   else if(st==='koord'){ const n=P.nodes.filter(x=>x.kind==='schacht').length;
     b.innerHTML=`<h3>Schächte mit Koordinaten <span class="note">(optional, empfohlen)</span></h3><p class="lead">Liegt eine Schachtliste mit Rechts- und Hochwerten vor (Excel oder CSV), lies sie zuerst ein. Dann passt die App die Pläne gleich auf echte Landeskoordinaten ein. Ohne Liste übernimmt sie den Maßstab aus dem ersten Plan.</p>
@@ -2739,7 +2805,8 @@ $('#wz-next').onclick=async()=>{ const st=WZ_STEPS[WZ.step][0];
     if(WZ.isNew&&!WZ.forProject){ if(dirty) await persistNow(); const p=newProject(name,$('#wz-kunde').value.trim(),$('#wz-crs').value); P=p; WZ.forProject=p.id; }
     P.name=name; P.kunde=$('#wz-kunde').value.trim(); P.crs=$('#wz-crs').value; P.d12=P.d12||{}; const kn=$('#wz-kenn').value.trim(); if(kn) P.d12.projekt=kn;
     const ta=$('#wz-ta').value.trim(); const t=P.teil.find(x=>x.id===P.activeTeil); if(ta&&t) t.name=ta;
-    changed(); await persistNow(); if(!projectsIndex.some(x=>x.id===P.id)) projectsIndex.push({id:P.id,name:P.name}); renderProjectSelect(); renderTeil(); try{renderProjects();}catch(e){} $('#h-title').textContent=`Aufmaß nach Plan · ${P.name}`; }
+    changed(); await persistNow(); if(!projectsIndex.some(x=>x.id===P.id)) projectsIndex.push({id:P.id,name:P.name});
+    if(WZ.gaebFile){ const gf=WZ.gaebFile; WZ.gaebFile=null; WZ.gaebMsg=''; if(!P.lv.length){ try{ await wzFeed('#in-lv',gf); if(WZ.lvCat!==false) lvToCatalog(); }catch(e){ toast('LV konnte nicht eingelesen werden: '+(e.message||e),5000); } } } renderProjectSelect(); renderTeil(); try{renderProjects();}catch(e){} $('#h-title').textContent=`Aufmaß nach Plan · ${P.name}`; }
   if(st==='kreise'&&$('#wz-kr')?.value.trim()) wzAddKreise($('#wz-kr').value);
   if(st==='fertig'){ closeWizard(); showView('plan'); return; }
   WZ.step++; renderWizard(); };
