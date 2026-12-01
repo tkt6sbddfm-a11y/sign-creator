@@ -1332,15 +1332,28 @@ function kabelClick(sx,sy,dbl){
     if(dbl){ finishTool(); return; } const w=s2w(sx,sy);
     if(tool.opt.follow!==false){ const last=tool.state.wp[tool.state.wp.length-1]; const lw=typeof last==='string'?(n0=>n0?[n0.x,n0.y]:null)(nodeById(last)):[last.x,last.y];
       followLine(sx,sy,lw).then(r=>{ if(!r||r.pts.length<2){ tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
-        // vom letzten Punkt in Klickrichtung bis zum nächsten Schacht/Feuer am Linienzug
+        // vom letzten Punkt in Klickrichtung bis zum nächsten Schacht/Feuer am Linienzug (Abstand zur Strecke, nicht nur zu Knickpunkten)
         const near=(pt)=>{ let bi=0,bd=Infinity; r.pts.forEach((q,i)=>{ const d=Math.hypot(q[0]-pt[0],q[1]-pt[1]); if(d<bd){bd=d;bi=i;} }); return bi; };
-        const iS=lw?near(lw):0, iC=near(w), dirn=iC>=iS?1:-1; const startId=typeof last==='string'?last:null; const seg=[]; let stopNode=null;
-        for(let i=iS;i>=0&&i<r.pts.length;i+=dirn){ const q=r.pts[i]; seg.push(q); if(Math.abs(i-iS)<2) continue;
-          const hitN=P.nodes.find(n=>n.kind!=='punkt'&&n.id!==startId&&Math.hypot(n.x-q[0],n.y-q[1])<2.0); if(hitN&&(dirn>0?i>=iC:i<=iC)){ stopNode=hitN; break; } }
+        if(lw&&Math.hypot(r.pts[near(lw)][0]-lw[0],r.pts[near(lw)][1]-lw[1])>3){ tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); toast('Diese Linie beginnt nicht am letzten Punkt – Knickpunkt gesetzt. Für „Linie folgen“ die Trasse nahe am Start anklicken.',4500); draw(); return; }
+        const iS=lw?near(lw):0, iC=near(w), dirn=iC>=iS?1:-1; const startId=typeof last==='string'?last:null; const seg=[r.pts[iS]]; let stopNode=null;
+        const proj=(n,a,b)=>{ const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy; let t=L?((n.x-a[0])*dx+(n.y-a[1])*dy)/L:0; t=Math.max(0,Math.min(1,t)); const x=a[0]+t*dx,y=a[1]+t*dy; return {d:Math.hypot(n.x-x,n.y-y),t}; };
+        const tolOf=n=>n.kind==='schacht'?1.5:0.8;   // Meter: Schacht großzügiger, Feuer/Schild genauer
+        const cand=P.nodes.filter(n=>n.kind!=='punkt'&&n.id!==startId);
+        const startPt=lw||r.pts[iS]; let walked=0;
+        for(let i=iS+dirn;i>=0&&i<r.pts.length;i+=dirn){ const a=r.pts[i-dirn], b=r.pts[i]; walked+=Math.hypot(b[0]-a[0],b[1]-a[1]);
+          const past=dirn>0?i>=iC:i<=iC;   // erst ab der angeklickten Stelle anhalten
+          let hit=null; if(past||walked>1){ cand.forEach(n=>{ if(Math.abs(n.x-a[0])>20&&Math.abs(n.x-b[0])>20) return; const pr=proj(n,a,b); if(pr.d>tolOf(n)) return; if(Math.hypot(n.x-startPt[0],n.y-startPt[1])<1) return;
+              const sc=pr.t+(n.kind==='schacht'?0:0.001); if(!hit||sc<hit.sc) hit={n,sc}; }); }
+          if(hit&&past){ stopNode=hit.n; seg.push([hit.n.x,hit.n.y]); break; }
+          seg.push(b); }
+        if(!stopNode){ const e=seg[seg.length-1]; const en=cand.map(n=>({n,d:Math.hypot(n.x-e[0],n.y-e[1])})).sort((x,y)=>x.d-y.d)[0]; if(en&&en.d<3){ stopNode=en.n; seg.push([en.n.x,en.n.y]); } }
+        const fullLen=polyLen([startPt].concat(seg));
+        if(fullLen<0.5){ tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
+        if(stopNode) seg.pop();   // Endpunkt ist der Standort selbst
         r.pts=seg; seg.forEach(q=>tool.state.wp.push({x:+q[0].toFixed(3),y:+q[1].toFixed(3)}));
         const end=stopNode?{n:stopNode,d:0}:null;
-        if(end&&end.n.id!==tool.state.wp[0]){ tool.state.wp.push(end.n.id); toast(`Linie gefolgt (${fmt(polyLen(r.pts),1)} m, Ebene „${esc((r.layer||'–').split('|').pop())}“) bis ${end.n.name}. Enter beendet.`,5000); }
-        else toast(`Linie gefolgt (${fmt(polyLen(r.pts),1)} m). Weiter zum nächsten Abschnitt oder am Ziel klicken.`,4500); draw(); }); return; }
+        if(end&&end.n.id!==tool.state.wp[0]){ tool.state.wp.push(end.n.id); toast(`Linie gefolgt (${fmt(fullLen,1)} m, Ebene „${esc((r.layer||'–').split('|').pop())}“) bis ${end.n.name}. Enter beendet.`,5000); }
+        else toast(`Linie gefolgt (${fmt(fullLen,1)} m). Kein Schacht/Feuer am Linienende – weiter zum nächsten Abschnitt oder am Ziel klicken.`,4500); draw(); }); return; }
     tool.state.wp.push({x:+w[0].toFixed(3),y:+w[1].toFixed(3)}); draw(); return; }
   if(!tool.state){ tool.state={wp:[n.id]}; setHint('Ziel anklicken. Zwischen Objekten folgt das Kabel den erkannten Trassen. Fehlt die Trasse, entlang des Leerrohrs im Plan Knickpunkte setzen (ins Leere klicken). Am Ziel-Schacht beenden, Enter oder Doppelklick. Rücktaste nimmt den letzten Knickpunkt zurück.'); draw(); return; }
   const wp=tool.state.wp; if(wp[wp.length-1]===n.id){ if(dbl) finishTool(); return; }
@@ -2979,6 +2992,17 @@ async function findLearned(){ const store=lsGet('aufmass.pdfMuster',[]); if(!sto
   finally{ setLoading(-1); }
   if(neu){ changed(); renderAll(); } else undoStack.pop(); toast(neu?`${neu} Standorte über gelernte Muster gefunden.`:'Keine weiteren Symbole der gelernten Muster gefunden.',5000); }
 // Linie im Plan folgen (gleiche Ebene, Farbe, Strichstärke) – liefert Weltpunkte des verbundenen Linienzugs
+// Schraffierte/zickzack gezeichnete Trassen (Querstriche) auf die Mittellinie bringen, dann vereinfachen
+function centerLine(P2){ if(P2.length<6) return P2;
+  let rev=0; for(let i=1;i<P2.length-1;i++){ const a=P2[i-1],b=P2[i],c=P2[i+1]; const v1=[b[0]-a[0],b[1]-a[1]], v2=[c[0]-b[0],c[1]-b[1]]; const l=Math.hypot(...v1)*Math.hypot(...v2); if(l>0&&(v1[0]*v2[0]+v1[1]*v2[1])/l<-0.5) rev++; }
+  let Q=P2; if(rev>P2.length*0.3){ Q=[]; for(let i=1;i<P2.length;i++) Q.push([(P2[i-1][0]+P2[i][0])/2,(P2[i-1][1]+P2[i][1])/2]);
+    // gleitender Mittelwert über benachbarte Mittelpunkte glättet den Rest der Zacken
+    const K=2; Q=Q.map((_,i)=>{ let sx=0,sy=0,c=0; for(let k=Math.max(0,i-K);k<=Math.min(Q.length-1,i+K);k++){ sx+=Q[k][0]; sy+=Q[k][1]; c++; } return [sx/c,sy/c]; }); Q[0]=[(P2[0][0]+P2[1][0])/2,(P2[0][1]+P2[1][1])/2]; }
+  const D=[Q[0]]; Q.forEach(q=>{ const l=D[D.length-1]; if(Math.hypot(q[0]-l[0],q[1]-l[1])>0.3) D.push(q); }); if(D.length===1) D.push(Q[Q.length-1]);
+  const rdp=(pts,eps)=>{ if(pts.length<3) return pts; const a=pts[0],b=pts[pts.length-1]; let md=0,mi=0; const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1e-9;
+    for(let i=1;i<pts.length-1;i++){ const d=Math.abs(dy*pts[i][0]-dx*pts[i][1]+b[0]*a[1]-b[1]*a[0])/L; if(d>md){md=d;mi=i;} }
+    return md>eps?rdp(pts.slice(0,mi+1),eps).slice(0,-1).concat(rdp(pts.slice(mi),eps)):[a,b]; };
+  return rdp(D,0.25); }
 async function followLine(sx,sy,fromW){ const w=s2w(sx,sy); const hit=sheetAt(w); if(!hit) return null; const {s,p}=hit; const PS=await pdfPaths(s); if(!PS) return null; const T=sheetT(s);
   const a=w2p(T,...s2w(sx,sy)), b=w2p(T,...s2w(sx+7,sy)); const tol=Math.hypot(b[0]-a[0],b[1]-a[1]);
   const segD=(px,py,x1,y1,x2,y2)=>{ const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy; let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-x1-t*dx,py-y1-t*dy); };
@@ -2999,6 +3023,7 @@ async function followLine(sx,sy,fromW){ const w=s2w(sx,sy); const hit=sheetAt(w)
     if(bestK<0) return false; used.add(bestK); let a=same[bestK].pts; if(atEnd){ if(bestRev) a=rev(a); chain=chain.concat(a.slice(2)); } else { if(!bestRev) a=rev(a); chain=a.slice(0,-2).concat(chain); } return true; };
   let guard=0; while(guard++<5000&&extend(true)); guard=0; while(guard++<5000&&extend(false));
   let W2=[]; for(let q=0;q<chain.length;q+=2) W2.push(p2w(T,chain[q],chain[q+1]));
+  W2=centerLine(W2);
   if(fromW&&W2.length>1&&Math.hypot(W2[W2.length-1][0]-fromW[0],W2[W2.length-1][1]-fromW[1])<Math.hypot(W2[0][0]-fromW[0],W2[0][1]-fromW[1])) W2.reverse();
   return {pts:W2,layer:best.ly||''}; }
 
