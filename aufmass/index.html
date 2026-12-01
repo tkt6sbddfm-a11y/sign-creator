@@ -90,6 +90,29 @@ select.need{outline:2px solid var(--y);outline-offset:0}
 .kr-dot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.35)}
 .kr-nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kr-st{font-size:11px;color:var(--muted);white-space:nowrap}
+.phase-seg{display:flex;gap:0;margin:0 0 10px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.phase-seg button{flex:1;border:0;background:#fff;padding:8px 2px;font:inherit;font-size:12px;white-space:nowrap;font-weight:600;cursor:pointer;color:#333}
+.phase-seg button+button{border-left:1px solid var(--line)}
+.phase-seg button.on{background:#0d1112;color:#fff}.phase-seg button.dem.on{background:#dc2626}
+.ly-grp{font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin:6px 0 2px;display:flex;align-items:center;gap:6px}
+.ly-grp.dem{color:#b91c1c}
+.ph-sel{font-size:11px;padding:1px 4px;margin-left:4px;max-width:110px}
+.st-box{margin-top:10px}
+.st-lbl{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.st-card{border:2px solid var(--y);border-radius:12px;padding:10px 12px;background:#fffdf3}
+.st-card.dem{border-color:#dc2626;background:#fff5f5}
+.st-card.empty{border-style:dashed;border-color:#cbd5e1;background:#fff;color:#666;font-size:13px}
+.st-oz{font-size:20px;font-weight:800;letter-spacing:.01em;display:flex;align-items:baseline;gap:8px}.st-oz span{font-size:11px;font-weight:600;color:var(--muted)}
+.st-txt{font-size:14px;font-weight:600;line-height:1.35;margin-top:3px;white-space:normal}
+.st-q{width:100%;margin-top:8px}
+.st-res{max-height:300px;overflow:auto;margin-top:4px}
+.st-g{font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
+.st-opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;margin:3px 0;cursor:pointer;font:inherit}
+.st-opt b{display:block;font-size:13px}.st-opt span{display:block;font-size:12.5px;line-height:1.3}
+.st-opt:hover,.st-opt.on{border-color:var(--y);background:#fffbe6}
+.st-rec{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}.st-rec .note{width:100%}
+.st-chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font:inherit;font-size:12px;cursor:pointer;text-align:left}
+.st-chip:hover{border-color:var(--y);background:#fffbe6}
 .krcard{display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--head);color:#fff}
 .krcard b{font-size:14px}.krcard .note{color:var(--headmuted);margin-left:auto}
 .wz-back{position:fixed;inset:0;z-index:200;background:rgba(13,17,18,.55);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -171,6 +194,16 @@ select:focus,input:focus,button:focus-visible{outline:2px solid var(--y);outline
 .page-inner{max-width:1800px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
 .card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:16px 18px;min-width:0}
 .card h2{margin:0;font-size:17px}
+.lv-toggle{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;text-align:left}
+.lv-toggle .chev{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:#f1f1f1;border:1px solid #ddd;font-size:18px;line-height:1;color:#222;transition:transform .15s,background .15s;flex:none}
+.lv-toggle:hover .chev{background:var(--y)}
+.lv-drop{margin:10px 0 4px;border:2px dashed #cbd5e1;border-radius:12px;padding:14px;text-align:center;color:#555;font-size:13px}
+#lv-card.dragover{outline:3px dashed var(--y);outline-offset:2px}
+#lv-card.dragover .lv-drop{border-color:var(--y);background:#fffbe6}
+.lv-prim{margin:10px 0 0;padding:10px 12px;background:#fffbe6;border:1px solid #f1d35b;border-radius:10px;font-size:13px}
+.lv-prim table{width:auto;margin-top:6px}.lv-prim td{padding:3px 10px 3px 0;border:0}
+.lv-toggle[aria-expanded="true"] .chev{transform:rotate(90deg)}
+.lv-toggle .note{margin-left:4px}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toolbar .grow{flex:1}
 .tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;margin-top:10px}
@@ -203,6 +236,10 @@ td input[type=text],td input[type=number],td select{padding:4px 6px;font-size:12
 .legend span{display:inline-flex;gap:5px;align-items:center}
 .legend i{display:inline-block;width:14px;height:6px;border-radius:3px}
 tr.sel td{background:var(--ybg)}
+.drop-ov{position:fixed;inset:0;z-index:80;background:rgba(20,24,32,.55);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.drop-ov[hidden]{display:none}
+.drop-ov>div{background:#fff;border:3px dashed var(--y);border-radius:14px;padding:26px 34px;text-align:center;font-size:15px;color:#222;box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.drop-ov b{display:block;font-size:20px;margin-bottom:6px}
 .toast{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--head);color:#fff;border-left:4px solid var(--y);padding:9px 15px;border-radius:8px;font-size:13px;z-index:60;max-width:90vw}
 .toast[hidden]{display:none!important}
 @media (max-width:1100px){.insp{width:260px}.side{width:230px}}
@@ -250,8 +287,12 @@ tr.sel td{background:var(--ybg)}
     <div class="panel" data-pnl="tools">
       <h3>Werkzeuge</h3>
       <div class="pbody">
+      <div class="phase-seg" id="phase-seg" role="tablist" aria-label="Phase">
+        <button type="button" data-ph="mont" title="Montage / Neubau: Montagepläne und -ebenen, neue Feuer (●)">● Montage</button>
+        <button type="button" data-ph="dem" class="dem" title="Demontage: Demontagepläne und -ebenen, Demontage-Kreuze (✕)">✕ Demontage</button>
+        <button type="button" data-ph="alle" title="Alles zeigen">Beides</button></div>
       <div class="tools tools4" id="tools">
-        <button class="tool" data-tool="erfassen"><svg viewBox="0 0 16 16"><circle cx="6" cy="9" r="4" fill="#e11d1d" stroke="currentColor"/><rect x="9" y="2.5" width="6" height="5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Erfassen<kbd>E</kbd></button>
+        <button class="tool" data-tool="erfassen"><svg viewBox="0 0 16 16"><circle cx="6" cy="9" r="4" fill="#e11d1d" stroke="currentColor"/><rect x="9" y="2.5" width="6" height="5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Standort<kbd>E</kbd></button>
         <button class="tool" data-tool="kabel"><svg viewBox="0 0 16 16"><path d="M2 12 C6 2 10 14 14 4" stroke="#e5c000" stroke-width="2.4" fill="none"/></svg>Kabel<kbd>K</kbd></button>
         <button class="tool" data-tool="messen"><svg viewBox="0 0 16 16"><path d="M1 11 L11 1 L15 5 L5 15z M4 8l2 2M6 6l1.5 1.5M8 4l2 2" stroke="currentColor" fill="none" stroke-width="1.2"/></svg>Messen<kbd>M</kbd></button>
         <button class="tool" data-tool="select"><svg viewBox="0 0 16 16"><path d="M3 2l9 5-4 1.2L6.5 13z" fill="currentColor"/></svg>Auswahl<kbd>V</kbd></button>
@@ -378,6 +419,7 @@ tr.sel td{background:var(--ybg)}
       <datalist id="kr-sys"><option>TXC</option><option>TXE</option><option>STB</option><option>TGS</option><option>RGL</option><option>REH</option><option>RCL</option><option>SFL</option><option>THR</option><option>RVZ</option></datalist>
       <label class="f" style="flex:1 1 90px">Nr.<input type="text" id="kr-nr" placeholder="14"></label>
       <label class="f" style="flex:2 1 220px">Primärkabel<select id="kr-cat"></select></label>
+      <label class="f" style="flex:0 1 150px" title="Optional: eigene Farbe für das Primärkabel im Plan">Farbe Primärkabel<span class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="kr-pc-on" style="flex:none;width:auto"><input type="color" id="kr-pcol" value="#e5c000" style="flex:none;width:46px" disabled><span class="note" id="kr-pc-txt">keine</span></span></label>
       <label class="f" style="flex:1 1 170px">Sekundärkabel<select id="kr-sek"></select></label>
       <label class="f" style="flex:0 1 150px">Farbe<span class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><input type="color" id="kr-col" value="#16a34a" style="flex:none;width:46px"><span id="kr-sw" class="row" style="gap:4px;flex-wrap:nowrap"></span></span></label></div>
       <div class="row" style="margin-top:8px"><button class="btn primary" id="kr-ok">Anlegen</button><button class="btn" id="kr-x">Abbrechen</button></div></div>
@@ -423,23 +465,31 @@ tr.sel td{background:var(--ybg)}
 
 <!-- ============ KATALOG ============ -->
 <section class="view" id="view-katalog"><div class="page"><div class="page-inner">
-  <div class="card">
-    <div class="toolbar"><h2>Leistungskatalog</h2><span class="grow"></span>
-      <button class="btn" id="cat-load-std">Standard laden</button>
-      <button class="btn" id="cat-save-std">Als Standard speichern</button>
-      <button class="btn primary" id="cat-add">+ Position</button></div>
-    <p class="note" style="margin:8px 0 0;max-width:90ch">Jede Position wird zum Werkzeug. Feuer und Produkte wählst du im Plan an, Kabel ziehst du über die Trassen, Leistungen im Schacht erfasst du je Schacht. Über „Zubehör“ hängst du Folgepositionen an: beim Kabel Stecker, Buchsen und Schilder je Schacht und je Ende, beim Feuer das Leistungspaket aus Trafo, Schildern, Bohrung usw. Der Standardkatalog gilt für neue Projekte.</p>
-    <div id="cat-msg"></div>
-    <div class="tbl"><table id="cat-tbl"></table></div>
-  </div>
-  <div class="card">
-    <div class="toolbar"><h2>Leistungsverzeichnis (LV)</h2><span class="grow"></span>
+  <div class="card" id="lv-card">
+    <div class="toolbar"><button type="button" class="lv-toggle" id="lv-toggle" aria-expanded="false" title="Auf- und zuklappen"><span class="chev">▸</span><h2>Leistungsverzeichnis (LV)</h2><span class="note" id="lv-sum"></span></button><span class="grow"></span>
       <button class="btn" id="lv-clear">LV leeren</button>
       <button class="btn primary" id="lv-import">LV importieren …</button>
       <input type="file" id="in-lv" accept=".x81,.x82,.x83,.x84,.x86,.xml,.xlsx,.xls,.csv,.txt" hidden></div>
-    <p class="note" style="margin:8px 0 0;max-width:95ch">GAEB DA XML (X81–X86) oder Excel/CSV mit Ordnungszahl, Kurztext, Menge, Einheit und Einheitspreis. Verknüpfe danach jede Katalogposition oben mit ihrer LV-Ordnungszahl, oder lege eine LV-Position über „Werkzeug anlegen“ direkt als Katalogposition an. Das Aufmaß rechnet dann je LV-Position ab.</p>
+    <div id="lv-body" hidden>
+    <div class="lv-drop" id="lv-drop">GAEB-Datei (X81–X86) oder Excel/CSV hierher ziehen – oder „LV importieren …“</div>
+    <div id="lv-prim"></div>
+    <p class="note" style="margin:8px 0 0;max-width:95ch">GAEB DA XML (X81–X86) oder Excel/CSV mit Ordnungszahl, Kurztext, Menge, Einheit und Einheitspreis. Nach dem Laden schlägt die App je Position einen Bereich vor (Kabel, Feuer / Produkt, Zubehör / Ausbau, Tagesleistung). Prüfe die Vorschläge und übernimm die Positionen in den Katalog – Pos.-Nr., Text, Einheit und Preis kommen aus dem LV.</p>
     <div id="lv-msg"></div>
+    <div id="lv-hist" class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"></div>
+    <div class="row" style="margin:10px 0 6px;gap:8px;align-items:center"><button class="btn primary" id="lv-take" hidden></button><span class="note">Bereiche sind Vorschläge – bitte prüfen. Tiefbau wird nicht übernommen.</span></div>
     <div class="tbl"><table id="lv-tbl"></table></div>
+    </div>
+  </div>
+  <div class="card" id="cat-card">
+    <div class="toolbar"><button type="button" class="lv-toggle" id="cat-toggle" aria-expanded="false" title="Auf- und zuklappen"><span class="chev">▸</span><h2>Leistungskatalog</h2><span class="note" id="cat-sum"></span></button><span class="grow"></span>
+      <button class="btn" id="cat-load-std">Standard laden</button>
+      <button class="btn" id="cat-save-std">Als Standard speichern</button>
+      <button class="btn primary" id="cat-add">+ Position</button></div>
+    <div id="cat-body" hidden>
+    <p class="note" style="margin:8px 0 0;max-width:95ch">Der Katalog entsteht aus dem LV des Projekts: LV laden, je Position den Bereich prüfen und übernehmen. Jede Position wird so zum Werkzeug – Feuer und Produkte wählst du im Plan an, Kabel ziehst du zwischen den Schächten, Leistungen im Schacht erfasst du je Schacht. Über „Zubehör“ hängst du Folgepositionen an (beim Kabel Stecker und Schilder je Schacht und Ende, beim Feuer Trafo, Schilder, Bohrung usw.).</p>
+    <div id="cat-msg"></div>
+    <div class="tbl"><table id="cat-tbl"></table></div>
+    </div>
   </div>
 </div></div></section>
 
@@ -473,6 +523,7 @@ tr.sel td{background:var(--ybg)}
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<div class="drop-ov" id="drop-ov" hidden><div><b>Dateien hier loslassen</b><span id="drop-hint">Pläne (PDF, PNG, JPG) – einzeln, mehrere oder ganze Ordner</span></div></div>
 
 <script>
 'use strict';
@@ -494,41 +545,11 @@ const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
 /* =====================================================================
    Standard-Leistungskatalog (Positionsnummern sind Platzhalter)
    ===================================================================== */
-const CATS={schacht:'Schacht',trasse:'Trasse / Rohr',kabel:'Kabel',produkt:'Feuer / Produkt',ausbau:'Zubehör / Ausbau',sonst:'Tagesleistung / Sonstiges'};
-const DEFAULT_CATALOG=[
-  {id:'s-r3',pos:'01.01',text:'Kabelschacht RIII liefern und setzen',cat:'schacht',unit:'Stk',color:'#ffffff'},
-  {id:'s-r2',pos:'01.02',text:'Kabelschacht RII liefern und setzen',cat:'schacht',unit:'Stk',color:'#ffffff'},
-  {id:'t-1x4',pos:'02.01',text:'Kabelschutzrohr KSR 1x4 DN100 verlegen',cat:'trasse',unit:'m',color:'#a78bfa'},
-  {id:'t-2x4',pos:'02.02',text:'Kabelschutzrohr KSR 2x4 DN100 verlegen',cat:'trasse',unit:'m',color:'#7c3aed'},
-  {id:'t-3x4',pos:'02.03',text:'Kabelschutzrohr KSR 3x4 DN100 verlegen',cat:'trasse',unit:'m',color:'#6d28d9'},
-  {id:'t-4x4',pos:'02.04',text:'Kabelschutzrohr KSR 4x4 DN100 verlegen',cat:'trasse',unit:'m',color:'#4c1d95'},
-  {id:'t-dn200',pos:'02.05',text:'Schutzrohr DN200 verlegen',cat:'trasse',unit:'m',color:'#0ea5e9'},
-  {id:'t-schlitz',pos:'02.06',text:'Kabelschlitz schneiden und vergießen',cat:'trasse',unit:'m',color:'#f97316'},
-  {id:'k-p5',pos:'03.01',text:'Primärkabel FLYCY 1x6 mm² 1/2 kV einziehen',cat:'kabel',unit:'m',color:'#e5c000',resShaft:3,resEnd:2,zub:[{cat:'a-stk',perShaft:0,perEnd:1},{cat:'a-besch',perShaft:2,perEnd:1}]},
-  {id:'k-p6',pos:'03.02',text:'Primärkabel FLYCY 1x6 mm² 3/6 kV einziehen',cat:'kabel',unit:'m',color:'#ca8a04',resShaft:3,resEnd:2},
-  {id:'k-sek',pos:'03.03',text:'Sekundärkabel einziehen und anschließen',cat:'kabel',unit:'m',color:'#16a34a',resShaft:1,resEnd:1},
-  {id:'k-st',pos:'03.04',text:'Steuer- / Signalkabel einziehen',cat:'kabel',unit:'m',color:'#0891b2',resShaft:2,resEnd:2},
-  {id:'k-lwl',pos:'03.05',text:'LWL-Kabel einziehen',cat:'kabel',unit:'m',color:'#db2777',resShaft:5,resEnd:5},
-  {id:'k-erd',pos:'03.06',text:'Erdungsleiter verlegen',cat:'kabel',unit:'m',color:'#78716c',resShaft:0,resEnd:1},
-  {id:'a-d100',pos:'04.01',text:'Rohrabdichtung DN100 herstellen',cat:'ausbau',unit:'Stk'},
-  {id:'a-d200',pos:'04.02',text:'Rohrabdichtung DN200 herstellen',cat:'ausbau',unit:'Stk'},
-  {id:'a-poti',pos:'04.03',text:'Poti-Schiene montieren',cat:'ausbau',unit:'Stk',defQty:1},
-  {id:'a-kons',pos:'04.04',text:'Kabelkonsole / Kabelträger montieren',cat:'ausbau',unit:'Stk'},
-  {id:'a-stk',pos:'04.05',text:'Primärsteckverbindung herstellen',cat:'ausbau',unit:'Stk'},
-  {id:'a-erd',pos:'04.06',text:'Erdungsanschluss herstellen',cat:'ausbau',unit:'Stk',defQty:1},
-  {id:'a-leit',pos:'04.07',text:'Leiter mit Einstiegshilfe montieren',cat:'ausbau',unit:'Stk',defQty:1},
-  {id:'a-besch',pos:'04.08',text:'Kabelbeschriftung anbringen',cat:'ausbau',unit:'Stk'},
-  {id:'p-uf',pos:'05.01',text:'Unterflurfeuer setzen und anschließen',cat:'produkt',unit:'Stk',color:'#e11d1d',zub:[{cat:'p-trafo',perUnit:1},{cat:'a-besch',perUnit:5}]},
-  {id:'p-of',pos:'05.02',text:'Überflurfeuer setzen und anschließen',cat:'produkt',unit:'Stk',color:'#f59e0b'},
-  {id:'p-rvz',pos:'05.03',text:'Rollverkehrszeichen aufstellen',cat:'produkt',unit:'Stk',color:'#111827'},
-  {id:'p-trenn',pos:'05.04',text:'Trennstelle / Trennkasten setzen',cat:'produkt',unit:'Stk',color:'#2563eb'},
-  {id:'p-trafo',pos:'05.05',text:'Befeuerungstrafo setzen',cat:'produkt',unit:'Stk',color:'#9333ea'},
-  {id:'x-fahrt',pos:'06.01',text:'An- und Abfahrt zur Befeuerungsstation',cat:'sonst',unit:'Stk'},
-  {id:'x-ab',pos:'06.02',text:'Abschalten von Serienstromkreis',cat:'sonst',unit:'Stk'},
-  {id:'x-zu',pos:'06.03',text:'Zuschalten von Serienstromkreis',cat:'sonst',unit:'Stk'},
-  {id:'x-pump',pos:'06.04',text:'Schacht auspumpen',cat:'sonst',unit:'Stk'},
-  {id:'x-wart',pos:'06.05',text:'Wartezeit / Stillstand',cat:'sonst',unit:'h'},
-];
+const CATS={schacht:'Schacht',trasse:'Trasse / Rohr',kabel:'Kabel',produkt:'Feuer / Produkt',demontage:'Demontage',ausbau:'Zubehör / Ausbau',sonst:'Tagesleistung / Sonstiges'};
+// Kein vorbelegter Katalog: Positionen entstehen aus dem LV des Projekts (LV laden → Bereiche prüfen → übernehmen)
+const DEFAULT_CATALOG=[];
+// Kennungen der früheren Vorlage (Prototyp) – werden in bestehenden Projekten entfernt, wenn unbenutzt und ohne LV-Bezug
+const LEGACY_TPL=new Set(["k-p5", "k-p6", "k-sek", "k-st", "k-lwl", "k-erd", "a-d100", "a-d200", "a-poti", "a-kons", "a-stk", "a-erd", "a-leit", "a-besch", "p-uf", "p-of", "p-rvz", "p-trenn", "p-trafo", "x-fahrt", "x-ab", "x-zu", "x-pump", "x-wart"]);
 let STD_CATALOG=clone(DEFAULT_CATALOG);
 
 function newProject(name='Neues Projekt',kunde='',crs='Gauß-Krüger Zone 3 (EPSG:31467)'){
@@ -686,7 +707,17 @@ function normalize(p){
   if(!p.teil.find(t=>t.id===p.activeTeil)) p.activeTeil=p.teil[0].id;
   p.lv=p.lv||[];p.fremd=p.fremd||[];p.circuits=p.circuits||[];p.free=p.free||[];p.closed=p.closed||[];p.nodes=p.nodes||[];p.edges=p.edges||[];p.cables=p.cables||[];p.sheets=p.sheets||[];return p;
 }
-function afterOpen(){ renderAll(); loadSheets(); setTimeout(fitView,30); }
+/* Tiefbauleistungen (Schacht setzen, Kabelschutzrohre, Schlitze) gehören nicht zum Leistungsumfang – Innovence zieht nur Kabel ein.
+   Unbenutzte Tiefbau-Positionen werden aus Katalog und Standardkatalog entfernt; benutzte bleiben erhalten (Hinweis). */
+const isTB=c=>c&&(c.cat==='trasse'||(c.cat==='schacht'&&/setzen|liefern|herstellen|einbauen/i.test(c.text||''))||/Kabelschutzrohr|Schutzrohr|\bKSR\b|Kabelschlitz|Rohrgraben|Graben\s+(ausheben|herstellen)|Kabelschacht\s+\S+\s+(liefern|setzen)/i.test(c.text||''))&&!c.lv;
+function stripTB(){
+  if(!P) return 0; const blob=JSON.stringify({...P,catalog:[],lv:[]}); const used=id=>blob.includes('"'+id+'"')||blob.includes('"'+id+'@');
+  const before=P.catalog.length, kept=[]; P.catalog=P.catalog.filter(c=>{ const tpl=LEGACY_TPL.has(c.id)&&!c.lv; if(!isTB(c)&&!tpl) return true; if(used(c.id)){ if(isTB(c)) kept.push(c); return true;} return false; });
+  const n=before-P.catalog.length;
+  const sb=STD_CATALOG.length; STD_CATALOG=STD_CATALOG.filter(c=>!isTB(c)&&!(LEGACY_TPL.has(c.id)&&!c.lv)); if(STD_CATALOG.length!==sb&&Store.mode==='local') lsSet('aufmass.stdCatalog',STD_CATALOG);
+  if(kept.length) toast(`${kept.length} Tiefbau-Position(en) bleiben, weil sie im Aufmaß verwendet werden: ${kept.slice(0,3).map(c=>c.text).join(', ')}`,7000);
+  return n; }
+function afterOpen(){ if(stripTB()) changed(); renderAll(); loadSheets(); setTimeout(fitView,30); }
 
 function changed(){ // nach jeder Bearbeitung
   P.rev=(P.rev||0)+1;dirty=true; clearTimeout(window._krT); window._krT=setTimeout(renderKrSide,400);
@@ -873,7 +904,7 @@ async function renderSheet(s){
   try{ occ=await s._doc.getOptionalContentConfig();
     if(!s._layers){ s._layers=[];
       const ents=typeof occ[Symbol.iterator]==='function'?[...occ]:Object.entries(occ.getGroups?.()||{}); for(const [id,g] of ents) s._layers.push({id,name:g?.name||id}); }
-    const hid=new Set(s.hidden||[]); s._layers.forEach(l=>{try{occ.setVisibility(l.id,!hid.has(l.name));}catch(e){}});
+    const hid=effHidden(s); s._layers.forEach(l=>{try{occ.setVisibility(l.id,!hid.has(l.name));}catch(e){}});
   }catch(e){occ=null;}
   await page.render({canvasContext:cx2,canvas:c,viewport:vp,optionalContentConfigPromise:occ?Promise.resolve(occ):undefined}).promise;
   s._img=c;s._r=r;
@@ -965,7 +996,7 @@ function draw(){
   for(let y=Math.ceil(y0/st)*st;y<=y1;y+=st){const a=w2s(x0,y),b=w2s(x1,y);ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);}ctx.stroke();
   if(!P) return;
   // Pläne
-  for(const s of P.sheets){ const T=sheetT(s); if(!VW.plaene||!s.visible||!s._img||!T||(s._hideGeo&&georef)) continue;
+  for(const s of P.sheets){ const T=sheetT(s); if(!VW.plaene||!sheetOn(s)||!s._img||!T||(s._hideGeo&&georef)) continue;
     const q=1000/s._r,S0=w2s(...p2w(T,0,0)),SX=w2s(...p2w(T,q,0)),SY=w2s(...p2w(T,0,q));
     ctx.save();ctx.globalAlpha=s.opacity??1;
     ctx.setTransform(DPR*(SX[0]-S0[0])/1000,DPR*(SX[1]-S0[1])/1000,DPR*(SY[0]-S0[0])/1000,DPR*(SY[1]-S0[1])/1000,DPR*S0[0],DPR*S0[1]);
@@ -985,7 +1016,7 @@ function draw(){
   ctx.globalAlpha=1;
   // Kabel
   const perEdge={};
-  if(VW.kabel) P.cables.forEach(c=>{ if(FS&&!FS.cables.has(c.id)) return; const r=cableRoute(c);const cat=catById(c.cat);const col=kreisById(c.kreis)?.color||cat?.color||'#e5c000';
+  if(VW.kabel) P.cables.forEach(c=>{ if(FS&&!FS.cables.has(c.id)) return; const r=cableRoute(c);const cat=catById(c.cat);const kr=kreisById(c.kreis); const col=(kr?.pcolor&&cat&&(c.cat===kr.cat||isPrim(cat)))?kr.pcolor:(kr?.color||cat?.color||'#e5c000');
     r.segs.forEach(sg=>{const k=sg.edge?(perEdge[sg.edge]=(perEdge[sg.edge]||0)+1):1;const off=(k-1)*4-2+((k%2)?0:0);
       const isSel=sel&&sel.type==='cable'&&sel.id===c.id;
       if(isSel) strokePts(sg.pts,8,'rgba(253,217,19,.8)',off);
@@ -998,7 +1029,7 @@ function draw(){
   const showNames=view.s>0.35;
   const conn=VW.fehlt?connectedSet():null;
   for(const n of P.nodes){const [sx,sy]=w2s(n.x,n.y); if(sx<-40||sy<-40||sx>W+40||sy>H+40) continue;
-    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&n.status!=='rueckbau'&&(n.typ==='TGS'?!VW.schilder:!VW.feuer)) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; const dim=(FS&&!FS.nodes.has(n.id))||(isProdTool()&&n.kind==='produkt'&&(((n.status==='rueckbau')!==(tool.opt.mode==='dem'))||(n.status!=='rueckbau'&&(n.typ==='TGS')!==(tool.name==='schild')))); ctx.globalAlpha=dim?0.3:1;
+    if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&n.status!=='rueckbau'&&(n.typ==='TGS'?!VW.schilder:!VW.feuer)) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; if(n.kind==='produkt'&&!phaseOk(n.status==='rueckbau'?'dem':'mont')) continue; const dim=(FS&&!FS.nodes.has(n.id))||(isProdTool()&&n.kind==='produkt'&&(((n.status==='rueckbau')!==(tool.opt.mode==='dem'))||(n.status!=='rueckbau'&&(n.typ==='TGS')!==(tool.name==='schild')))); ctx.globalAlpha=dim?0.3:1;
     if(conn&&n.kind!=='punkt'&&n.status!=='rueckbau'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
     const isSel=sel&&sel.type==='node'&&sel.id===n.id, isHov=hover&&hover.type==='node'&&hover.id===n.id;
     if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
@@ -1037,7 +1068,7 @@ function label(t,x,y,col,center){ctx.font='600 11px '+FONT;const w=ctx.measureTe
 const tool={name:'select',state:null,opt:{}};
 let sel=null, activeSheet=null, georef=null;
 const HINTS={
-  erfassen:'Objekt im Plan anklicken: Feuer und Schilder werden mit der passenden LV-Position dem aktiven Stromkreis zugeordnet, Demontage-Kreuze (✕) mit der Demontage-Position, Schächte öffnen rechts die Leistungen im Schacht. Grau = noch nicht erfasst.',
+  erfassen:'Links wählen, was am Standort steht (LV-Position), dann den Standort im Plan anklicken. Nochmal mit einer anderen Position klicken fügt sie zusätzlich hinzu. Schächte öffnen rechts die Leistungen im Schacht. Grau = noch nicht erfasst.',
   select:'Objekt anklicken, um es zu bearbeiten. Ziehen mit der Maus verschiebt die Ansicht, Mausrad zoomt. Entf löscht.',
   pan:'Plan mit gedrückter Maustaste verschieben. Mausrad zoomt.',
   schacht:'Schacht aus dem Plan anklicken. Rechts erfasst du die Leistungen im Schacht je Stromkreis. Neue Schächte werden nicht gesetzt.',
@@ -1083,6 +1114,26 @@ function posCard(c,key){ if(!c) return ''; const pos=c.lv||c.pos||''; const lt=l
       ${lt?'<details class="pc-lang"><summary>ändern</summary>':''}<textarea rows="4" data-lt="${esc(c.id)}" placeholder="Langtext eintragen …" style="width:100%;margin-top:6px;font:inherit;font-size:12px">${esc(lt)}</textarea>
       <button class="btn small" data-ltsave="${esc(c.id)}" style="margin-top:4px">Langtext speichern</button>${lt?'</details>':''}</details></div>`; }
 function wirePosCards(root){ root.querySelectorAll('[data-ltsave]').forEach(b=>b.onclick=()=>{const c=catById(b.dataset.ltsave);const ta=root.querySelector(`[data-lt="${b.dataset.ltsave}"]`);const v=ta.value.trim();if(!v){toast('Bitte zuerst Text eintragen.');return;}snapshot();c.lang=v;changed();renderToolOpts();toast('Langtext gespeichert.');}); }
+/* Standort-Werkzeug: eine LV-Position bestimmt, was am Standort steht (Feuer, Schild, RVZ, Demontage …) */
+function stCard(c){ if(!c) return `<div class="st-card empty" style="margin-top:8px">Noch nicht erfasst.</div>`; const d=DEM_RX.test(c.text);
+  return `<div class="st-card ${d?'dem':''}" style="margin-top:8px"><div class="st-oz">${esc(c.lv||c.pos||'ohne LV-Pos.')}<span>${esc(c.unit||'')}${d?' · Demontage':''}</span></div><div class="st-txt">${esc(c.text)}</div>${langBox(c)}</div>`; }
+function stdList(){ if(!P) return []; const seen=new Set(), out=[]; const add=(arr,g)=>arr.forEach(c=>{ if(seen.has(c.id)) return; seen.add(c.id); out.push(Object.assign(Object.create(c),{_g:g})); });
+  const ph=VW.phase||'alle';
+  if(ph!=='dem') add(catsOf('produkt').filter(c=>!DEM_RX.test(c.text)),'Feuer / Produkt');
+  if(ph!=='mont') add(P.catalog.filter(c=>(c.cat==='demontage'||DEM_RX.test(c.text))&&c.cat!=='kabel'),'Demontage');
+  add(catsOf('ausbau').filter(c=>ph==='alle'||(ph==='dem')===DEM_RX.test(c.text)||!DEM_RX.test(c.text)),'Zubehör / Ausbau');
+  return out; }
+function pickStd(id){ tool.opt.stdPos=id; P.settings=P.settings||{}; const r=(P.settings.recent||[]).filter(x=>x!==id); r.unshift(id); P.settings.recent=r.slice(0,8); renderToolOpts(); setHint(); }
+function wireStdSearch(){ const q=$('#st-q'), res=$('#st-res'); const list=stdList(); const sy=kreisById(tool.opt.kreis)?.system||'';
+  const show=()=>{ const v=q.value.trim().toLowerCase(); const words=v.split(/\s+/).filter(Boolean);
+    let hits=list.filter(c=>{ const t=((c.lv||c.pos||'')+' '+c.text).toLowerCase(); return words.every(w=>t.includes(w)); });
+    if(!v&&sy) hits.sort((a,b)=>sysMatch(sy,b.text)-sysMatch(sy,a.text));
+    if(!v&&document.activeElement!==q){ res.innerHTML=''; return; }
+    let last=''; res.innerHTML=hits.slice(0,30).map(c=>{ const g=c._g!==last?`<div class="st-g">${esc(c._g)}</div>`:''; last=c._g;
+      return g+`<button type="button" class="st-opt ${c.id===tool.opt.stdPos?'on':''}" data-stp="${esc(c.id)}"><b>${esc(c.lv||c.pos||'–')}</b><span>${esc(c.text)}</span></button>`; }).join('')||'<div class="note" style="padding:6px">Nichts gefunden.</div>';
+    res.querySelectorAll('[data-stp]').forEach(b=>b.onmousedown=e=>{ e.preventDefault(); pickStd(b.dataset.stp); }); };
+  q.oninput=show; q.onfocus=show; q.onblur=()=>setTimeout(()=>{ if(document.activeElement!==q) res.innerHTML=''; },150);
+  q.onkeydown=e=>{ if(e.key==='Enter'){ const f=res.querySelector('[data-stp]'); if(f){ e.preventDefault(); pickStd(f.dataset.stp); } } if(e.key==='Escape'){ q.value=''; q.blur(); } }; }
 function renderToolOpts(){
   const o=$('#tool-opts');let h='';
   if(!P){o.innerHTML='';return;}
@@ -1098,18 +1149,22 @@ function renderToolOpts(){
     if(fresh) tool.opt.kreis=''; return `<div class="hint-sys">Mehrere ${esc(sy)}-Stromkreise (${ks.map(k=>esc(k.name)).join(', ')}) – bitte unten den richtigen wählen.</div>`; };
   const kreisSel=()=>{ const hs=sysHint(); return `${hs}<label class="f" for="opt-kreis">Stromkreis<select id="opt-kreis" ${hs?'class="need"':''}><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===tool.opt.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`; };
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
-  if(tool.name==='erfassen'){ const k=kreisById(tool.opt.kreis), sy=k?.system||(VW.filter.startsWith('sys:')?VW.filter.slice(4):''), tgs=sy==='TGS';
-    [['produkt',posList(false)],['schildPos',posList(true)],['demont',demList(false)],['schildDem',demList(true)]].forEach(([key,l])=>{ if(!tool.opt[key]||!l.find(c=>c.id===tool.opt[key])){ const m=sy&&l.find(c=>sysMatch(sy,c.text)); tool.opt[key]=(m||l[0])?.id||''; } });
-    const st=P.settings||{}; const on=st.autoSek!==false; const sk=catsOf('kabel').filter(c=>/H07RN|Sekundär/i.test(c.text)&&!DEM_RX.test(c.text));
+  if(tool.name==='erfassen'){ const k=kreisById(tool.opt.kreis), sy=k?.system||(VW.filter.startsWith('sys:')?VW.filter.slice(4):'');
+    const list=stdList(); if(tool.opt.stdPos&&!list.find(c=>c.id===tool.opt.stdPos)) tool.opt.stdPos='';
+    if(!tool.opt.stdPos&&sy){ const m=list.find(c=>c._g==='Feuer / Produkt'&&sysMatch(sy,c.text)); if(m) tool.opt.stdPos=m.id; }
+    const c=catById(tool.opt.stdPos); const rec=(P.settings?.recent||[]).map(catById).filter(x=>x&&list.some(l=>l.id===x.id)&&x.id!==tool.opt.stdPos).slice(0,6);
+    const st=P.settings||{}; const on=st.autoSek!==false; const sk=catsOf('kabel').filter(x=>/H07RN|Sekundär/i.test(x.text)&&!DEM_RX.test(x.text));
     h=(k?`<div class="krcard"><span class="kr-dot" style="background:${esc(k.color||'#e5c000')}"></span><b>${esc(k.name)}</b><span class="note">aktiver Kreis</span></div>`
-        :`<div class="hint-sys">${sy?`System ${esc(sy)}: bitte oben den Stromkreis wählen, dem die Objekte zugeordnet werden.`:'Oben einen Stromkreis wählen – erfasste Feuer und Kabel werden ihm zugeordnet.'}</div>`)
-      +`<div class="modebox m-mont">${tgs?pick('','schildPos','Schild – LV-Pos. und Leistung',posList(true)):pick('','produkt','Feuer – LV-Pos. und Leistung',posList(false))}
-        <details class="pc-lang" id="erf-more" ${lsGet('aufmass.erfmore',false)?'open':''}><summary>Weitere Vorgaben (${tgs?'Feuer':'Schild'}, Demontage, Sekundärkabel)</summary>
-          ${tgs?pick('','produkt','Feuer – LV-Pos. und Leistung',posList(false)):pick('','schildPos','Schild – LV-Pos. und Leistung',posList(true))}
-          <div class="modebox m-dem" style="margin-top:8px">${pick('',tgs?'schildDem':'demont','Demontage (✕) – LV-Pos. und Leistung',demList(tgs))}</div>
-          <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:9px"><input type="checkbox" id="opt-autosek" ${on?'checked':''}> Sekundärkabel automatisch mitmessen (Objekt → Schacht)</label>
-          ${on?`<label class="f" for="opt-sekcat">Standard-Sekundärkabel<select id="opt-sekcat" title="Wird genommen, wenn beim Stromkreis kein Sekundärkabel hinterlegt ist">${sk.map(c=>`<option value="${esc(c.id)}" ${c.id===sekDefault()?'selected':''}>${esc(catLabel(c))}</option>`).join('')||'<option value="">– kein H07RN-Kabel im Katalog –</option>'}</select></label>`:''}
-        </details></div>`; }
+        :`<div class="hint-sys">${sy?`System ${esc(sy)}: bitte oben den Stromkreis wählen.`:'Oben einen Stromkreis wählen – erfasste Standorte werden ihm zugeordnet.'}</div>`)
+      +`<div class="st-box"><div class="st-lbl">Was steht am Standort?</div>
+        ${c?`<div class="st-card ${DEM_RX.test(c.text)?'dem':''}"><div class="st-oz">${esc(c.lv||c.pos||'ohne LV-Pos.')}<span>${esc(c.unit||'')}${DEM_RX.test(c.text)?' · Demontage':''}</span></div><div class="st-txt">${esc(c.text)}</div>${langBox(c)}</div>`
+           :`<div class="st-card empty">${list.length?'Noch keine Position gewählt – unten suchen oder antippen.':'Noch keine Positionen im Katalog. Unter „LV &amp; Katalog“ das LV laden und übernehmen.'}</div>`}
+        ${list.length?`<input type="search" id="st-q" class="st-q" placeholder="LV-Pos. oder Text suchen, z. B. TXE, 2.030 …" autocomplete="off">
+        <div id="st-res" class="st-res"></div>
+        ${rec.length?`<div class="st-rec"><div class="note">Zuletzt benutzt</div>${rec.map(x=>`<button type="button" class="st-chip" data-stp="${esc(x.id)}" title="${esc(x.text)}"><b>${esc(x.lv||x.pos||'')}</b> ${esc(x.text.slice(0,34))}${x.text.length>34?'…':''}</button>`).join('')}</div>`:''}`:''}
+        <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="opt-autosek" ${on?'checked':''}> Sekundärkabel automatisch mitmessen (Standort → Schacht)</label>
+        ${on?`<label class="f" for="opt-sekcat">Standard-Sekundärkabel<select id="opt-sekcat">${sk.map(x=>`<option value="${esc(x.id)}" ${x.id===sekDefault()?'selected':''}>${esc(catLabel(x))}</option>`).join('')||'<option value="">– kein H07RN-Kabel im Katalog –</option>'}</select></label>`:''}
+      </div>`; }
   else if(isProdTool()){ const pt=PT(); const dl=demList(pt.tgs); if(!tool.opt[pt.dem]||!dl.find(c=>c.id===tool.opt[pt.dem])) tool.opt[pt.dem]=dl[0]?.id||'';
     const dem=tool.opt.mode==='dem';
     h=`<div class="seg" role="tablist"><button type="button" class="seg-b ${dem?'':'on'}" data-mode="mont">● Montage (Neubau)</button><button type="button" class="seg-b dem ${dem?'on':''}" data-mode="dem">✕ Demontage</button></div>
@@ -1121,6 +1176,8 @@ function renderToolOpts(){
   if(tool.name==='kabel') h=pick('kabel','kabel','Kabeltyp')+kreisSel()+`<div class="row"><label class="f" style="flex:1.3" for="opt-leiter">Leiter<select id="opt-leiter"><option value="VR" ${tool.opt.leiter==='VR'||!tool.opt.leiter?'selected':''}>Vor- + Rücklauf</option><option value="V" ${tool.opt.leiter==='V'?'selected':''}>nur Vorlauf</option><option value="R" ${tool.opt.leiter==='R'?'selected':''}>nur Rücklauf</option><option value="1" ${tool.opt.leiter==='1'?'selected':''}>einzeln</option></select></label><label class="f" style="flex:1" for="opt-count">× parallel<input type="number" id="opt-count" min="1" step="1" value="${tool.opt.count||1}"></label></div>`;
   o.innerHTML=h?`<div style="margin-top:8px">${h}</div>`:'';
   o.querySelectorAll('select[data-k]').forEach(s=>s.onchange=()=>{tool.opt[s.dataset.k]=s.value;tool.opt._last=s.dataset.k;renderToolOpts();});
+  if($('#st-q')) wireStdSearch();
+  o.querySelectorAll('[data-stp]').forEach(b=>b.onclick=()=>pickStd(b.dataset.stp));
   wirePosCards(o);
   // Feld zeigt nur die LV-Pos., beim Aufklappen die vollständigen Einträge
   o.querySelectorAll('select.poscompact').forEach(sel=>{ const short=()=>[...sel.options].forEach(op=>op.textContent=op.selected?op.dataset.short:op.dataset.full); const full=()=>[...sel.options].forEach(op=>op.textContent=op.dataset.full);
@@ -1163,19 +1220,22 @@ cv.addEventListener('pointerdown',ev=>{
     if(hit&&hit.kind==='schacht'){ sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
     toast('Hier ist kein Schacht aus dem Plan. Bitte genau auf ein Schachtsymbol klicken.'); return; }
   if(tool.name==='erfassen'){
-    const cand=P.nodes.filter(n=>(n.kind==='schacht'&&VW.schaechte)||(n.kind==='produkt'&&(n.status==='rueckbau'?VW.demont:(n.typ==='TGS'?VW.schilder:VW.feuer))))
+    const cand=P.nodes.filter(n=>(n.kind==='schacht'&&VW.schaechte)||(n.kind==='produkt'&&phaseOk(n.status==='rueckbau'?'dem':'mont')&&(n.status==='rueckbau'?VW.demont:(n.typ==='TGS'?VW.schilder:VW.feuer))))
       .map(n=>{const q=w2s(n.x,n.y);return {n,d:Math.hypot(q[0]-sx,q[1]-sy)};}).filter(o=>o.d<14)
       .sort((a,b)=>(Math.round(a.d/6)-Math.round(b.d/6))||((a.n.kind!=='produkt')-(b.n.kind!=='produkt'))||(!!a.n.cat-!!b.n.cat)||a.d-b.d);
     const hit=cand[0]?.n;
     if(!hit){ toast('Hier ist kein Feuer, Schild oder Schacht aus dem Plan. Bitte genau auf das Symbol klicken.'); return; }
     if(hit.kind==='schacht'){ if(tool.opt.kreis) insKreis=tool.opt.kreis; sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
-    const dem=hit.status==='rueckbau', tgs=hit.typ==='TGS'||(dem&&kreisById(tool.opt.kreis)?.system==='TGS');
-    const pos=dem?tool.opt[tgs?'schildDem':'demont']:tool.opt[tgs?'schildPos':'produkt'];
-    if(!pos){ toast(dem?'Keine Demontage-Position im LV gefunden.':'Keine passende LV-Position gefunden – bitte im Leistungskatalog anlegen.'); return; }
-    if(!hit.cat){ const ak=kreisById(tool.opt.kreis); const clash=!dem&&ak&&((hit.typ==='TGS')!==(ak.system==='TGS'));
-      snapshot(); hit.cat=pos; hit.teil=P.activeTeil; if(ak&&!clash) hit.kreis=ak.id; hit.stand=hit.stand??100; if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); const sk=dem?'':autoSekCable(hit); changed(); renderKrSide();
-      toast(`${hit.name} erfasst: ${catById(hit.cat)?.text||''}${hit.kreis?' · '+kreisName(hit.kreis):' · ohne Stromkreis'}${clash?(hit.typ==='TGS'?' – Schilder gehören zu einem TGS-Kreis, bitte rechts zuordnen':' – Feuer gehören nicht in einen TGS-Kreis, bitte rechts zuordnen'):''}${sk}`,clash||sk?6500:3200); }
-    else toast(`${hit.name} ist schon erfasst – rechts ändern oder zurücksetzen.`);
+    const dem=hit.status==='rueckbau', pos=tool.opt.stdPos, pc=catById(pos);
+    if(!pos||!pc){ toast('Bitte links wählen, was am Standort steht (LV-Position).'); return; }
+    const posDem=DEM_RX.test(pc.text);
+    if(!hit.cat&&dem&&!posDem){ toast('Das ist ein Demontage-Kreuz (✕) – bitte links eine Demontage-Position wählen.',4500); return; }
+    if(!hit.cat&&!dem&&posDem){ toast('Hier steht ein neues Objekt (Montage) – die gewählte Position ist eine Demontage.',4500); return; }
+    if(!hit.cat){ const ak=kreisById(tool.opt.kreis);
+      snapshot(); hit.cat=pos; hit.teil=P.activeTeil; if(ak) hit.kreis=ak.id; hit.stand=hit.stand??100; if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); const sk=dem?'':autoSekCable(hit); changed(); renderKrSide();
+      toast(`${hit.name}: ${pc.lv||pc.pos?(pc.lv||pc.pos)+' · ':''}${pc.text}${hit.kreis?' · '+kreisName(hit.kreis):' · ohne Stromkreis'}${sk}`,sk?6500:3200); }
+    else if(hit.cat===pos||(hit.ausbau||{})[pos]) toast(`${hit.name} hat ${pc.lv||pc.pos||''} schon.`);
+    else { snapshot(); hit.ausbau=hit.ausbau||{}; hit.ausbau[pos]=1; changed(); renderKrSide(); toast(`${hit.name}: zusätzlich ${pc.lv||pc.pos?(pc.lv||pc.pos)+' · ':''}${pc.text}`,3500); }
     sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
   if(isProdTool()){ const pt=PT();
     // Liegen neues Feuer und Demontage-Kreuz übereinander, zuerst das noch nicht erfasste nehmen
@@ -1309,10 +1369,12 @@ function renderSheets(){
   const ul=$('#sheet-list'); if(!P){ul.innerHTML='';return;}
   if(!P.sheets.length){ul.innerHTML=`<li class="note">Noch kein Plan im Projekt. Oben auf <b>„+ Plan“</b> klicken und die PDF wählen. Der erste Plan wird über zwei bekannte Punkte eingepasst, alle weiteren Pläne desselben Projekts legt die App automatisch darüber.</li>`;$('#sheet-detail').innerHTML='';return;}
   ul.innerHTML=P.sheets.map(s=>`<li><input type="checkbox" data-vis="${s.id}" ${s.visible?'checked':''} aria-label="Plan anzeigen">
-    <span class="nm" title="${esc(s.name)}"><a href="#" data-act="${s.id}" style="color:inherit;${activeSheet===s.id?'font-weight:700':''}">${esc(s.name)}</a></span>
+    <span class="nm" title="${esc(s.name)}"><a href="#" data-act="${s.id}" style="color:inherit;${activeSheet===s.id?'font-weight:700':''}${phaseOk(sheetPhase(s))?'':'opacity:.45'}">${esc(s.name)}</a></span>
+    <select class="ph-sel" data-ph-s="${s.id}" title="Phase dieses Plans">${[['mont','Montage'],['dem','Demontage'],['bg','Hintergrund']].map(([k,l])=>`<option value="${k}" ${sheetPhase(s)===k?'selected':''}>${l}</option>`).join('')}</select>
     ${s._err?'<span class="badge b-bad">Fehler</span>':s._loading?'<span class="badge b-info">lädt</span>':s.T?'<span class="badge b-ok">eingepasst</span>':'<span class="badge b-warn">offen</span>'}</li>`).join('');
   ul.querySelectorAll('[data-vis]').forEach(c=>c.onchange=()=>{const s=P.sheets.find(x=>x.id===c.dataset.vis);s.visible=c.checked;changed();renderPlanSelect();draw();});
   ul.querySelectorAll('[data-act]').forEach(a=>a.onclick=e=>{e.preventDefault();activeSheet=activeSheet===a.dataset.act?null:a.dataset.act;renderSheets();});
+  ul.querySelectorAll('[data-ph-s]').forEach(sl=>sl.onchange=()=>{const s=P.sheets.find(x=>x.id===sl.dataset.phS);snapshot();s.phase=sl.value;changed();renderSheets();draw();});
   const s=P.sheets.find(x=>x.id===activeSheet); const d=$('#sheet-detail'); if(!s){d.innerHTML='';return;}
   const layers=s._layers||[]; const hid=new Set(s.hidden||[]);
   d.innerHTML=`<div class="georef" style="background:var(--soft);border-color:var(--line)">
@@ -1337,7 +1399,10 @@ function renderSheets(){
     $('#sh-del-ok').onclick=()=>{snapshot();P.sheets=P.sheets.filter(x=>x.id!==s.id);activeSheet=null;changed();renderSheets();draw();};};
   if(layers.length){
     const draft=new Set(hid); const list=$('#ly-list');
-    const paint=()=>{const q=$('#ly-q').value.toLowerCase();list.innerHTML=layers.filter(l=>!q||l.name.toLowerCase().includes(q)).slice(0,400).map(l=>`<label><input type="checkbox" data-ly="${esc(l.name)}" ${draft.has(l.name)?'':'checked'}>${esc(l.name.split('|').pop())}</label>`).join('');
+    const paint=()=>{const q=$('#ly-q').value.toLowerCase(); const f=layers.filter(l=>!q||l.name.toLowerCase().includes(q)).slice(0,400);
+      list.innerHTML=[['dem','Demontage'],['mont','Montage / Neubau'],['bg','Bestand / Hintergrund']].map(([g,t])=>{ const ls=f.filter(l=>layerPhase(l.name)===g); if(!ls.length) return '';
+        const off=VW.phase!=='alle'&&g!=='bg'&&g!==VW.phase;
+        return `<div class="ly-grp ${g==='dem'?'dem':''}">${t} (${ls.length})${off?' · in dieser Phase ausgeblendet':''}</div>`+ls.map(l=>`<label style="${off?'opacity:.45':''}"><input type="checkbox" data-ly="${esc(l.name)}" ${draft.has(l.name)?'':'checked'}>${esc(l.name.split('|').pop())}</label>`).join(''); }).join('');
       list.querySelectorAll('[data-ly]').forEach(c=>c.onchange=()=>{c.checked?draft.delete(c.dataset.ly):draft.add(c.dataset.ly);});};
     paint(); $('#ly-q').oninput=paint;
     $('#ly-all').onclick=()=>{draft.clear();paint();};
@@ -1510,7 +1575,7 @@ async function autoGeoref(s,quiet){
    Eigenschaften (rechts)
    ===================================================================== */
 let insKreis='';
-const VIEW_DEF={schilder:true,demont:true,plaene:true,schaechte:true,feuer:true,prim:true,sek:true,kabel:true,namen:true,fehlt:false,filter:''};
+const VIEW_DEF={phase:'alle',schilder:true,demont:true,plaene:true,schaechte:true,feuer:true,prim:true,sek:true,kabel:true,namen:true,fehlt:false,filter:''};
 let VW=Object.assign({},VIEW_DEF,lsGet('aufmass.view',{}));
 // Stromkreisliste links: aktiver Kreis steuert Anzeige, Werkzeug und Schachtleistungen
 function setActiveKreis(v,fit){ VW.filter=v||''; lsSet('aufmass.view',VW); if(v&&!v.startsWith('sys:')){ insKreis=v; } syncToolToFilter(true); renderKrSide(); renderToolOpts();
@@ -1526,7 +1591,27 @@ function renderKrSide(){ const el=$('#kr-side'); if(!el) return; if(!P||!P.circu
       return `<button type="button" class="kr-row ${VW.filter===k.id?'on':''}" data-kr="${esc(k.id)}"><span class="kr-dot" style="background:${esc(k.color||'#e5c000')}"></span><span class="kr-nm">${esc(k.name)}</span><span class="kr-st">${info}</span></button>`; }).join('')).join('');
   el.querySelectorAll('[data-kr]').forEach(b=>b.onclick=()=>setActiveKreis(VW.filter===b.dataset.kr?'':b.dataset.kr,true));
   el.querySelectorAll('[data-sys]').forEach(b=>b.onclick=()=>setActiveKreis(VW.filter==='sys:'+b.dataset.sys?'':'sys:'+b.dataset.sys,true)); }
-function renderViewOpts(){ const el=$('#viewopts'); if(!el) return; renderKrSide();
+/* =====================================================================
+   Phase Montage / Demontage: steuert Pläne, CAD-Ebenen, Objekte und LV-Positionen
+   ===================================================================== */
+const PH_DEM_RX=/demont|rückbau|rueckbau|abbruch|ausbau|entfern|abbau|\bLP\s*810\b|_810|altbestand/i;
+const PH_MONT_RX=/neubau|neu\b|_neu|montage|geplant|planung\s*neu|soll/i;
+const PH_BG_RX=/bestand|hintergrund|lageplan|katast|vermess|topo|luftbild|ortho|rahmen|plankopf|schriftfeld/i;
+function sheetPhase(s){ if(s.phase) return s.phase; const n=(s.name||'')+' '+(s.file||''); return PH_DEM_RX.test(n)?'dem':'mont'; }
+function layerPhase(name){ const n=String(name||''); if(PH_DEM_RX.test(n)) return 'dem'; if(PH_MONT_RX.test(n)) return 'mont'; return 'bg'; }
+const phaseOk=ph=>VW.phase==='alle'||ph==='bg'||ph===VW.phase;
+function sheetOn(s){ return s.visible&&phaseOk(sheetPhase(s)); }
+// wirksam ausgeblendete Ebenen: von Hand ausgeblendete + Ebenen der anderen Phase
+function effHidden(s){ const h=new Set(s.hidden||[]); if(VW.phase!=='alle') (s._layers||[]).forEach(l=>{ const ph=layerPhase(l.name); if(ph!=='bg'&&ph!==VW.phase) h.add(l.name); }); return h; }
+async function setPhase(ph){ VW.phase=ph; lsSet('aufmass.view',VW); renderPhaseSeg();
+  if(tool.name==='erfassen'){ const l=stdList(); if(tool.opt.stdPos&&!l.some(c=>c.id===tool.opt.stdPos)) tool.opt.stdPos=''; }
+  renderToolOpts(); renderSheets(); draw();
+  const need=(P?.sheets||[]).filter(s=>s._doc&&(s._layers||[]).some(l=>layerPhase(l.name)!=='bg'));
+  if(need.length){ setLoading(1); for(const s of need){ try{ await renderSheet(s); }catch(e){} } setLoading(-1); draw(); }
+  toast(ph==='dem'?'Demontage: Demontagepläne und -ebenen, Demontage-Kreuze (✕) und Demontage-Positionen.':ph==='mont'?'Montage: Montagepläne und -ebenen, neue Feuer und Montage-Positionen.':'Montage und Demontage werden zusammen gezeigt.',3500); }
+function renderPhaseSeg(){ document.querySelectorAll('#phase-seg [data-ph]').forEach(b=>b.classList.toggle('on',b.dataset.ph===VW.phase)); }
+document.querySelectorAll('#phase-seg [data-ph]').forEach(b=>b.onclick=()=>setPhase(b.dataset.ph));
+function renderViewOpts(){ renderPhaseSeg(); const el=$('#viewopts'); if(!el) return; renderKrSide();
   const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer (neu)'],['schilder','Schilder'],['demont','Demontage (✕)'],['prim','Primärtrassen'],['sek','Sekundärtrassen'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
   const systems=[...new Set(P?P.circuits.map(k=>k.system).filter(Boolean):[])];
   el.innerHTML=it.map(([k,l])=>`<label class="${k==='fehlt'?'full':''}"><input type="checkbox" data-vw="${k}" ${VW[k]?'checked':''}> ${l}</label>`).join('');
@@ -1617,7 +1702,8 @@ function renderInspector(){
       ${n.kind==='punkt'?`<label class="f" for="i-name">Bezeichnung<input type="text" id="i-name" value="${esc(n.name)}"></label>`:`<div class="insname">${esc(n.name||'ohne Bezeichnung')}</div>`}
       ${n.kind!=='punkt'?'':(()=>{const sug=planLabels(n);return sug.length?`<div class="note" style="margin-top:6px">Beschriftung aus dem Plan übernehmen:</div><div class="chips" style="margin-top:4px">${sug.map(x=>`<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';})()}
       ${n.fraport?`<div class="note">Fraport-Nr. ${esc(n.fraport)}</div>`:''}${n.typ?`<div class="note">Planobjekt: ${esc(n.typ)}</div>`:''}
-      ${n.kind==='produkt'?`<label class="f" for="i-cat">${n.kind==='schacht'?'Abrechnen als':n.status==='rueckbau'?'Demontage-Position':'Feuer / Produkt'}<select id="i-cat">${n.kind==='schacht'?`<option value="">nur Messpunkt (vorhanden)</option>${catsOf('schacht').map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:n.status==='rueckbau'?`<option value="">– noch nicht erfasst –</option>${demCats().map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:catOptions(n.kind,n.cat,false)}</select></label>${posCard(catById(n.cat),'ins')}`:''}
+      ${n.kind==='produkt'?stCard(catById(n.cat)):''}
+      ${n.kind==='produkt'?`<label class="f" for="i-cat">${n.cat?'Position ändern':n.status==='rueckbau'?'Demontage-Position':'Position'}<select id="i-cat">${n.kind==='schacht'?`<option value="">nur Messpunkt (vorhanden)</option>${catsOf('schacht').map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:n.status==='rueckbau'?`<option value="">– noch nicht erfasst –</option>${demCats().map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:catOptions(n.kind,n.cat,false)}</select></label>`:''}
       ${n.kind==='produkt'?`<label class="f" for="i-nkreis">Stromkreis<select id="i-nkreis"><option value="">– ohne –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===n.kreis?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
         <div class="row"><label class="f" style="flex:1" for="i-ausf">Ausführung<input type="text" id="i-ausf" value="${esc(n.ausf||'')}" placeholder="z. B. WM, OF, 8&quot;"></label><label class="f" style="flex:1" for="i-nstand">Leistungsstand %<input type="number" id="i-nstand" min="0" max="100" step="5" value="${n.stand??100}"></label></div>`:''}
       ${false?`<label class="f" for="i-status">Status<select id="i-status"><option value="bestand" ${n.status==='bestand'||!n.status?'selected':''}>vorhanden</option><option value="neu" ${n.status==='neu'?'selected':''}>Neubau</option><option value="rueckbau" ${n.status==='rueckbau'?'selected':''}>Rückbau</option></select></label>`:''}
@@ -1640,6 +1726,7 @@ function renderInspector(){
     if($('#i-name')) $('#i-name').onchange=e=>upd(()=>n.name=e.target.value.trim());
     el.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{upd(()=>n.name=b.dataset.sug);renderInspector();});
     if($('#i-cat')) $('#i-cat').onchange=e=>upd(()=>n.cat=e.target.value);
+    wirePosCards(el);
     if($('#i-x')){ $('#i-x').onchange=e=>upd(()=>n.x=+e.target.value); $('#i-y').onchange=e=>upd(()=>n.y=+e.target.value); }
     if($('#i-teil')) $('#i-teil').onchange=e=>upd(()=>n.teil=e.target.value);
     if($('#i-nkreis')) $('#i-nkreis').onchange=e=>upd(()=>n.kreis=e.target.value);
@@ -1826,12 +1913,13 @@ function zubEditor(c){ const isK=c.cat==='kabel';
     <div class="row" style="margin-top:6px;gap:6px;align-items:center"><input type="search" data-zq="${esc(c.id)}" placeholder="Position per Kurztext suchen und hinzufügen …" style="flex:1;min-width:220px"><button class="btn small" data-zadd="${esc(c.id)}">+ leere Zeile</button></div>
     <div class="addres" data-zres="${esc(c.id)}" hidden></div></td></tr>`; }
 function renderCatalog(){
+  if(P&&$('#cat-sum')) $('#cat-sum').textContent=`${P.catalog.length} Positionen`;
   if(!P) return; const t=$('#cat-tbl'); const groups=Object.keys(CATS);
   t.innerHTML=`<thead><tr><th>Pos.</th><th>Leistung</th><th>Bereich</th><th>Einheit</th><th class="num">EP €</th><th>Farbe</th><th class="num" title="Kabel: Reserve je durchlaufenem Schacht">Reserve/Schacht m</th><th class="num" title="Kabel: Zuschlag je Kabelende">Anschluss/Ende m</th><th class="num" title="Kabel: prozentualer Zuschlag; leer = Projektwert aus „Aufmaß“">Zuschlag %</th><th class="num" title="Ausbau: Vorgabemenge je neuem Schacht">Vorgabe</th><th>LV-Position</th><th>Zubehör</th><th></th></tr></thead><tbody>`+
-  groups.map(g=>{const list=P.catalog.filter(c=>c.cat===g);return `<tr class="grp"><td colspan="12">${esc(CATS[g])} (${list.length})</td></tr>`+list.map(c=>`<tr data-id="${esc(c.id)}">
+  (P.catalog.length?'':`<tr><td colspan="12" class="empty">Noch keine Positionen. Lade oben das LV und übernimm die Positionen mit ihrem Bereich.</td></tr>`)+groups.map(g=>{const list=P.catalog.filter(c=>c.cat===g);if(!list.length) return '';return `<tr class="grp"><td colspan="12">${esc(CATS[g])} (${list.length})</td></tr>`+list.map(c=>`<tr data-id="${esc(c.id)}">
     <td style="width:135px"><input type="text" data-f="pos" value="${esc(c.pos||'')}"></td>
     <td style="min-width:260px"><input type="text" data-f="text" value="${esc(c.text||'')}"></td>
-    <td><select data-f="cat">${groups.map(k=>`<option value="${k}" ${k===c.cat?'selected':''}>${esc(CATS[k])}</option>`).join('')}</select></td>
+    <td style="min-width:150px"><select data-f="cat" style="min-width:140px">${groups.map(k=>`<option value="${k}" ${k===c.cat?'selected':''}>${esc(CATS[k])}</option>`).join('')}</select></td>
     <td style="width:80px"><select data-f="unit">${['m','Stk','psch','m²','m³','h'].map(u=>`<option ${u===c.unit?'selected':''}>${u}</option>`).join('')}</select></td>
     <td style="width:90px"><input type="number" step="0.01" min="0" data-f="price" value="${c.price??''}"></td>
     <td style="width:56px">${['trasse','kabel','produkt'].includes(c.cat)?`<input type="color" data-f="color" value="${esc(/^#[0-9a-f]{6}$/i.test(c.color||'')?c.color:'#7c3aed')}" aria-label="Farbe">`:''}</td>
@@ -1871,18 +1959,40 @@ $('#cat-load-std').onclick=()=>{ if(!P) return; $('#cat-msg').innerHTML=`<div cl
 const normUnit=u=>String(u||'').trim().toLowerCase().replace('stück','stk').replace('st.','stk').replace(/^st$/,'stk').replace('lfm','m').replace('lfdm','m').replace('pauschal','psch').replace('psch.','psch');
 function renderLV(){
   const t=$('#lv-tbl'); if(!P||!t) return;
+  $('#lv-sum').textContent=P.lv.length?`${P.lvName?P.lvName+' · ':''}${P.lv.length} Positionen`:'noch kein LV · GAEB-Datei einfach hierher ziehen';
+  renderPrimLv();
+  const hb=$('#lv-hist'); if(hb){ const h=P.lvHist||[]; hb.innerHTML=h.length?`<span class="note">Frühere Fassungen:</span> `+h.map((x,i)=>`<button class="btn small" data-lvh="${i}" title="Wiederherstellen">${esc(x.name)} · ${new Date(x.date).toLocaleDateString('de-DE')}</button>`).join(' '):''; hb.querySelectorAll('[data-lvh]').forEach(b=>b.onclick=()=>restoreLv(+b.dataset.lvh)); }
   if(!P.lv.length){t.innerHTML=`<tbody><tr><td class="empty">Noch kein LV importiert.</td></tr></tbody>`;return;}
   const linked=oz=>P.catalog.filter(c=>c.lv===oz);
-  t.innerHTML=`<thead><tr><th>OZ</th><th>Kurztext</th><th class="num">LV-Menge</th><th>Einheit</th><th class="num">EP €</th><th>Verknüpft mit</th><th>Werkzeug anlegen</th></tr></thead><tbody>`+
-    P.lv.map((l,i)=>{const ln=linked(l.oz);return `<tr><td>${esc(l.oz)}</td><td>${esc(l.text)}</td><td class="num">${fmt(l.qty,l.unit&&normUnit(l.unit)==='stk'?0:2)}</td><td>${esc(l.unit)}</td><td class="num" style="width:110px"><input type="text" data-lvep="${i}" value="${l.ep!=null&&l.ep!==''?String(l.ep).replace('.',','):''}" placeholder="EP" style="text-align:right"></td>
-      <td>${ln.length?ln.map(c=>`<span class="badge b-ok">${esc(CATS[c.cat])}</span>`).join(' '):'<span class="badge b-warn">nicht verknüpft</span>'}</td>
-      <td style="white-space:nowrap"><select data-lvcat="${i}" aria-label="Bereich"><option value="">Bereich …</option>${Object.entries(CATS).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('')}</select></td></tr>`;}).join('')+'</tbody>';
+  const pend=P._lvPend||(P._lvPend={});
+  P.lv.forEach(l=>{ if(!(l.oz in pend)) pend[l.oz]=linked(l.oz).length?'':guessCat(l); });
+  const todo=P.lv.filter(l=>!linked(l.oz).length&&pend[l.oz]);
+  t.innerHTML=`<thead><tr><th>OZ</th><th>Kurztext</th><th class="num">LV-Menge</th><th>Einheit</th><th class="num">EP €</th><th>Im Katalog</th><th>Bereich (Vorschlag)</th></tr></thead><tbody>`+
+    P.lv.map((l,i)=>{const ln=linked(l.oz); const g=pend[l.oz]||''; const tb=isTBtext(l.text);
+      return `<tr><td>${esc(l.oz)}</td><td>${esc(l.text)}</td><td class="num">${fmt(l.qty,l.unit&&normUnit(l.unit)==='stk'?0:2)}</td><td>${esc(l.unit)}</td><td class="num" style="width:110px"><input type="text" data-lvep="${i}" value="${l.ep!=null&&l.ep!==''?String(l.ep).replace('.',','):''}" placeholder="EP" style="text-align:right"></td>
+      <td>${l.entfallen?'<span class="badge b-warn">entfallen</span> ':''}${ln.length?ln.map(c=>c.lvCheck?`<span class="badge b-warn" title="Text im LV hat sich geändert – Katalogposition prüfen">⚠ prüfen</span> <button class="btn small" data-lvok="${esc(c.id)}" title="Neuen LV-Text und -Preis in die Katalogposition übernehmen">übernehmen</button>`:`<span class="badge b-ok">✓ ${esc(CATS[c.cat])}</span>`).join(' '):'<span class="note">–</span>'}</td>
+      <td style="white-space:nowrap">${ln.length?'':`<select data-lvcat="${esc(l.oz)}" aria-label="Bereich" style="min-width:170px"><option value="">nicht übernehmen${tb?' (Tiefbau)':''}</option>${Object.entries(CATS).filter(([k])=>k!=='trasse'&&k!=='schacht').map(([k,v])=>`<option value="${k}" ${k===g?'selected':''}>${esc(v)}</option>`).join('')}</select>`}</td></tr>`;}).join('')+'</tbody>';
+  $('#lv-take').hidden=!todo.length; $('#lv-take').textContent=`${todo.length} Position${todo.length===1?'':'en'} in den Katalog übernehmen`;
   t.querySelectorAll('[data-lvep]').forEach(inp=>inp.onchange=()=>{const l=P.lv[+inp.dataset.lvep];const v=parseNum(inp.value);snapshot();l.ep=isFinite(v)?v:null;P.catalog.forEach(c=>{if(c.lv===l.oz&&isFinite(v)) c.price=v;});changed();});
-  t.querySelectorAll('[data-lvcat]').forEach(sl=>sl.onchange=()=>{ if(!sl.value) return; const l=P.lv[+sl.dataset.lvcat]; snapshot();
-    const colors={trasse:'#7c3aed',kabel:'#e5c000',produkt:'#e11d1d',schacht:'#ffffff'};
-    P.catalog.push({id:uid('c'),pos:l.oz,text:l.text,cat:sl.value,unit:l.unit||'Stk',price:l.ep!=null&&l.ep!==''?+l.ep:null,lv:l.oz,color:colors[sl.value],resShaft:sl.value==='kabel'?3:undefined,resEnd:sl.value==='kabel'?2:undefined});
-    changed(); renderCatalog(); renderToolOpts(); toast(`„${l.oz}“ als ${CATS[sl.value]} angelegt.`); });
+  t.querySelectorAll('[data-lvcat]').forEach(sl=>sl.onchange=()=>{ pend[sl.dataset.lvcat]=sl.value; renderLV(); });
+  t.querySelectorAll('[data-lvok]').forEach(b=>b.onclick=()=>{ const c=catById(b.dataset.lvok); if(!c) return; snapshot(); const l=P.lv.find(x=>x.oz===c.lv); if(l){ c.text=l.text; if(l.ep!=null&&l.ep!=='') c.price=+l.ep; } delete c.lvCheck; changed(); renderLV(); renderCatalog(); });
 }
+/* Bereich je LV-Position vorschlagen (nur Vorschlag – wird vor der Übernahme geprüft) */
+const isTBtext=t=>/Kabelschutzrohr|Schutzrohr|\bKSR\b|Leerrohr|Kabelschlitz|Graben|Aushub|Asphalt|Pflaster|Beton(?!.*bohr)|Kabelschacht\s+\S+\s+(liefern|setzen)|Schacht\s+(liefern|setzen|herstellen)|Oberboden|Verfüll/i.test(t||'');
+function guessCat(l){ const t=String(l.text||''), u=normUnit(l.unit);
+  if(isTBtext(t)) return '';
+  if(DEM_RX.test(t)||/entsorg|abbrechen/i.test(t)) return /kabel|leitung/i.test(t)?'kabel':'demontage';
+  if(u==='h'||/Stunde|\bStd\b|Wartezeit|Stillstand|Abschalt|Zuschalt|Schalthandlung|An- und Abfahrt|Anfahrt|auspumpen|Pumpen|Sperr|Tagelohn|Nachtzuschlag|Zuschlag Nacht/i.test(t)) return 'sonst';
+  if(/Stecker|Steckverb|Buchse|Schild|Muffe|Abdichtung|Schiene|Konsole|Kabelträger|Blinddeckel|Kernbohr|Bohrung|Transformator|\bTrafo|Erdungsanschluss|Beschriftung|Dokumentation|Messprotokoll|Lichtmessung/i.test(t)) return 'ausbau';
+  if(/kabel|Leitung|FLYCY|H07RN|NYY|N2XY|LWL|Erdungsleiter|Erdungsband/i.test(t)) return 'kabel';
+  if(/feuer|Leuchte|Rollverkehrszeichen|\bRVZ\b|PAPI|Mast|Trennkasten|Verteiler|Schaltschrank|Hindernis|Windsack/i.test(t)) return 'produkt';
+  if(/montier|herstellen|anschließen|einbauen/i.test(t)) return 'ausbau';
+  return ''; }
+function takeLv(){ const pend=P._lvPend||{}; const linked=oz=>P.catalog.some(c=>c.lv===oz);
+  const colors={kabel:'#e5c000',produkt:'#e11d1d'}; let n=0; snapshot();
+  P.lv.forEach(l=>{ const g=pend[l.oz]; if(!g||linked(l.oz)) return;
+    P.catalog.push({id:uid('c'),pos:l.oz,text:l.text,cat:g,unit:normUnit(l.unit)==='m'?'m':normUnit(l.unit)==='stk'?'Stk':(l.unit||'Stk'),price:l.ep!=null&&l.ep!==''?+l.ep:null,lv:l.oz,color:colors[g],resShaft:g==='kabel'?3:undefined,resEnd:g==='kabel'?2:undefined}); n++; });
+  changed(); renderLV(); renderCatalog(); renderToolOpts(); renderKreise(); fold('#cat-toggle','#cat-body',true); toast(`${n} Position${n===1?'':'en'} in den Katalog übernommen.`); }
 function parseGAEB(xml){
   const doc=new DOMParser().parseFromString(xml,'application/xml'); if(doc.querySelector('parsererror')) throw new Error('XML nicht lesbar');
   const kids=(el,name)=>[...el.children].filter(c=>c.localName===name);
@@ -1923,14 +2033,73 @@ $('#in-lv').onchange=async e=>{ const f=e.target.files[0]; e.target.value=''; if
     else {const X=await loadXLSX();const wb=X.read(await f.arrayBuffer(),{type:'array'});let err;for(const n of wb.SheetNames){try{list=parseLVRows(X.utils.sheet_to_json(wb.Sheets[n],{header:1,raw:true,defval:''}));if(list.length) break;}catch(er){err=er;}} if(!list) throw err;}
   }catch(er){ $('#lv-msg').innerHTML=`<div class="confirm">LV konnte nicht gelesen werden: ${esc(er.message)}</div>`; return; }
   if(!list.length){ $('#lv-msg').innerHTML='<div class="confirm">Keine Positionen gefunden.</div>'; return; }
-  snapshot(); const old=new Map(P.lv.map(l=>[l.oz,l])); P.lv=list; P.lvName=f.name;
-  if(list.mask){P.d12=P.d12||{};P.d12.mask=list.mask;}
-  // Katalog-Positionen mit gleicher Pos.-Nr. automatisch verknüpfen
-  let auto=0; P.catalog.forEach(c=>{ if(!c.lv&&c.pos&&list.some(l=>l.oz===c.pos)){c.lv=c.pos;auto++;} });
-  $('#lv-msg').innerHTML=`<div class="info" style="margin-top:8px">${list.length} LV-Positionen aus „${esc(f.name)}“ übernommen${old.size?' (vorheriges LV ersetzt)':''}${auto?`, ${auto} Katalogpositionen über gleiche Pos.-Nr. verknüpft`:''}.</div>`;
-  changed(); renderCatalog(); };
-$('#lv-clear').onclick=()=>{ if(!P||!P.lv.length) return; $('#lv-msg').innerHTML=`<div class="confirm">LV aus dem Projekt entfernen? Die Verknüpfungen im Katalog bleiben gespeichert.<div class="row" style="margin-top:6px"><button class="btn small danger" id="lvc-ok">Entfernen</button><button class="btn small" id="lvc-no">Abbrechen</button></div></div>`;
-  $('#lvc-no').onclick=()=>$('#lv-msg').innerHTML=''; $('#lvc-ok').onclick=()=>{snapshot();P.lv=[];$('#lv-msg').innerHTML='';changed();renderCatalog();}; };
+  if(P.lv.length) lvCompareDialog(list,f.name); else applyLv(list,f.name,'first');
+};
+/* =====================================================================
+   Zweites LV einlesen – Abgleich statt stillem Überschreiben
+   ===================================================================== */
+const normT=t=>String(t||'').toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim().split(' ').filter(w=>w.length>1);
+function simT(a,b){ const A=new Set(normT(a)),B=new Set(normT(b)); if(!A.size||!B.size) return 0; let n=0; A.forEach(w=>{ if(B.has(w)) n++; }); return n/Math.max(A.size,B.size); }
+function lvDiff(oldL,newL){ const om=new Map(oldL.map(l=>[l.oz,l])), nm=new Map(newL.map(l=>[l.oz,l])); const same=[],changed=[],added=[],removed=[];
+  newL.forEach(l=>{ const o=om.get(l.oz); if(!o){added.push(l);return;} const sim=simT(o.text,l.text); (sim>=0.999&&normUnit(o.unit)===normUnit(l.unit)?same:changed).push({o,n:l,sim}); });
+  oldL.forEach(o=>{ if(!nm.has(o.oz)) removed.push(o); });
+  return {same,changed,added,removed,overlap:(same.length+changed.length)/Math.max(1,Math.min(oldL.length,newL.length))}; }
+function lvCompareDialog(list,name){
+  const d=lvDiff(P.lv,list); const inCat=oz=>P.catalog.some(c=>c.lv===oz);
+  const chgUsed=d.changed.filter(x=>inCat(x.o.oz)), remUsed=d.removed.filter(o=>inCat(o.oz));
+  const li=(arr,fn,max=8)=>arr.length?`<ul style="margin:4px 0 0 18px;padding:0">${arr.slice(0,max).map(fn).join('')}${arr.length>max?`<li class="note">… und ${arr.length-max} weitere</li>`:''}</ul>`:'';
+  fold('#lv-toggle','#lv-body',true);
+  $('#lv-msg').innerHTML=`<div class="confirm" style="margin-top:8px"><b>Es ist bereits ein LV geladen: „${esc(P.lvName||'LV')}“ (${P.lv.length} Pos.).</b> Neue Datei: „${esc(name)}“ (${list.length} Pos.).
+    ${d.overlap<0.3?`<div style="color:#b91c1c;font-weight:600;margin-top:6px">⚠ Nur ${Math.round(d.overlap*100)} % gleiche Ordnungszahlen – das sieht nach einem anderen LV oder Projekt aus. Bitte prüfen, ob die Datei zu diesem Projekt gehört.</div>`:''}
+    <div style="margin-top:8px;display:grid;grid-template-columns:auto 1fr;gap:2px 12px">
+      <span>Unverändert</span><b>${d.same.length}</b>
+      <span>Text / Einheit geändert</span><b>${d.changed.length}${chgUsed.length?` <span style="color:#b45309">(davon ${chgUsed.length} im Katalog verwendet)</span>`:''}</b>
+      <span>Neu</span><b>${d.added.length}</b>
+      <span>Nicht mehr enthalten</span><b>${d.removed.length}${remUsed.length?` <span style="color:#b45309">(davon ${remUsed.length} im Katalog verwendet – bleiben als „entfallen“)</span>`:''}</b></div>
+    ${chgUsed.length?`<div style="margin-top:6px">Geänderte Positionen im Katalog:${li(chgUsed,x=>`<li>${esc(x.o.oz)}: „${esc(x.o.text.slice(0,50))}“ → „${esc(x.n.text.slice(0,50))}“</li>`)}</div>`:''}
+    <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap">
+      <button class="btn small primary" id="lvm-add">Nur neue Positionen ergänzen (${d.added.length})</button>
+      <button class="btn small" id="lvm-upd">Als neue LV-Fassung übernehmen</button>
+      <button class="btn small" id="lvm-no">Abbrechen</button></div>
+    <div class="note" style="margin-top:6px">Ergänzen: Bestehende Positionen, Preise und Verknüpfungen bleiben unverändert (z. B. für Nachträge). Neue Fassung: Texte und Preise werden aktualisiert, von Hand eingetragene Preise bleiben, wenn die neue Datei keinen Preis hat; geänderte Positionen im Katalog werden zur Prüfung markiert. In beiden Fällen wird die bisherige Fassung gesichert und lässt sich wiederherstellen.</div></div>`;
+  $('#lvm-no').onclick=()=>{ $('#lv-msg').innerHTML=''; };
+  $('#lvm-add').onclick=()=>applyLv(list,name,'merge',d);
+  $('#lvm-upd').onclick=()=>applyLv(list,name,'update',d);
+}
+function applyLv(list,name,mode,d){
+  snapshot();
+  if(P.lv.length){ P.lvHist=P.lvHist||[]; P.lvHist.unshift({name:P.lvName||'LV',date:new Date().toISOString(),lv:clone(P.lv),mask:P.d12?.mask||null}); P.lvHist=P.lvHist.slice(0,5); }
+  let msg='', auto=0, mark=0;
+  if(mode==='first'){
+    P.lv=list; P.lvName=name;
+    // Katalog-Positionen nur verknüpfen, wenn Pos.-Nr. UND Text passen
+    P.catalog.forEach(c=>{ if(c.lv||!c.pos) return; const l=list.find(x=>x.oz===c.pos); if(l&&simT(c.text,l.text)>=0.5){c.lv=c.pos;auto++;} });
+    msg=`${list.length} LV-Positionen aus „${esc(name)}“ übernommen${auto?`, ${auto} Katalogpositionen über gleiche Pos.-Nr. und Text verknüpft`:''}.`;
+  } else if(mode==='merge'){
+    const have=new Set(P.lv.map(l=>l.oz)); const add=list.filter(l=>!have.has(l.oz)); P.lv=[...P.lv,...add];
+    P.lvName=(P.lvName?P.lvName+' + ':'')+name;
+    msg=`${add.length} neue Position(en) aus „${esc(name)}“ ergänzt. Bestehende Positionen blieben unverändert.`;
+  } else {
+    const om=new Map(P.lv.map(l=>[l.oz,l])); const used=new Set(P.catalog.map(c=>c.lv).filter(Boolean));
+    const next=list.map(n=>{ const o=om.get(n.oz); const r={...n}; if(o&&(r.ep==null||r.ep==='')&&o.ep!=null&&o.ep!=='') r.ep=o.ep; return r; });
+    const keep=P.lv.filter(o=>!list.some(n=>n.oz===o.oz)&&used.has(o.oz)).map(o=>({...o,entfallen:true}));
+    P.catalog.forEach(c=>{ if(!c.lv) return; const o=om.get(c.lv), n=next.find(x=>x.oz===c.lv); if(!n) return;
+      if(o&&simT(o.text,n.text)<0.999){ c.lvCheck=true; mark++; return; }
+      if(o&&(c.price==null||c.price===''||+c.price===+o.ep)&&n.ep!=null&&n.ep!=='') c.price=+n.ep; });
+    P.lv=[...next,...keep]; P.lvName=name;
+    msg=`Neue LV-Fassung „${esc(name)}“ übernommen: ${d.same.length} unverändert, ${d.changed.length} geändert, ${d.added.length} neu${keep.length?`, ${keep.length} entfallen (bleiben wegen Verwendung im Katalog)`:''}.${mark?` ${mark} Katalogposition(en) zur Prüfung markiert (⚠).`:''}`;
+  }
+  if(list.mask&&mode!=='merge'){P.d12=P.d12||{};P.d12.mask=list.mask;}
+  P._lvPend={};
+  $('#lv-msg').innerHTML=`<div class="info" style="margin-top:8px">${msg}</div>`;
+  changed(); renderLV(); renderCatalog(); renderKreise();
+}
+function restoreLv(i){ const h=P.lvHist?.[i]; if(!h) return; snapshot();
+  P.lvHist.splice(i,1); if(P.lv.length) P.lvHist.unshift({name:P.lvName||'LV',date:new Date().toISOString(),lv:clone(P.lv),mask:P.d12?.mask||null});
+  P.lv=clone(h.lv); P.lvName=h.name; if(h.mask){P.d12=P.d12||{};P.d12.mask=h.mask;} P._lvPend={};
+  $('#lv-msg').innerHTML=`<div class="info" style="margin-top:8px">Fassung „${esc(h.name)}“ wiederhergestellt.</div>`; changed(); renderLV(); renderCatalog(); }
+$('#lv-clear').onclick=()=>{ if(!P||!P.lv.length) return; $('#lv-msg').innerHTML=`<div class="confirm">LV aus dem Projekt entfernen? Die Verknüpfungen im Katalog bleiben gespeichert, und das LV lässt sich unter „Frühere Fassungen“ wiederherstellen.<div class="row" style="margin-top:6px"><button class="btn small danger" id="lvc-ok">Entfernen</button><button class="btn small" id="lvc-no">Abbrechen</button></div></div>`;
+  $('#lvc-no').onclick=()=>$('#lv-msg').innerHTML=''; $('#lvc-ok').onclick=()=>{snapshot();P.lvHist=P.lvHist||[];P.lvHist.unshift({name:P.lvName||'LV',date:new Date().toISOString(),lv:clone(P.lv),mask:P.d12?.mask||null});P.lvHist=P.lvHist.slice(0,5);P.lv=[];renderLV();$('#lv-msg').innerHTML='';changed();renderCatalog();}; };
 
 function lvAbrechnung(sum){
   // sum: Zusammenstellung je Katalogposition
@@ -1952,18 +2121,55 @@ const SEK_TYPES=[['2,5','2 x 2,5'],['4','2 x 4'],['6','2 x 6']];
 function sekCats(){ return SEK_TYPES.map(([q,lab])=>{ const re=new RegExp('H07RN[^\\d]*(2\\s*[x×]\\s*)?'+q.replace(',','[,.]')+'\\s*(mm|qmm)','i'); const c=catsOf('kabel').find(x=>re.test(x.text)); return {q,lab,id:c?c.id:'new:'+q,text:c?catLabel(c):`Sekundärkabel H07RN-F ${lab} mm² (neu im Katalog)`}; }); }
 function ensureSek(v){ if(!v||!v.startsWith('new:')) return v; const q=v.slice(4), lab=SEK_TYPES.find(x=>x[0]===q)[1]; const id='k-h07rn-'+q.replace(',','');
   if(!catById(id)) P.catalog.push({id,pos:'',text:`Sekundärkabel H07RN-F ${lab} mm² einziehen`,cat:'kabel',unit:'m',color:'#64748b'}); return id; }
+// Primärkabel: drei Standardkabel FLYCY 1x6 mm² (1/2, 3/6, 5/10 kV), Katalogpositionen und LV-Positionen
+const PRIM_STD=[['12','1/2'],['36','3/6'],['510','5/10']];
+function primStd(){ return PRIM_STD.map(([k,v])=>{ const re=new RegExp('FLYCY.*?\\b'+v.replace('/','\\s*/\\s*')+'\\s*kV','i');
+    // nur aus dem geladenen LV (GAEB) beziehen – nichts aus dem bestehenden Katalog übernehmen
+    const l=(P.lv||[]).find(x=>re.test(x.text)&&!/demont|zurück|ausbauen/i.test(x.text)); const c=l?P.catalog.find(x=>x.lv===l.oz):null;
+    return {k,v,l,id:c?c.id:l?'lv:'+l.oz:'k-flycy-'+k}; }); }
+function primOptions(cur){
+  const std=primStd(), ids=new Set(std.map(x=>x.id)), stdLv=new Set(std.filter(x=>x.l).map(x=>x.l.oz));
+  const linked=new Set(P.catalog.map(c=>c.lv).filter(Boolean));
+  const lv=(P.lv||[]).filter(l=>/FLYCY|Primär|\bkV\b/i.test(l.text)&&!/H07RN|Sekundär|demont|zurück|ausbauen/i.test(l.text)&&!stdLv.has(l.oz));
+  let h='<option value="">– keiner –</option><optgroup label="Standardkabel">'+std.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}${x.l?` title="LV ${esc(x.l.oz)} · ${esc(x.l.text)}"`:''}>FLYCY 1x6 mm² ${x.v} kV</option>`).join('')+'</optgroup>';
+  if(lv.length) h+='<optgroup label="Aus dem LV">'+lv.map(l=>{const c=P.catalog.find(x=>x.lv===l.oz); const val=c?c.id:'lv:'+l.oz; ids.add(val); return `<option value="${esc(val)}" ${val===cur?'selected':''}>${esc(l.oz)} · ${esc(String(l.text).slice(0,70))}</option>`;}).join('')+'</optgroup>';
+  if(cur&&!ids.has(cur)&&catById(cur)) h+=`<optgroup label="Bisher gewählt"><option value="${esc(cur)}" selected>${esc(catLabel(catById(cur)))}</option></optgroup>`;
+  return h; }
+function ensurePrim(v){ if(!v) return v;
+  const base=t=>({cat:'kabel',unit:'m',color:'#e5c000',resShaft:3,resEnd:2,...t});
+  const m=v.match(/^k-flycy-(\d+)$/); if(m){ const st=PRIM_STD.find(x=>x[0]===m[1]); if(st&&!catById(v)) P.catalog.push(base({id:v,pos:'',text:`FLYCY 1x6 mm² ${st[1]} kV`})); return v; }
+  if(v.startsWith('lv:')){ const oz=v.slice(3); const ex=P.catalog.find(c=>c.lv===oz); if(ex) return ex.id; const l=P.lv.find(x=>x.oz===oz); if(!l) return '';
+    const id='k-lv-'+uid(); P.catalog.push(base({id,pos:oz,lv:oz,text:l.text,unit:l.unit||'m',price:l.ep??''})); return id; }
+  return v; }
+/* Nach dem Laden des LV: Standard-Primärkabel mit den LV-Positionen abgleichen (Abfrage) */
+function primLvState(){ return PRIM_STD.map(([k,v])=>{ const re=new RegExp('FLYCY.*?\\b'+v.replace('/','\\s*/\\s*')+'\\s*kV','i');
+  const l=(P.lv||[]).find(x=>re.test(x.text)&&!/demont|zurück|ausbauen/i.test(x.text)); const c=catById('k-flycy-'+k);
+  const used=P.circuits.filter(kr=>kr.cat==='k-flycy-'+k).length; return {k,v,l,c,used,linked:!!(c&&l&&c.lv===l.oz)}; }); }
+function linkPrimLv(k){ const st=primLvState().find(x=>x.k===k); if(!st||!st.l) return; const id='k-flycy-'+k;
+  if(!st.c) ensurePrim(id); const c=catById(id); c.lv=st.l.oz; c.pos=st.l.oz; if(st.l.unit) c.unit=normUnit(st.l.unit)==='m'?'m':st.l.unit; if(st.l.ep!=null&&st.l.ep!=='') c.price=st.l.ep; }
+function renderPrimLv(){ const el=$('#lv-prim'); if(!el) return; if(!P.lv.length){el.innerHTML='';return;}
+  const st=primLvState(); const found=st.filter(x=>x.l);
+  if(!found.length){ el.innerHTML=`<div class="lv-prim">Im LV wurden keine Standard-Primärkabel (FLYCY 1x6 mm² 1/2, 3/6, 5/10 kV) gefunden. Weitere Primärkabel aus dem LV kannst du im Stromkreis unter „Aus dem LV“ wählen.</div>`; return; }
+  const open=found.filter(x=>!x.linked);
+  el.innerHTML=`<div class="lv-prim"><b>Standard-Primärkabel im LV gefunden</b> – Position, Einheit und Preis werden aus dem LV übernommen.
+    <table>${st.map(x=>`<tr><td>FLYCY 1x6 mm² ${x.v} kV</td><td>${x.l?'→ LV '+esc(x.l.oz)+' · '+esc(String(x.l.text).slice(0,60)):'<span class="note">nicht im LV</span>'}</td><td>${x.l?(x.linked?'✓ verknüpft':`<button class="btn small" data-plink="${x.k}">Verknüpfen</button>`):''}</td><td class="note">${x.used?x.used+' Stromkreis(e)':''}</td></tr>`).join('')}</table>
+    ${open.length>1?`<div style="margin-top:6px"><button class="btn small primary" id="plink-all">Alle verknüpfen</button></div>`:''}</div>`;
+  el.querySelectorAll('[data-plink]').forEach(b=>b.onclick=()=>{snapshot();linkPrimLv(b.dataset.plink);changed();renderLV();renderCatalog();renderKreise();toast('Primärkabel mit dem LV verknüpft.');});
+  const all=$('#plink-all'); if(all) all.onclick=()=>{snapshot();open.forEach(x=>linkPrimLv(x.k));changed();renderLV();renderCatalog();renderKreise();toast(`${open.length} Primärkabel mit dem LV verknüpft.`);};
+}
+function syncPc(){ const on=$('#kr-pc-on').checked; $('#kr-pcol').disabled=!on; $('#kr-pc-txt').textContent=on?'':'keine'; }
 function sysCol(sy,cur){ const l=SYS_COL[(sy||'').toUpperCase()]; if(!l) return cur; return l.includes(cur)?cur:l[0]; }
 function renderSysSwatches(){ const sy=$('#kr-sy').value.trim().toUpperCase(), el=$('#kr-sw'); const l=SYS_COL[sy]||[];
   el.innerHTML=l.map(c=>`<button type="button" class="sw" data-c="${c}" title="${c}" style="width:22px;height:22px;border-radius:6px;border:${$('#kr-col').value===c?'2px solid #0d1112':'1px solid #9ca3af'};background:${c};cursor:pointer;padding:0"></button>`).join('');
   el.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{$('#kr-col').value=b.dataset.c;renderSysSwatches();}); }
 function renderKreise(){
   if(!P) return; const t=$('#kr-tbl');
-  $('#kr-cat').innerHTML=`<option value="">– keiner –</option>`+catsOf('kabel').filter(isPrim).map(c=>`<option value="${esc(c.id)}">${esc(catLabel(c))}</option>`).join('');
+  { const cur=$('#kr-cat').value; $('#kr-cat').innerHTML=primOptions(''); if(cur&&[...$('#kr-cat').options].some(o=>o.value===cur)) $('#kr-cat').value=cur; }
   $('#kr-sek').innerHTML=`<option value="">– keiner –</option>`+sekCats().map(x=>`<option value="${esc(x.id)}" ${x.q==='4'?'selected':''}>H07RN-F ${x.lab} mm²</option>`).join('');
   if(!P.circuits.length){t.innerHTML=`<tbody><tr><td class="empty">Noch keine Stromkreise. Lege z. B. „ANW TXC 14“ an.</td></tr></tbody>`;$('#kr-detail').hidden=true;return;}
   t.innerHTML=`<thead><tr><th></th><th>Stromkreis</th><th>Primär- / Sekundärkabel</th><th class="num">Kabelabschnitte</th><th class="num">Kabel gesamt m</th><th class="num">Feuer</th><th></th></tr></thead><tbody>`+P.circuits.map(k=>{
     const cs=P.cables.filter(c=>c.kreis===k.id), fs=P.nodes.filter(n=>n.kind==='produkt'&&n.kreis===k.id); const L=cs.reduce((a,c)=>a+cableRoute(c).total*(c.stand??100)/100,0);
-    return `<tr data-kr="${esc(k.id)}" class="${krSel===k.id?'sel':''}" style="cursor:pointer"><td><span class="sw" style="background:${esc(k.color||'#e5c000')};border:1px solid #9ca3af"></span></td><td><b>${esc(k.name)}</b></td><td>${esc(catById(k.cat)?.text||'–')}${k.sek?`<div class="note">Sek.: ${esc(catById(k.sek)?.text||'')}</div>`:''}</td><td class="num">${cs.length}</td><td class="num">${fmt(L,1)}</td><td class="num">${fs.length}</td>
+    return `<tr data-kr="${esc(k.id)}" class="${krSel===k.id?'sel':''}" style="cursor:pointer"><td><span class="sw" style="background:${esc(k.color||'#e5c000')};border:1px solid #9ca3af"></span></td><td><b>${esc(k.name)}</b></td><td>${k.pcolor?`<span class="sw" title="Farbe Primärkabel" style="background:${esc(k.pcolor)};border:1px solid #9ca3af;vertical-align:middle;margin-right:5px"></span>`:''}${esc(catById(k.cat)?.text||'–')}${k.sek?`<div class="note">Sek.: ${esc(catById(k.sek)?.text||'')}</div>`:''}</td><td class="num">${cs.length}</td><td class="num">${fmt(L,1)}</td><td class="num">${fs.length}</td>
       <td style="white-space:nowrap"><button class="btn small" data-kram="${esc(k.id)}">Aufmaß</button> <button class="btn small danger" data-krdel="${esc(k.id)}">✕</button></td></tr>`;}).join('')+'</tbody>';
   t.querySelectorAll('[data-kr]').forEach(tr=>tr.onclick=e=>{if(e.target.closest('button')) return;krSel=tr.dataset.kr;renderKreise();});
   t.querySelectorAll('[data-kram]').forEach(b=>b.onclick=()=>{amKreis=b.dataset.kram;showView('aufmass');});
@@ -1973,7 +2179,8 @@ function renderKreise(){
   const cs=P.cables.filter(c=>c.kreis===k.id), fs=P.nodes.filter(n=>n.kind==='produkt'&&n.kreis===k.id).sort((a,b)=>String(a.name).localeCompare(String(b.name),'de',{numeric:true}));
   const am=aufmass(null,k.id);
   d.innerHTML=`<div class="toolbar"><h2>${esc(k.name)}</h2><span class="grow"></span>
-      <label class="note" for="krd-cat">Primär</label><select id="krd-cat" style="width:auto">${'<option value="">– keiner –</option>'+catsOf('kabel').filter(c=>isPrim(c)||c.id===k.cat).map(c=>`<option value="${esc(c.id)}" ${c.id===k.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}</select>
+      <label class="note" for="krd-cat">Primär</label><select id="krd-cat" style="width:auto">${primOptions(k.cat)}</select>
+      <label class="note" style="display:flex;gap:5px;align-items:center" title="Optional: eigene Farbe für das Primärkabel im Plan"><input type="checkbox" id="krd-pc-on" ${k.pcolor?'checked':''}> Farbe Primär</label><input type="color" id="krd-pcol" value="${esc(k.pcolor||'#e5c000')}" ${k.pcolor?'':'disabled'} aria-label="Farbe Primärkabel">
       <label class="note" for="krd-sek">Sekundär</label><select id="krd-sek" style="width:auto"><option value="">– keiner –</option>${sekCats().map(x=>`<option value="${esc(x.id)}" ${x.id===k.sek?'selected':''}>H07RN-F ${x.lab} mm²</option>`).join('')}</select>
       <input type="color" id="krd-col" value="${esc(k.color||'#e5c000')}" aria-label="Farbe">
       <label class="note" style="display:flex;gap:5px;align-items:center"><input type="checkbox" id="krd-elst" ${k.elst?'checked':''}> mit Einzellampensteuerung (ELST)</label>
@@ -1985,7 +2192,9 @@ function renderKreise(){
     <div class="tbl"><table><thead><tr><th>Feuer-ID</th><th>Typ</th><th>Ausführung</th><th class="num">Stand</th></tr></thead><tbody>${fs.map(n=>`<tr><td><b>${esc(n.name)}</b></td><td>${esc(catById(n.cat)?.text||'–')}</td><td>${esc(n.ausf||'')}</td><td class="num">${n.stand??100} %</td></tr>`).join('')||'<tr><td colspan="4" class="empty">Noch keine Feuer zugeordnet.</td></tr>'}</tbody></table></div>
     <h3 style="margin:14px 0 4px">Mengen dieses Stromkreises</h3>
     <div class="tbl"><table><thead><tr><th>Pos.</th><th>Leistung</th><th class="num">Menge</th><th>Einheit</th></tr></thead><tbody>${am.sum.map(x=>`<tr><td>${esc(x.cat.lv||x.cat.pos||'')}</td><td>${esc(x.cat.text)}</td><td class="num"><b>${fmt(x.qty,x.cat.unit==='m'?2:2)}</b></td><td>${esc(x.cat.unit)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">–</td></tr>'}</tbody></table></div>`;
-  $('#krd-cat').onchange=e=>{snapshot();k.cat=e.target.value;changed();renderKreise();};
+  $('#krd-cat').onchange=e=>{snapshot();k.cat=ensurePrim(e.target.value);changed();renderKreise();if(typeof renderCatalog==='function') renderCatalog();};
+  $('#krd-pc-on').onchange=e=>{snapshot();k.pcolor=e.target.checked?$('#krd-pcol').value:'';changed();draw();renderKreise();};
+  $('#krd-pcol').onchange=e=>{snapshot();k.pcolor=e.target.value;changed();draw();renderKreise();};
   $('#krd-sek').onchange=e=>{snapshot();k.sek=ensureSek(e.target.value);changed();renderKreise();};
   $('#krd-col').onchange=e=>{snapshot();k.color=e.target.value;changed();draw();renderKreise();};
   $('#krd-elst').onchange=e=>{snapshot();k.elst=e.target.checked;changed();};
@@ -1994,14 +2203,14 @@ function renderKreise(){
 }
 $('#kr-add').onclick=()=>{$('#kr-form').hidden=false;$('#kr-st').focus();renderSysSwatches();};
 $('#kr-sy').addEventListener('input',()=>{const sy=$('#kr-sy').value.trim().toUpperCase(); $('#kr-col').value=sysCol(sy,$('#kr-col').value);
-  const g=catsOf('kabel').filter(isPrim).find(c=>new RegExp('\\b'+sy+'\\b','i').test(c.text)); if(g&&sy.length>=3) $('#kr-cat').value=g.id; renderSysSwatches();});
+  renderSysSwatches();});
 $('#kr-col').addEventListener('input',renderSysSwatches);
+$('#kr-pc-on').addEventListener('change',syncPc);
 $('#kr-x').onclick=()=>$('#kr-form').hidden=true;
 $('#kr-ok').onclick=()=>{const st=$('#kr-st').value.trim(),sy=$('#kr-sy').value.trim().toUpperCase(),nr=$('#kr-nr').value.trim();if(!sy){toast('Bitte das System angeben, z. B. TXC.');return;}
   const name=[st.toUpperCase(),sy,nr].filter(Boolean).join(' '); if(P.circuits.some(k=>k.name===name)){toast('Diesen Stromkreis gibt es schon.');return;}
-  snapshot();const k={id:'k'+uid(),name,station:st.toUpperCase(),system:sy,nr,cat:$('#kr-cat').value,sek:ensureSek($('#kr-sek').value),color:$('#kr-col').value};
-  if(!k.cat){const guess=catsOf('kabel').filter(isPrim).find(c=>new RegExp('\\b'+sy+'\\b','i').test(c.text));if(guess) k.cat=guess.id;}
-  P.circuits.push(k);krSel=k.id;$('#kr-nr').value='';$('#kr-form').hidden=true;changed();renderKreise();renderToolOpts();toast(`Stromkreis ${name} angelegt.`);};
+  snapshot();const k={id:'k'+uid(),name,station:st.toUpperCase(),system:sy,nr,cat:ensurePrim($('#kr-cat').value),sek:ensureSek($('#kr-sek').value),color:$('#kr-col').value,pcolor:$('#kr-pc-on').checked?$('#kr-pcol').value:''};
+  P.circuits.push(k);krSel=k.id;$('#kr-nr').value='';$('#kr-form').hidden=true;changed();renderKreise();if(typeof renderCatalog==='function') renderCatalog();renderToolOpts();toast(`Stromkreis ${name} angelegt.`);};
 
 /* =====================================================================
    Vollständigkeitsprüfung
@@ -2424,20 +2633,20 @@ function renderWizard(){ const st=WZ_STEPS[WZ.step][0];
     b.innerHTML=`<h3>Leistungsverzeichnis</h3><p class="lead">GAEB X83 (auch X81–X86), Excel oder CSV. Die Positionen stehen danach im Werkzeug zur Auswahl, Langtexte werden mit übernommen.</p>
       <div class="wz-drop" id="wz-drop-lv"><b>LV-Datei hierher ziehen oder klicken</b><span class="note">.x83 · .xlsx · .csv</span></div>
       ${WZ.lvMsg?`<div style="margin-top:10px">${WZ.lvMsg}</div>`:P.lv.length?`<div class="info" style="margin-top:10px">${P.lv.length} LV-Positionen im Projekt${P.lvName?` („${esc(P.lvName)}“)`:''}.</div>`:''}
-      <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" id="wz-lvcat" ${WZ.lvCat!==false?'checked':''}> LV-Positionen als Leistungen übernehmen (Feuer, Kabel, Schachtausbau … nach Kurztext zugeordnet; Standardkatalog wird ersetzt)</label>
+      <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:12px"><input type="checkbox" id="wz-lvcat" ${WZ.lvCat!==false?'checked':''}> LV-Positionen gleich in den Katalog übernehmen (Bereich nach Kurztext vorgeschlagen, Tiefbau ausgenommen – später unter „LV &amp; Katalog“ prüfbar)</label>
       ${WZ.lvCatMsg?`<p class="note">${WZ.lvCatMsg}</p>`:''}`;
     $('#wz-lvcat').onchange=e=>WZ.lvCat=e.target.checked;
     wzDrop('#wz-drop-lv','.x81,.x82,.x83,.x84,.x86,.xml,.xlsx,.xls,.csv,.txt',false,async fs=>{ await wzFeed('#in-lv',fs[0]); WZ.lvMsg=$('#lv-msg').innerHTML;
-      if(WZ.lvCat!==false&&P.lv.length){ const n=lvToCatalog(true); const by={}; P.catalog.forEach(c=>by[c.cat]=(by[c.cat]||0)+1); WZ.lvCatMsg=`${n} Leistungen angelegt – ${Object.entries(by).map(([k,v])=>`${CATS[k]||k}: ${v}`).join(' · ')}. Zuordnung später unter „LV & Katalog“ anpassbar.`; }
+      if(WZ.lvCat!==false&&P.lv.length){ const n=lvToCatalog(); const by={}; P.catalog.forEach(c=>by[c.cat]=(by[c.cat]||0)+1); WZ.lvCatMsg=`${n} Leistungen angelegt – ${Object.entries(by).map(([k,v])=>`${CATS[k]||k}: ${v}`).join(' · ')}. Zuordnung später unter „LV & Katalog“ anpassbar.`; }
       renderWizard(); }); }
   else if(st==='kreise'){ P.circuits.forEach(k=>sysCount[k.system]=(sysCount[k.system]||0)+1);
-    b.innerHTML=`<h3>Stromkreise</h3><p class="lead">Eine Zeile je Kreis, z. B. <b>ANW TXE 05</b> oder <b>TX TXC 26</b> (Station · System · Nummer). Farbe, Primär- und Sekundärkabel setzt die App nach System.</p>
+    b.innerHTML=`<h3>Stromkreise</h3><p class="lead">Eine Zeile je Kreis, z. B. <b>ANW TXE 05</b> oder <b>TX TXC 26</b> (Station · System · Nummer). Die Farbe setzt die App nach System, das Primärkabel wählst du danach unter „Stromkreise“.</p>
       <label class="f">Stromkreise<textarea id="wz-kr" rows="7" style="width:100%;font:inherit" placeholder="ANW TXE 05&#10;ANW TXC 14&#10;ANW STB 03&#10;ANW TGS 05"></textarea></label>
       <div class="row" style="margin-top:8px"><button class="btn small primary" id="wz-kr-add">Übernehmen</button><span class="note" id="wz-kr-msg"></span></div>
       ${P.circuits.length?`<p class="note" style="margin-top:12px">Im Projekt: ${P.circuits.length} Kreise – ${Object.entries(sysCount).map(([k,v])=>`${esc(k)} ${v}`).join(' · ')}</p>`:''}`;
     $('#wz-kr-add').onclick=()=>{ const n=wzAddKreise($('#wz-kr').value); $('#wz-kr').value=''; renderWizard(); toast(n?`${n} Stromkreis(e) angelegt.`:'Keine neuen Stromkreise erkannt.'); }; }
   else if(st==='fertig'){
-    b.innerHTML=`<h3>Fertig eingerichtet</h3><p class="lead">So geht es weiter: links einen Stromkreis wählen, mit „Erfassen“ Feuer, Schilder und Schächte anklicken, mit „Kabel“ die Kabel ziehen.</p>
+    b.innerHTML=`<h3>Fertig eingerichtet</h3><p class="lead">So geht es weiter: links einen Stromkreis wählen, oben Montage oder Demontage einstellen, mit „Standort“ wählen, was dort steht, und die Standorte im Plan anklicken, mit „Kabel“ die Kabel ziehen.</p>
       <div class="wz-sum"><span>Projekt</span><b>${esc(P.name)}${P.kunde?' · '+esc(P.kunde):''}</b>
       <span>Schächte</span><span>${P.nodes.filter(n=>n.kind==='schacht').length}</span>
       <span>Pläne</span><span>${P.sheets.length} (${P.sheets.filter(x=>x.T).length} eingepasst)</span>
@@ -2451,19 +2660,15 @@ async function wzFeed(inputSel,file){ // vorhandene Import-Logik wiederverwenden
   const inp=$(inputSel); const dt=new DataTransfer(); dt.items.add(file); inp.files=dt.files;
   await new Promise(res=>{ const h=inp.onchange; Promise.resolve(h({target:inp})).then(res,res); }); }
 // LV-Positionen als Leistungen in den Katalog übernehmen (Kategorie nach Kurztext/Einheit)
-function lvToCatalog(replaceStd){ if(!P||!P.lv.length) return 0; snapshot();
-  if(replaceStd){ const used=new Set(); P.nodes.forEach(n=>{used.add(n.cat);Object.keys(n.ausbau||{}).forEach(k=>used.add(k.split('@')[0]));}); P.cables.forEach(c=>used.add(c.cat)); P.edges.forEach(e=>used.add(e.cat));
-    P.catalog=P.catalog.filter(c=>c.lv||used.has(c.id)); }
-  let n=0; for(const l of P.lv){ if(P.catalog.some(c=>c.lv===l.oz)) continue; const t=l.text||'', u=normUnit(l.unit||'');
-    const cat=DEM_RX.test(t)?'sonst':/kabel|leitung|H07RN|FLYCY|NYY|N2XS/i.test(t)&&u==='m'?'kabel':/schacht/i.test(t)&&u==='stk'?'schacht':u==='m'&&/rohr|trasse|graben|kabelschutz|kabelfuge|verband/i.test(t)?'trasse':/feuer|rollverkehrszeichen|leuchte|\bfeuer/i.test(t)&&u==='stk'?'produkt':/stecker|buchse|transformator|trafo|schild|muffe|abdicht|verbinder|klemme/i.test(t)?'ausbau':'sonst';
-    P.catalog.push({id:'lv-'+l.oz,pos:l.oz,lv:l.oz,text:t,unit:l.unit||'',price:l.ep||0,cat,lang:l.lang||'',color:cat==='kabel'?'#e5c000':cat==='trasse'?'#7c3aed':'#e11d1d',showInShaft:cat==='ausbau'&&/stecker|buchse|schild|abdicht/i.test(t)}); n++; }
-  changed(); return n; }
+function lvToCatalog(){ if(!P||!P.lv.length) return 0; const pend=P._lvPend=P._lvPend||{}; const linked=oz=>P.catalog.some(c=>c.lv===oz);
+  P.lv.forEach(l=>{ if(!(l.oz in pend)) pend[l.oz]=linked(l.oz)?'':guessCat(l); });
+  const n=P.lv.filter(l=>!linked(l.oz)&&pend[l.oz]).length; if(n) takeLv(); return n; }
 function wzAddKreise(txt){ let n=0; const lines=String(txt||'').split(/[\n;]+/).map(l=>l.trim()).filter(Boolean); snapshot();
   for(const l of lines){ const parts=l.toUpperCase().replace(/[-_]/g,' ').split(/\s+/).filter(Boolean); let st='',sy='',nr='';
     if(parts.length>=3){ [st,sy]=parts; nr=parts.slice(2).join(' '); } else if(parts.length===2){ [sy,nr]=parts; } else continue;
     const name=[st,sy,nr].filter(Boolean).join(' '); if(P.circuits.some(k=>k.name===name)) continue;
-    const prim=catsOf('kabel').filter(isPrim).find(c=>sysMatch(sy,c.text)); const col=(SYS_COL[sy]||['#e5c000'])[0];
-    P.circuits.push({id:'k'+uid(),name,station:st,system:sy,nr,cat:prim?.id||'',sek:sekDefault(),color:col}); n++; }
+    const col=(SYS_COL[sy]||['#e5c000'])[0];
+    P.circuits.push({id:'k'+uid(),name,station:st,system:sy,nr,cat:'',sek:sekDefault(),color:col}); n++; }
   if(n) changed(); return n; }
 $('#wz-close').onclick=closeWizard;
 $('#wz').addEventListener('keydown',e=>{ if(e.key==='Escape') closeWizard(); e.stopPropagation(); });
@@ -2586,5 +2791,68 @@ new ResizeObserver(resize).observe($('#cv-wrap'));
 window.addEventListener('beforeunload',()=>{ if(dirty) persistNow(); });
 const startView=(location.hash||'').slice(1); if(['aufmass','kreise','pruefung','fremd','katalog','projekte'].includes(startView)) showView(startView);
 setTool('erfassen'); resize(); updateScale(); renderAll(); initStore();
+
+$('#lv-take').onclick=()=>takeLv();
+$('#lv-import').addEventListener('click',()=>fold('#lv-toggle','#lv-body',true));
+function fold(btn,body,open){ const b=$(btn); if(open===undefined) open=b.getAttribute('aria-expanded')!=='true'; b.setAttribute('aria-expanded',open); $(body).hidden=!open; }
+$('#lv-toggle').onclick=()=>fold('#lv-toggle','#lv-body');
+$('#cat-toggle').onclick=()=>fold('#cat-toggle','#cat-body');
+['#cat-add','#cat-load-std'].forEach(id=>$(id).addEventListener('click',()=>fold('#cat-toggle','#cat-body',true)));
+
+/* =====================================================================
+   Drag & Drop: Pläne und andere Dateien ins Fenster ziehen (auch mehrere Dateien oder ganze Ordner)
+   PDF/PNG/JPG → Pläne (in „Fremdaufmaße“ → Fremdaufmaß) · .json → Projektdatei · GAEB .x8x → LV
+   .d11/.d12 → Fremdaufmaß · Excel/CSV → LV (Ansicht LV & Katalog), Fremdaufmaß (Ansicht Fremdaufmaße), sonst Schachtliste
+   ===================================================================== */
+(function(){
+  const ov=$('#drop-ov'); let depth=0;
+  const curView=()=>document.querySelector('nav button.active')?.dataset.view||'plan';
+  const hasFiles=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+  const hint=()=>{ const v=curView(); $('#drop-hint').textContent=v==='fremd'?'Fremdaufmaße (PDF, Excel, CSV, D11/D12) – auch mehrere oder Ordner':v==='katalog'?'LV (GAEB X83, Excel, CSV) oder Pläne':v==='projekte'?'Projektdatei (.json) oder Pläne':'Pläne (PDF, PNG, JPG) – einzeln, mehrere oder ganze Ordner'; };
+  const readAll=rd=>new Promise(res=>{ const out=[]; const step=()=>rd.readEntries(es=>{ if(!es.length) return res(out); out.push(...es); step(); },()=>res(out)); step(); });
+  async function walk(entry,acc){
+    if(!entry) return;
+    if(entry.isFile){ await new Promise(r=>entry.file(f=>{acc.push(f);r();},()=>r())); }
+    else if(entry.isDirectory){ const es=await readAll(entry.createReader()); for(const e of es.sort((a,b)=>a.name.localeCompare(b.name,'de',{numeric:true}))) await walk(e,acc); }
+  }
+  async function collect(dt){
+    const items=[...(dt.items||[])].filter(i=>i.kind==='file');
+    const entries=items.map(i=>i.webkitGetAsEntry?i.webkitGetAsEntry():null);
+    if(entries.some(Boolean)){ const acc=[]; for(const en of entries) await walk(en,acc); if(acc.length) return acc; }
+    return [...(dt.files||[])];
+  }
+  const ext=f=>(f.name.match(/\.([^.]+)$/)||['',''])[1].toLowerCase();
+  const fake=f=>({target:{files:[f],value:''}});
+  async function route(files){
+    files=files.filter(f=>!f.name.startsWith('.'));
+    if(!files.length){ toast('Keine verwendbaren Dateien gefunden.'); return; }
+    const v=curView();
+    const prj=files.filter(f=>ext(f)==='json');
+    if(prj.length){ await $('#in-prj').onchange(fake(prj[0])); if(prj.length>1) toast('Es wurde nur die erste Projektdatei geöffnet.',4000); return; }
+    if(!P){ toast('Bitte zuerst ein Projekt anlegen oder öffnen.'); return; }
+    const img=[],lv=[],fr=[],tab=[],skip=[];
+    for(const f of files){ const x=ext(f);
+      if(['pdf','png','jpg','jpeg'].includes(x)) (v==='fremd'?fr:img).push(f);
+      else if(/^x8[1-6]$/.test(x)||x==='xml') lv.push(f);
+      else if(['d11','d12'].includes(x)) fr.push(f);
+      else if(['xlsx','xls','csv','txt'].includes(x)) (v==='fremd'?fr:v==='katalog'?lv:tab).push(f);
+      else skip.push(f); }
+    if(img.length){ if(Store.mode==='db'&&!Store.assets){ toast('Du hast keine Berechtigung, Pläne hochzuladen.',4000); } else { showView('plan'); await addPdfFiles(img); } }
+    if(fr.length) await addFremd(fr);
+    if(lv.length){ fold('#lv-toggle','#lv-body',true); await $('#in-lv').onchange(fake(lv[0])); if(lv.length>1) toast('Es wurde nur das erste LV eingelesen.',4000); }
+    if(tab.length) await $('#in-list').onchange(fake(tab[0]));
+    if(skip.length) toast(`${skip.length} Datei(en) übersprungen (Format nicht unterstützt): ${skip.slice(0,3).map(f=>f.name).join(', ')}${skip.length>3?' …':''}`,6000);
+  }
+  window.addEventListener('dragenter',e=>{ if(!hasFiles(e)) return; e.preventDefault(); depth++; hint(); ov.hidden=false; });
+  const onLv=e=>!!(e.target&&e.target.closest&&e.target.closest('#lv-card'));
+  window.addEventListener('dragover',e=>{ if(!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect='copy';
+    const lv=onLv(e); $('#lv-card')?.classList.toggle('dragover',lv); if(lv) $('#drop-hint').textContent='GAEB-LV (X81–X86) oder Excel/CSV – hier loslassen'; else hint(); });
+  window.addEventListener('dragleave',e=>{ if(!hasFiles(e)) return; depth=Math.max(0,depth-1); if(!depth){ ov.hidden=true; $('#lv-card')?.classList.remove('dragover'); } });
+  window.addEventListener('drop',async e=>{ if(!hasFiles(e)) return; e.preventDefault(); depth=0; ov.hidden=true; const lv=onLv(e); $('#lv-card')?.classList.remove('dragover');
+    try{ const files=await collect(e.dataTransfer);
+      if(lv){ const f=files.find(f=>/^(x8[1-6]|xml|xlsx|xls|csv|txt)$/.test(ext(f))); if(!f){toast('Bitte eine GAEB-Datei (X81–X86) oder Excel/CSV ablegen.');return;} if(!P){toast('Bitte zuerst ein Projekt anlegen oder öffnen.');return;}
+        fold('#lv-toggle','#lv-body',true); await $('#in-lv').onchange(fake(f)); return; }
+      await route(files); }catch(err){ toast('Dateien konnten nicht übernommen werden: '+(err.message||err),5000); } });
+})();
 </script>
 </body></html>
