@@ -757,6 +757,7 @@ function renderSigns(){
         <button class="btn small" data-act="dup">Duplizieren</button>
         <button class="btn small" data-act="up" ${si===0?'disabled':''}>▲</button>
         <button class="btn small" data-act="down" ${si===state.signs.length-1?'disabled':''}>▼</button>
+        ${isLoneLocation(sign)?`<button class="btn small" data-act="toggleBorder" title="Gelben Rand des Standortzeichens ein- oder ausschalten (Norm: mit Rand, A14 5.4.3.26 / CS N.785(c)(2))" style="${sign.locBorder!==false?'background:#ffd400;border-color:#e5c000;font-weight:600;color:#0d1112':'background:#f1f1ef;color:#6c6f73'}">Gelber Rand: ${sign.locBorder!==false?'an':'aus'}</button>`:''}
         <button class="btn small" data-act="svg">SVG-Blatt</button>
         <button class="btn small" data-act="pdf">PDF-Blatt</button>
         <button class="btn small danger" data-act="del">Löschen</button>
@@ -842,6 +843,7 @@ function renderSigns(){
         if(a==='up'){ [state.signs[si-1],state.signs[si]]=[state.signs[si],state.signs[si-1]]; }
         if(a==='down'){ [state.signs[si+1],state.signs[si]]=[state.signs[si],state.signs[si+1]]; }
         if(a==='addpanel'){ sign.panels.push({type:'direction', text:'', arrow:'right'}); }
+        if(a==='toggleBorder'){ sign.locBorder = (sign.locBorder===false); renderSigns(); renderOverview(); return; }
         if(a==='svg'){ exportSVG([sign], fileName(sign,'svg')); return; }
         if(a==='pdf'){ exportPDF([sign], fileName(sign,'pdf')); return; }
         renderSigns(); renderOverview();
@@ -2470,7 +2472,7 @@ function openDialog(path,msg){
 if(OPEN_PARAM){ (async()=>{ if(!SP_SAVE.clientId){ openDialog(OPEN_PARAM); return; } try{ await openFromSP(OPEN_PARAM,false); }catch(e){ openDialog(OPEN_PARAM, e.message); } })(); }
 
 /* ================= Versionshinweis: neuere Version online? ================= */
-const APP_VERSION='2026-12-02.2';
+const APP_VERSION='2026-12-02.3';
 (function(){
   const f=document.querySelector('footer.site'); if(f){ const v=document.createElement('span'); v.style.cssText='margin-left:auto;color:#888;font-size:12px'; v.textContent='Version '+APP_VERSION; f.appendChild(v); }
   if(!/^https?:/.test(location.protocol)) return;
