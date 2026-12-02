@@ -814,7 +814,8 @@ function renderSigns(){
           const k=2*sign.panels.filter(p=>!PANEL_TYPES[p.type].symbol).length, mins=k? T0-k*normMargin(sign) : T0;
           if(!(v>0)) v=T0; if(k && v<mins){ v=mins; toast('Kürzer geht nicht – die seitlichen Ränder wären 0 mm'); }
           sign.lenMM = (v!==T0) ? v : ''; }
-        else if(f==='marginMM'||f==='wordGapMM'||f==='outerH'){ let v=Math.round(Number(el.value)); const def = f==='marginMM'?normMargin(sign) : f==='outerH'?outerHDefault(sign) : Math.round(0.5*sign.h); if(f==='outerH' && v<faceHeight(sign)){ v=faceHeight(sign); toast('Gesamthöhe kann nicht kleiner als die Schildhöhe ('+faceHeight(sign)+' mm) sein'); } sign[f] = (v>0 && v!==def) ? v : ''; }   // Standardwert = keine Abweichung else sign[f] = el.value;
+        else if(f==='marginMM'||f==='wordGapMM'||f==='outerH'){ let v=Math.round(Number(el.value)); const def = f==='marginMM'?normMargin(sign) : f==='outerH'?outerHDefault(sign) : Math.round(0.5*sign.h); if(f==='outerH' && v<faceHeight(sign)){ v=faceHeight(sign); toast('Gesamthöhe kann nicht kleiner als die Schildhöhe ('+faceHeight(sign)+' mm) sein'); } sign[f] = (v>0 && v!==def) ? v : ''; }   // Standardwert = keine Abweichung
+        else sign[f] = el.value;
         if(f==='norm'){ sign.faceMode = sign.faceMode||'norm'; }
         if(f==='name'||f==='location'||f==='description'||f==='number'){ if(f==='number') sign.number=String(el.value).replace(/^[^0-9A-Za-z]+/,'').trim(); renderOverview(); return; }
         if(f==='codeNo'){ /* Empfehlung anwenden */ sign.h = recommendedHeight(sign); }
@@ -2469,7 +2470,7 @@ function openDialog(path,msg){
 if(OPEN_PARAM){ (async()=>{ if(!SP_SAVE.clientId){ openDialog(OPEN_PARAM); return; } try{ await openFromSP(OPEN_PARAM,false); }catch(e){ openDialog(OPEN_PARAM, e.message); } })(); }
 
 /* ================= Versionshinweis: neuere Version online? ================= */
-const APP_VERSION='2026-12-02.1';
+const APP_VERSION='2026-12-02.2';
 (function(){
   const f=document.querySelector('footer.site'); if(f){ const v=document.createElement('span'); v.style.cssText='margin-left:auto;color:#888;font-size:12px'; v.textContent='Version '+APP_VERSION; f.appendChild(v); }
   if(!/^https?:/.test(location.protocol)) return;
