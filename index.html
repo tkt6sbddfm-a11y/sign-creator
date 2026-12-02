@@ -389,8 +389,8 @@
    EASA 2 H = 400/600/800 (= ICAO 7. Ausg. 2016). Übrige Werte identisch.
    ============================================================ */
 const NORM_INFO = {
-  ICAO: {name:'ICAO Annex 14 Vol. I (9. Ausg. 2022)', short:'ICAO', face:'App. 4 Nr. 10 / Tab. 5-5', height:'App. 4 Nr. 1', vmargin:'H/4 (min)'},
-  EASA: {name:'EASA CS-ADR-DSN Issue 7 (2025)',        short:'EASA', face:'CS N.775(c)(18) / Tab. N-1', height:'Tab. N-2', vmargin:'H/2'},
+  ICAO: {name:'ICAO Annex 14 Vol. I (9. Ausg. 2022)', short:'ICAO', face:'Abb. A4-4; App. 4 Nr. 10 / Tab. 5-5', height:'App. 4 Nr. 1', vmargin:'H/4 (min)', fig:'Abb. A4-4', border:'App. 4 Nr. 12 b) / A14 5.4.3.26'},
+  EASA: {name:'EASA CS-ADR-DSN Issue 7 (2025)',        short:'EASA', face:'Abb. N-3; CS N.775(c)(18) / Tab. N-1', height:'Tab. N-2', vmargin:'H/2', fig:'Abb. N-3', border:'CS N.775(c)(20)(ii) / N.785(c)(2)'},
 };
 function makeDefaults(norm){
   const easa = norm==='EASA';
@@ -531,16 +531,19 @@ function isSingleDesignator(gl, solo){
 /* Faktor für Ränder und Abstände je Schild (Feld „Abstände [%]“, 100 % = Normwert) */
 /* Abstände je Schild: Zeichenabstände in % (Codes 1–4/6), seitlicher Rand und Wort-/Pfeilabstand in mm (leer = Normwert) */
 function spOpts(sign){ const v=Number(sign&&sign.spacing), m=Number(sign&&sign.marginMM), w=Number(sign&&sign.wordGapMM);
-  const o={cf: v>0? v/100 : 1, m: m>0? m : null, wg: w>0? w : null};
+  const o={cf: v>0? v/100 : 1, m: m>0? m : null, wg: w>0? w : null, bx: borderExtra(sign)};
   const L=Number(sign&&sign.lenMM); if(L>0 && sign.panels && sign.panels.length){ const pl=lengthPlan(sign,o,L); if(pl) { o.m=null; o.ex=pl.ex; } }
   return o; }
 /* Gesamtlänge millimetergenau: Differenz zur Normlänge wird gleichmäßig auf alle seitlichen Panelränder verteilt,
    der Rest (< Anzahl Ränder) auf die beiden äußeren Ränder des Schilds. Zeichen und Abstände bleiben nach Norm. */
-function normLength(sign, o){ o=o||{cf:spOpts0(sign).cf, m:null, wg:spOpts0(sign).wg}; const solo=sign.panels.length===1;
+function normLength(sign, o){ o=o||{cf:spOpts0(sign).cf, m:null, wg:spOpts0(sign).wg, bx:borderExtra(sign)}; const solo=sign.panels.length===1;
   return sign.panels.reduce((a,p)=>a+panelWidth(p,sign.h,sign.norm,solo,o),0) + panelGaps(sign).reduce((a,g)=>a+g.g,0); }
-function spOpts0(sign){ const v=Number(sign.spacing), w=Number(sign.wordGapMM); return {cf: v>0? v/100 : 1, wg: w>0? w : null}; }
+function spOpts0(sign){ const v=Number(sign.spacing), w=Number(sign.wordGapMM); return {cf: v>0? v/100 : 1, wg: w>0? w : null, bx: borderExtra(sign)}; }
+/* Gelber Rand „zusätzlich zum Randmaß“ (Option): Randmaße H/2 bzw. H gelten dann ab Innenkante des gelben Rands →
+   seitlich und oben/unten je + Randbreite. Standard: gelber Rand liegt innerhalb der Randmaße (Abb. A4-4 / N-3 nicht eindeutig). */
+function borderExtra(sign){ return (sign && sign.panels && sign.borderOutside && hasBorder(sign)) ? Math.round(P(sign.norm,'border',sign.h)) : 0; }
 function lengthPlan(sign, o, L){
-  const o0={cf:o.cf, m:null, wg:o.wg}, T0=normLength(sign,o0);
+  const o0={cf:o.cf, m:null, wg:o.wg, bx:o.bx||0}, T0=normLength(sign,o0);
   const idx=sign.panels.map((p,i)=>PANEL_TYPES[p.type].symbol?-1:i).filter(i=>i>=0); if(!idx.length) return null;
   const k=2*idx.length, delta=Math.round(L)-T0, dm=Math.floor(delta/k), r=delta-dm*k;
   const ex=new Map(); idx.forEach(i=>ex.set(sign.panels[i],{l:dm,r:dm}));
@@ -550,7 +553,7 @@ function lengthPlan(sign, o, L){
 function effMargins(sign){ const solo=sign.panels.length===1, o=spOpts(sign); const ms=[];
   sign.panels.forEach(p=>{ if(PANEL_TYPES[p.type].symbol) return; const c=panelChain(p,sign.h,sign.norm,solo,o); ms.push(c[0].w, c[c.length-1].w); }); return ms; }
 function spf(sign){ return spOpts(sign); }
-function normMargin(sign){ const solo=sign.panels.length===1; const gl=sign.panels[0]?panelGlyphs(sign.panels[0]):[]; return Math.round(P(sign.norm, isSingleDesignator(gl,solo)?'sideMarginSingle':'sideMargin', sign.h)); }
+function normMargin(sign){ const solo=sign.panels.length===1; const gl=sign.panels[0]?panelGlyphs(sign.panels[0]):[]; return Math.round(P(sign.norm, isSingleDesignator(gl,solo)?'sideMarginSingle':'sideMargin', sign.h)) + borderExtra(sign); }
 function lockHintHTML(k, text){
   return `<div class="hint" style="margin-top:8px">${text}<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-lock-ack="${k}"> Ich habe den Hinweis gelesen und gebe die Bearbeitung frei.</label><button class="btn small primary" data-act="${k}unlock" disabled>Bearbeitung freigeben</button><button class="btn small" data-act="${k}cancel">Abbrechen</button></div></div>`;
 }
@@ -560,7 +563,7 @@ function panelChain(p, h, norm, solo, o){
   if(!o || typeof o!=='object') o={cf:(typeof o==='number'&&o>0)?o:1, m:null, wg:null};
   const gl = panelGlyphs(p);
   const single = isSingleDesignator(gl, solo);
-  const m = o.m!=null ? Math.round(o.m) : Math.round(P(norm, single?'sideMarginSingle':'sideMargin', h));
+  const m = o.m!=null ? Math.round(o.m) : Math.round(P(norm, single?'sideMarginSingle':'sideMargin', h)) + (o.bx||0);
   const ex = (o.ex && o.ex.get(p)) || {l:0,r:0}, adj = o.m!=null || ex.l || ex.r;
   const chain = [{kind:'margin',label:adj?'Rand (angepasst)':(single?'Rand (H)':'Rand'),w:m+ex.l}];
   gl.forEach((g,i)=>{
@@ -585,8 +588,8 @@ function panelWidth(panel, h, norm, solo, f){
 }
 /* Schildhöhe: Norm-Minimum (ICAO 1,5 H / EASA 2 H) oder 2 H erzwungen */
 function faceHeight(sign){
-  const f = P(sign.norm,'faceHeight',sign.h);
-  if(sign.faceMode==='2H') return Math.max(f, 2*sign.h);
+  const f = P(sign.norm,'faceHeight',sign.h) + 2*borderExtra(sign);
+  if(sign.faceMode==='2H') return Math.max(f, 2*sign.h + 2*borderExtra(sign));
   if(sign.faceMode==='custom' && Number(sign.faceCustom)>0) return Number(sign.faceCustom);
   return f;
 }
@@ -791,7 +794,7 @@ function renderSigns(){
         <div class="sgroup"><div class="sg-title"><span class="sg-n">4</span>Optionen</div><div style="display:flex;flex-direction:column;gap:6px">
         <label class="note" style="display:flex;gap:4px;align-items:center;padding:2px 0" title="A14 5.4.2.13 / CS N.780(c)(1): schwarze Kontur 10 mm (Code 1–2) bzw. 20 mm (Code 3–4) um die weiße Schrift"><input type="checkbox" data-fchk="outline" ${sign.outline?'checked':''}> Schwarze Kontur (${sign.codeNo==='1-2'?10:20} mm)</label>
         <label class="note" style="display:flex;gap:4px;align-items:center;padding:2px 0" title="App. 4 Nr. 11 / CS N.775(c)(19): Gebotszeichen nur auf einer Rollbahnseite → Mindestbreite 1,46 m (Code 1–2) / 1,94 m (Code 3–4)"><input type="checkbox" data-fchk="singleSided" ${sign.singleSided?'checked':''}> Nur einseitig aufgestellt</label>
-        ${isLoneLocation(sign)?`<label class="note" style="display:flex;gap:4px;align-items:center;padding:2px 0" title="A14 5.4.3.26 / CS N.785(c)(2): allein stehendes Standortzeichen mit gelbem Rand (≈ 0,5 × Strichstärke). Abschalten nur, wenn ausdrücklich gefordert."><input type="checkbox" data-fchk="locBorder" ${sign.locBorder!==false?'checked':''}> Gelber Rand (${P(sign.norm,'border',sign.h)} mm)</label>`:''}
+        ${isLoneLocation(sign)?`<label class="note" style="display:flex;gap:4px;align-items:center;padding:2px 0" title="${NORM_INFO[sign.norm].border}: allein stehendes Standortzeichen mit gelbem Rand (≈ 0,5 × Strichstärke). Abschalten nur, wenn ausdrücklich gefordert."><input type="checkbox" data-fchk="locBorder" ${sign.locBorder!==false?'checked':''}> Gelber Rand (${P(sign.norm,'border',sign.h)} mm)</label>${sign.locBorder!==false?`<label class="note" style="display:flex;gap:4px;align-items:center;padding:2px 0 2px 18px" title="${NORM_INFO[sign.norm].fig} legt nicht eindeutig fest, ob die Randmaße bis zur Außenkante des Schilds oder bis zur Innenkante des gelben Rands gelten. Standard (aus): gelber Rand liegt innerhalb der Randmaße. An: Randmaße ab Innenkante – seitlich und oben/unten je + Randbreite (sichere Variante)."><input type="checkbox" data-fchk="borderOutside" ${sign.borderOutside?'checked':''}> zusätzlich zum Randmaß (+${P(sign.norm,'border',sign.h)} mm je Seite)</label>`:''}`:''}
         </div><div class="sg-note">Strichstärke ${P(sign.norm,'stroke',sign.h)||''} mm</div></div>
       </div>
       ${sign._spAsk?lockHintHTML('sp',`<b>Hinweis: Zeichenabstände sind genormt.</b> Die Abstände zwischen den Zeichen sind in ICAO Annex 14 App. 4 Tab. A4-1 (= EASA Tab. N-3) je Zeichenpaar festgelegt. Eine Änderung macht das Schild <b>nicht normkonform</b>; die Compliance-Prüfung meldet dann eine Abweichung, und sie steht auf dem Zeichnungsblatt. Nur ändern, wenn es ausdrücklich gefordert ist (z. B. Vorgabe des Auftraggebers oder des Herstellers).`):''}
@@ -991,9 +994,9 @@ function complianceChecks(sign){
     {ok:sign.h>=rec, label:`Schrifthöhe ≥ Mindestwert nach ${N.height} für Code ${sign.codeNo}: ${rec} mm`},
     {ok:d.face>=faceMin, label:`Schildhöhe ≥ Norm-Minimum ${N.short} (${N.face}): ${faceMin} mm bei h = ${sign.h} – ist ${d.face} mm`},
     {ok:singleSidedOk, label:`Einseitig aufgestelltes Gebotszeichen ≥ ${sign.codeNo==='1-2'?'1460':'1940'} mm breit (App. 4 Nr. 11; CS N.775(c)(19))`},
-    ...(isLoneLocation(sign)?[{ok:sign.locBorder!==false, label:'Allein stehendes Standortzeichen mit gelbem Rand (A14 5.4.3.26; CS N.785(c)(2))'+(sign.locBorder===false?' – abgeschaltet':'')}]:[]),
+    ...(isLoneLocation(sign)?[{ok:sign.locBorder!==false, label:'Allein stehendes Standortzeichen mit gelbem Rand ('+NORM_INFO[sign.norm].border+')'+(sign.borderOutside&&sign.locBorder!==false?' – zusätzlich zum Randmaß':'')+(sign.locBorder===false?' – abgeschaltet':'')}]:[]),
     {ok:!badDesig.length, label:`Rollbahnbezeichner ohne I, O, X (A14 5.4.3.37; CS N.785(c)(12))${badDesig.length?' – gefunden: '+badDesig.join(', '):''}`},
-    (()=>{ const ms=effMargins(sign), mn=ms.length?Math.min(...ms):normMargin(sign); return {ok:mn>=normMargin(sign), label:`Seitlicher Rand ≥ Normwert ${normMargin(sign)} mm (Abb. A4-4 / N-3)${(sign.lenMM||sign.marginMM)?' – ist '+mn+' mm':''}`}; })(),
+    (()=>{ const ms=effMargins(sign), mn=ms.length?Math.min(...ms):normMargin(sign); return {ok:mn>=normMargin(sign), label:`Seitlicher Rand ≥ Normwert ${normMargin(sign)} mm (${NORM_INFO[sign.norm].fig})${(sign.lenMM||sign.marginMM)?' – ist '+mn+' mm':''}`}; })(),
     {ok:!sign.outerH || Number(sign.outerH)>=faceHeight(sign), label:`Gesamthöhe mit Rahmen ≥ Schildhöhe ${faceHeight(sign)} mm${sign.outerH?' – eingestellt '+sign.outerH+' mm':''}`},
     {ok:charPct(sign)>=100, label:`Zeichenabstände ≥ Normwert (Tab. A4-1 / N-3)${charPct(sign)!==100?' – eingestellt '+charPct(sign)+' %':''}`},
     {ok:!sign.wordGapMM || (sign.wordGapMM>=0.5*sign.h-0.5 && sign.wordGapMM<=0.75*sign.h+0.5), label:`Wort-/Pfeilabstand 0,5–0,75 H = ${Math.round(0.5*sign.h)}–${Math.round(0.75*sign.h)} mm (App. 4)${sign.wordGapMM?' – eingestellt '+sign.wordGapMM+' mm':''}`},
@@ -2489,7 +2492,7 @@ function openDialog(path,msg){
 if(OPEN_PARAM){ (async()=>{ if(!SP_SAVE.clientId){ openDialog(OPEN_PARAM); return; } try{ await openFromSP(OPEN_PARAM,false); }catch(e){ openDialog(OPEN_PARAM, e.message); } })(); }
 
 /* ================= Versionshinweis: neuere Version online? ================= */
-const APP_VERSION='2026-12-02.4';
+const APP_VERSION='2026-12-02.5';
 (function(){
   const f=document.querySelector('footer.site'); if(f){ const v=document.createElement('span'); v.style.cssText='margin-left:auto;color:#888;font-size:12px'; v.textContent='Version '+APP_VERSION; f.appendChild(v); }
   if(!/^https?:/.test(location.protocol)) return;
