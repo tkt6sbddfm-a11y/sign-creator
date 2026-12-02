@@ -114,8 +114,9 @@ select.need{outline:2px solid var(--y);outline-offset:0}
 .st-card.empty{border-style:dashed;border-color:#cbd5e1;background:#fff;color:#666;font-size:13px}
 .st-oz{font-size:16px;font-weight:800;letter-spacing:.01em;display:flex;align-items:baseline;justify-content:space-between;gap:8px}.st-oz span{font-size:11px;font-weight:600;color:var(--muted);margin-left:auto;text-align:right}
 .st-txt{font-size:14px;font-weight:600;line-height:1.35;margin-top:3px;white-space:normal}
-.st-q{width:100%;margin-top:8px}
-.st-res{max-height:300px;overflow:auto;margin-top:4px}
+.st-q,.srch{width:100%;margin-top:8px;font:inherit;font-size:13.5px;padding:9px 12px 9px 34px;border:2px solid #e5c000;border-radius:10px;background:#fffdf2 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230d1112' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 11px center;box-shadow:0 1px 0 rgba(0,0,0,.04)}.st-q:focus,.srch:focus{outline:none;border-color:#d4a800;box-shadow:0 0 0 3px #fde68a;background-color:#fff}.st-q::placeholder,.srch::placeholder{color:#7a6a20}
+.srch-lbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);margin-top:12px}
+.st-res{max-height:300px;overflow:auto;margin-top:4px}.st-res:not(:empty){border:1px solid var(--line);border-radius:10px;padding:2px 6px 4px;background:#fff;box-shadow:0 6px 16px rgba(0,0,0,.08)}
 .st-g{font-size:10.5px;font-weight:700;text-transform:uppercase;color:var(--muted);margin:8px 0 2px}
 .st-opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;margin:3px 0;cursor:pointer;font:inherit}
 .st-opt b{display:block;font-size:13px}.st-opt span{display:block;font-size:12.5px;line-height:1.3}
@@ -593,7 +594,7 @@ const IDB={db:null,
 
 let P=null;            // aktuelles Projekt
 let projectsIndex=[];  // [{id,name,kunde,updated,counts}]
-let dirty=false, saving=false, saveTimer=null, lastSavedJSON='';
+let dirty=false, saving=false, saveTimer=null, lastSavedJSON=''; var moveId=null;
 
 function setSave(state,txt){const s=$('#save-state');s.className='save-state '+state;$('#save-txt').textContent=txt;}
 
@@ -736,7 +737,7 @@ function stripTB(){
   const sb=STD_CATALOG.length; STD_CATALOG=STD_CATALOG.filter(c=>!isTB(c)&&!(LEGACY_TPL.has(c.id)&&!c.lv)); if(STD_CATALOG.length!==sb&&Store.mode==='local') lsSet('aufmass.stdCatalog',STD_CATALOG);
   if(kept.length) toast(`${kept.length} Tiefbau-Position(en) bleiben, weil sie im Aufmaß verwendet werden: ${kept.slice(0,3).map(c=>c.text).join(', ')}`,7000);
   return n; }
-function afterOpen(){ if(stripTB()) changed(); renderAll(); loadSheets(); setTimeout(fitView,30); }
+function afterOpen(){ try{ P.nodes.forEach(n=>{ if(n.kind==='produkt'&&n.cat&&!n.sym&&n.status!=='rueckbau') n.sym=symOf(n); }); }catch(e){} if(stripTB()) changed(); renderAll(); loadSheets(); setTimeout(fitView,30); }
 
 function changed(){ // nach jeder Bearbeitung
   P.rev=(P.rev||0)+1;dirty=true; clearTimeout(window._krT); window._krT=setTimeout(renderKrSide,400);
@@ -879,6 +880,10 @@ const leiterTxt=c=>({VR:'Vor- + Rücklauf',V:'Vorlauf',R:'Rücklauf'}[c.leiter]|
 const kreisById=id=>P.circuits.find(k=>k.id===id);
 // Symbolform je Position: Unterflurfeuer rund, Überflurfeuer eckig, Schild/RVZ rechteckig (Auswahl im Standort-Werkzeug überschreibt)
 const SYM_LBL={uf:'Unterflur (rund)',uef:'Oberflur (eckig)',tgs:'Feuer / RVZ',pkt:'Punkt (ohne Typ)'};
+function sysColorOf(text){ const t=String(text||''); if(!t) return '';
+  if(sysMatch('TXE',t)) return '#2563eb'; if(sysMatch('STB',t)) return '#dc2626';
+  if(sysMatch('TXC',t)) return /ge\s*\/\s*ge|gelb/i.test(t)?'#e5c000':'#16a34a';
+  if(sysMatch('REH',t)||sysMatch('APH',t)) return '#ffffff'; return ''; }
 const symAusf=sym=>sym==='uef'?'OF':sym==='uf'?'UF':'';
 function symAuto(text){ const t=String(text||''); if(/Schild|\bTGS\b|Rollverkehrszeichen|\bRVZ\b|Hinweiszeichen/i.test(t)) return 'tgs';
   if(/(^|[^A-Za-zÄÖÜäöü])ÜF|Überflur|Oberflur|Ueberflur|\bUEF\b|Mast/i.test(t)) return 'uef'; if(/(^|[^A-Za-zÄÖÜäöü])UF|Unterflur|Feuer|Leuchte|Blitz|PAPI/i.test(t)) return 'uf'; return 'pkt'; }
@@ -1134,14 +1139,15 @@ function draw(){
     if(n.kind==='schacht'&&!VW.schaechte) continue; if(n.kind==='produkt'&&n.status!=='rueckbau'&&(n.typ==='TGS'?!VW.schilder:!VW.feuer)) continue; if(n.status==='rueckbau'&&n.kind==='produkt'&&!VW.demont) continue; if(n.kind==='produkt'&&!phaseOk(n.status==='rueckbau'?'dem':'mont')) continue; const dim=(FS&&!FS.nodes.has(n.id))||(isProdTool()&&n.kind==='produkt'&&(((n.status==='rueckbau')!==(tool.opt.mode==='dem'))||(n.status!=='rueckbau'&&(n.typ==='TGS')!==(tool.name==='schild')))); ctx.globalAlpha=dim?0.3:1;
     if(conn&&n.kind!=='punkt'&&n.status!=='rueckbau'&&!conn.has(n.id)){ctx.strokeStyle='#dc2626';ctx.lineWidth=3;ctx.beginPath();ctx.arc(sx,sy,12,0,7);ctx.stroke();}
     const isSel=sel&&sel.type==='node'&&sel.id===n.id, isHov=hover&&hover.type==='node'&&hover.id===n.id;
-    if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
+    if(moveId===n.id){ctx.save();ctx.fillStyle='rgba(253,217,19,.85)';ctx.shadowColor='rgba(253,217,19,1)';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(sx,sy,17,0,7);ctx.fill();ctx.restore();ctx.save();ctx.setLineDash([4,3]);ctx.strokeStyle='#0d1112';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,21,0,7);ctx.stroke();ctx.restore();}
+    else if(isSel||isHov){ctx.fillStyle='rgba(253,217,19,.6)';ctx.beginPath();ctx.arc(sx,sy,13,0,7);ctx.fill();}
     if(n.kind==='schacht'){const rb=n.status==='rueckbau';ctx.fillStyle=n.cat?'#fdd913':'#fff';ctx.strokeStyle=rb?'#b91c1c':'#0d1112';ctx.lineWidth=2;ctx.fillRect(sx-6,sy-6,12,12);ctx.strokeRect(sx-6,sy-6,12,12);ctx.beginPath();ctx.moveTo(sx-6,sy-6);ctx.lineTo(sx+6,sy+6);if(rb){ctx.moveTo(sx+6,sy-6);ctx.lineTo(sx-6,sy+6);}ctx.stroke();}
     else if(n.kind==='produkt'&&n.status==='rueckbau'){ const col=n.cat?(kreisById(n.kreis)?.color||'#dc2626'):'rgba(120,120,120,.8)'; ctx.lineCap='round';
       ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(sx-6,sy-6);ctx.lineTo(sx+6,sy+6);ctx.moveTo(sx+6,sy-6);ctx.lineTo(sx-6,sy+6);ctx.stroke();
       ctx.strokeStyle=col;ctx.lineWidth=2.6;ctx.stroke(); if(n.cat){ctx.strokeStyle='#dc2626';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(sx,sy,9,0,7);ctx.stroke();} }
     else if(n.kind==='produkt'){ const c=catById(n.cat); const sym=symOf(n);
       if(sym==='tgs'){ if(!n.cat) ctx.globalAlpha=0.55; drawSym(sx,sy,'tgs','#fdd913',n.cat?(kreisById(n.kreis)?.color||'#0d1112'):'#fff'); ctx.globalAlpha=1; }
-      else drawSym(sx,sy,sym,n.cat?(kreisById(n.kreis)?.color||c?.color||'#e11d1d'):'rgba(120,120,120,.55)','#fff'); }
+      else { const f=n.cat?(sysColorOf(c?.text)||kreisById(n.kreis)?.color||c?.color||'#e11d1d'):'rgba(120,120,120,.55)'; drawSym(sx,sy,sym,f,f==='#ffffff'?'#0d1112':'#fff'); } }
     else {ctx.fillStyle='#0d1112';ctx.beginPath();ctx.arc(sx,sy,3.5,0,7);ctx.fill();}
     if(VW.namen&&showNames&&!dim&&n.name&&(n.kind!=='produkt'||view.s>2.5)&&(n.status!=='rueckbau'||n.cat||view.s>7)) label(n.name,sx+9,sy-8,'#0d1112',false);
   }
@@ -1182,7 +1188,7 @@ const HINTS={
   kabel:'Start anklicken (Schacht, Feuer oder Schild), dann das Ziel. Erkannte Trassen werden automatisch genutzt. Wo keine Trasse erkannt ist, ins Leere klicken und so Knickpunkte entlang des Leerrohrs im Plan setzen. Enter oder Doppelklick beendet.',
   messen:'Punkte anklicken, die Länge läuft mit. Esc setzt zurück.'
 };
-function setTool(name){ if(name===tool.name&&name!=='select'){} tool.name=name;tool.state=null;georef=null;
+function setTool(name){ if(name===tool.name&&name!=='select'){} if(name!=='select') moveId=null; tool.name=name;tool.state=null;georef=null;
   $$('#tools .tool').forEach(b=>b.classList.toggle('on',b.dataset.tool===name));
   cv.className=name==='pan'?'pan':name==='select'?'select':'';
   renderToolOpts();setHint();draw(); }
@@ -1221,7 +1227,7 @@ function stdList(){ if(!P) return []; const seen=new Set(), out=[]; const add=(a
   if(ph!=='mont') add(P.catalog.filter(c=>(c.cat==='demontage'||DEM_RX.test(c.text))&&c.cat!=='kabel'),'Demontage');
   add(catsOf('ausbau').filter(c=>ph==='alle'||(ph==='dem')===DEM_RX.test(c.text)||!DEM_RX.test(c.text)),'Zubehör / Ausbau');
   return out; }
-function pickStd(id){ tool.opt.stdPos=id; P.settings=P.settings||{}; const r=(P.settings.recent||[]).filter(x=>x!==id); r.unshift(id); P.settings.recent=r.slice(0,8); renderToolOpts(); setHint(); }
+function pickStd(id){ if(!tool.opt.kreis){ toast('Bitte oben zuerst den Stromkreis wählen.',3500); return; } tool.opt.stdPos=id; tool.opt.sym=''; P.settings=P.settings||{}; const r=(P.settings.recent||[]).filter(x=>x!==id); r.unshift(id); P.settings.recent=r.slice(0,8); renderToolOpts(); setHint(); }
 function wireStdSearch(){ const q=$('#st-q'), res=$('#st-res'); const list=stdList(); const sy=kreisById(tool.opt.kreis)?.system||'';
   const show=()=>{ const v=q.value.trim().toLowerCase(); const words=v.split(/\s+/).filter(Boolean);
     let hits=list.filter(c=>{ const t=((c.lv||c.pos||'')+' '+c.text).toLowerCase(); return words.every(w=>t.includes(w)); });
@@ -1249,18 +1255,19 @@ function renderToolOpts(){
   if(tool.name==='schacht') h=`<div class="note" style="margin-top:6px">Schacht im Plan anklicken, um Leistungen im Schacht je Stromkreis zu erfassen.</div>`;
   if(tool.name==='erfassen'){ const k=kreisById(tool.opt.kreis), sy=k?.system||(VW.filter.startsWith('sys:')?VW.filter.slice(4):'');
     const list=stdList(); if(tool.opt.stdPos&&!list.find(c=>c.id===tool.opt.stdPos)) tool.opt.stdPos='';
-    if(!tool.opt.stdPos&&sy){ const m=list.find(c=>c._g==='Feuer / Produkt'&&sysMatch(sy,c.text)); if(m) tool.opt.stdPos=m.id; }
+    if(!k) tool.opt.stdPos='';   // ohne Stromkreis ist keine LV-Position angewählt
+    if(!tool.opt.stdPos&&k&&sy){ const m=list.find(c=>c._g==='Feuer / Produkt'&&sysMatch(sy,c.text)); if(m) tool.opt.stdPos=m.id; }
     const c=catById(tool.opt.stdPos); const rec=(P.settings?.recent||[]).map(catById).filter(x=>x&&list.some(l=>l.id===x.id)&&x.id!==tool.opt.stdPos).slice(0,6);
     const st=P.settings||{}; const on=st.autoSek!==false; const sk=catsOf('kabel').filter(x=>/H07RN|Sekundär/i.test(x.text)&&!DEM_RX.test(x.text));
     h=(k?`<div class="krcard"><span class="kr-dot" style="background:${esc(k.color||'#e5c000')}"></span><b>${esc(k.name)}</b><span class="note">aktiver Kreis</span></div>`
         :`<div class="hint-sys">${sy?`System ${esc(sy)}: bitte oben den Stromkreis wählen.`:'Oben einen Stromkreis wählen – erfasste Standorte werden ihm zugeordnet.'}</div>`)
       +`<div class="st-box"><div class="st-lbl">Aktuelle LV-Pos.</div>
         ${c?`<div class="st-card ${DEM_RX.test(c.text)?'dem':''}"><div class="st-oz">${esc(c.lv||c.pos||'ohne LV-Pos.')}<span>${esc(c.unit||'')}${DEM_RX.test(c.text)?' · Demontage':''}</span></div><div class="st-txt">${esc(c.text)}</div>${langBox(c)}</div>`
-           :`<div class="st-card empty">${list.length?'Noch keine Position gewählt – unten suchen oder antippen.':'Noch keine Positionen im Katalog. Unter „LV &amp; Katalog“ das LV laden und übernehmen.'}</div>`}
-        ${list.length?`<input type="search" id="st-q" class="st-q" placeholder="LV-Pos. oder Text suchen, z. B. TXE, 2.030 …" autocomplete="off">
+           :`<div class="st-card empty">${!k&&list.length?'Erst oben den Stromkreis wählen.':list.length?'Noch keine Position gewählt – unten suchen oder antippen.':'Noch keine Positionen im Katalog. Unter „LV &amp; Katalog“ das LV laden und übernehmen.'}</div>`}
+        ${list.length?`<div class="srch-lbl">LV-Position suchen</div><input type="search" id="st-q" class="st-q" placeholder="LV-Pos. oder Text, z. B. TXE, 2.030 …" autocomplete="off">
         <div id="st-res" class="st-res"></div>
         ${rec.length?`<div class="st-rec"><div class="note">Zuletzt benutzt</div>${rec.map(x=>`<button type="button" class="st-chip" data-stp="${esc(x.id)}" title="${esc(x.text)}"><b>${esc(x.lv||x.pos||'')}</b> ${esc(x.text.slice(0,34))}${x.text.length>34?'…':''}</button>`).join('')}</div>`:''}`:''}
-        ${c&&!DEM_RX.test(c.text)?`<details class="sym-pick"><summary>Symbol im Plan <span class="note">· ${c.sym?esc(SYM_LBL[c.sym]):'automatisch ('+esc(SYM_LBL[symAuto(c.text)])+')'}</span></summary><div class="sym-row">${['uf','uef','tgs','pkt'].map(k2=>`<button type="button" class="sym-b ${c.sym===k2?'on':''}" data-sym="${k2}" title="${SYM_LBL[k2]}${c.sym===k2?' – nochmal klicken: zurück auf automatisch':''}"><canvas width="44" height="32" data-symc="${k2}"></canvas><span>${SYM_LBL[k2]}</span></button>`).join('')}</div></details>`:''}
+        ${c&&!DEM_RX.test(c.text)?`<details class="sym-pick"><summary>Symbol für neue Standorte <span class="note">· ${tool.opt.sym?esc(SYM_LBL[tool.opt.sym]):'automatisch ('+esc(SYM_LBL[symAuto(c.text)])+')'}</span></summary><div class="sym-row">${['uf','uef','tgs','pkt'].map(k2=>`<button type="button" class="sym-b ${tool.opt.sym===k2?'on':''}" data-sym="${k2}" title="${SYM_LBL[k2]}${tool.opt.sym===k2?' – nochmal klicken: zurück auf automatisch':''}"><canvas width="44" height="32" data-symc="${k2}"></canvas><span>${SYM_LBL[k2]}</span></button>`).join('')}</div></details>`:''}
         <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:10px"><input type="checkbox" id="opt-autoprim" ${st.autoPrim?'checked':''}> Primärkabel automatisch mitmessen (von Standort zu Standort im Stromkreis)</label>
         ${st.autoPrim?(()=>{ const pc2=primCables(); const cur=(k&&k.cat)||st.primCat||''; return `<label class="f" for="opt-primcat">Primärkabel${k&&k.cat?' <span class="note">(vom Stromkreis)</span>':''}<select id="opt-primcat" ${k&&k.cat?'disabled':''}>${!pc2.inCat.length&&!pc2.lv.length?'<option value="">– kein Primärkabel im LV –</option>':'<option value="">– bitte wählen –</option>'}${pc2.inCat.map(x=>`<option value="${esc(x.id)}" ${x.id===cur?'selected':''}>${esc(catLabel(x))}</option>`).join('')}${pc2.lv.length?'<optgroup label="Aus dem LV">'+pc2.lv.map(l=>`<option value="lv:${esc(l.oz)}" ${('lv:'+l.oz)===cur?'selected':''}>${esc(l.oz)} · ${esc(l.text)}</option>`).join('')+'</optgroup>':''}</select></label>`; })():''}
         <label class="note" style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="opt-autosek" ${on?'checked':''}> Sekundärkabel automatisch mitmessen (Standort → Schacht)</label>
@@ -1289,8 +1296,8 @@ function renderToolOpts(){
   if($('#opt-autosek')) $('#opt-autosek').onchange=e=>{P.settings=P.settings||{};P.settings.autoSek=e.target.checked;changed();renderToolOpts();};
   if($('#opt-autoprim')) $('#opt-autoprim').onchange=e=>{P.settings=P.settings||{};P.settings.autoPrim=e.target.checked;if(!e.target.checked) P.settings.primLast={};changed();renderToolOpts();};
   if($('#opt-primcat')) $('#opt-primcat').onchange=e=>{P.settings=P.settings||{};let v=e.target.value; if(v.startsWith('lv:')){ snapshot(); v=ensurePrim(v); } P.settings.primCat=v;changed();renderToolOpts();};
-  o.querySelectorAll('[data-sym]').forEach(b=>b.onclick=()=>{ const c=catById(tool.opt.stdPos); if(!c) return; snapshot(); c.sym=c.sym===b.dataset.sym?undefined:b.dataset.sym; const a=symAusf(c.sym||symAuto(c.text)); let m=0; P.nodes.forEach(n=>{ if(n.cat===c.id&&!n.sym&&(n.ausfAuto||!n.ausf)){ n.ausf=a; n.ausfAuto=!!a; m++; } }); changed(); renderToolOpts(); renderInspector(); draw(); if(m) toast(`Ausführung bei ${m} Standort${m===1?'':'en'} auf „${a||'–'}“ gesetzt.`); });
-  o.querySelectorAll('canvas[data-symc]').forEach(cv2=>{ drawSym(22,16,cv2.dataset.symc,kreisById(tool.opt.kreis)?.color||'#e11d1d','#0d1112',9.5,cv2.getContext('2d')); });
+  o.querySelectorAll('[data-sym]').forEach(b=>b.onclick=()=>{ tool.opt.sym=tool.opt.sym===b.dataset.sym?'':b.dataset.sym; renderToolOpts(); const d=o.querySelector('.sym-pick'); if(d) d.open=true; });
+  o.querySelectorAll('canvas[data-symc]').forEach(cv2=>{ const cc=catById(tool.opt.stdPos); drawSym(22,16,cv2.dataset.symc,sysColorOf(cc?.text)||kreisById(tool.opt.kreis)?.color||'#e11d1d','#0d1112',9.5,cv2.getContext('2d')); });
   if($('#opt-sekcat')) $('#opt-sekcat').onchange=e=>{P.settings=P.settings||{};P.settings.sekCat=e.target.value;changed();};
   o.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{tool.opt.mode=b.dataset.mode; if(b.dataset.mode==='dem'&&!VW.demont){VW.demont=true;lsSet('aufmass.view',VW);renderViewOpts();} renderToolOpts(); setHint(); draw();});
   const pf=$('#opt-prefix');if(pf) pf.oninput=()=>tool.opt.prefix=pf.value;
@@ -1334,13 +1341,14 @@ cv.addEventListener('pointerdown',ev=>{
     const hit=cand[0]?.n;
     if(!hit){ placeStandort(sx,sy,w); return; }
     if(hit.kind==='schacht'){ if(tool.opt.kreis) insKreis=tool.opt.kreis; sel={type:'node',id:hit.id}; renderInspector(); draw(); return; }
+    if(!tool.opt.kreis){ toast(`${hit.name}: zum Bearbeiten oben zuerst den Stromkreis wählen.`,3500); return; }
     const dem=hit.status==='rueckbau', pos=tool.opt.stdPos, pc=catById(pos);
     if(!pos||!pc){ toast('Bitte links wählen, was am Standort steht (LV-Position).'); return; }
     const posDem=DEM_RX.test(pc.text);
     if(!hit.cat&&dem&&!posDem){ toast('Das ist ein Demontage-Kreuz (✕) – bitte links eine Demontage-Position wählen.',4500); return; }
     if(!hit.cat&&!dem&&posDem){ toast('Hier steht ein neues Objekt (Montage) – die gewählte Position ist eine Demontage.',4500); return; }
     if(!hit.cat){ const ak=kreisById(tool.opt.kreis);
-      snapshot(); hit.cat=pos; hit.teil=P.activeTeil; if(ak) hit.kreis=ak.id; hit.stand=hit.stand??100; if(!dem&&!hit.ausf){ const a=symAusf(symOf(hit)); if(a){ hit.ausf=a; hit.ausfAuto=true; } } if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); const sk=dem?'':autoSekCable(hit); changed(); renderKrSide();
+      snapshot(); hit.cat=pos; hit.teil=P.activeTeil; if(ak) hit.kreis=ak.id; hit.stand=hit.stand??100; if(!dem){ if(!hit.sym) hit.sym=tool.opt.sym||symAuto(pc.text); if(!hit.ausf){ const a=symAusf(hit.sym); if(a){ hit.ausf=a; hit.ausfAuto=true; } } } if(!dem&&!Object.keys(hit.ausbau||{}).length) applyBundle(hit); const sk=dem?'':autoSekCable(hit); changed(); renderKrSide();
       toast(`${hit.name}: ${pc.lv||pc.pos?(pc.lv||pc.pos)+' · ':''}${pc.text}${hit.kreis?' · '+kreisName(hit.kreis):' · ohne Stromkreis'}${sk}`,sk?6500:3200); }
     else if((hit.cat===pos||(hit.ausbau||{})[pos])&&tool.opt.kreis&&hit.kreis!==tool.opt.kreis){ snapshot(); const old=kreisName(hit.kreis); hit.kreis=tool.opt.kreis; P.cables.forEach(c=>{ if(c.auto===hit.id) c.kreis=hit.kreis; }); changed(); renderKrSide(); toast(`${hit.name}: Stromkreis ${old?old+' → ':''}${kreisName(hit.kreis)}`,3500); }
     else if(hit.cat===pos||(hit.ausbau||{})[pos]) toast(`${hit.name} hat ${pc.lv||pc.pos||''} schon.`);
@@ -1843,7 +1851,8 @@ function renderInspector(){
       ${n.kind!=='punkt'?'':(()=>{const sug=planLabels(n);return sug.length?`<div class="note" style="margin-top:6px">Beschriftung aus dem Plan übernehmen:</div><div class="chips" style="margin-top:4px">${sug.map(x=>`<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';})()}
       ${n.fraport?`<div class="note">Fraport-Nr. ${esc(n.fraport)}</div>`:''}${n.typ?`<div class="note">Planobjekt: ${esc(n.typ)}</div>`:''}
       ${n.kind==='produkt'?stCard(catById(n.cat)):''}
-      ${n.kind==='produkt'?`<label class="f" for="i-cat">${n.cat?'Position ändern':n.status==='rueckbau'?'Demontage-Position':'Position'}<select id="i-cat">${n.kind==='schacht'?`<option value="">nur Messpunkt (vorhanden)</option>${catsOf('schacht').map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:n.status==='rueckbau'?`<option value="">– noch nicht erfasst –</option>${demCats().map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:catOptions(n.kind,n.cat,false)}</select></label>`:''}
+      ${n.kind==='produkt'?`<div class="srch-lbl">${n.cat?'Position ändern':n.status==='rueckbau'?'Demontage-Position':'Position'}</div><input type="search" id="i-catq" class="srch" placeholder="LV-Pos. oder Text, z. B. TXE, 2.030 …" autocomplete="off"><div id="i-catres" class="st-res"></div>`:''}
+      ${n.kind==='produkt'&&false?`<label class="f" for="i-cat">${n.cat?'Position ändern':n.status==='rueckbau'?'Demontage-Position':'Position'}<select id="i-cat">${n.kind==='schacht'?`<option value="">nur Messpunkt (vorhanden)</option>${catsOf('schacht').map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:n.status==='rueckbau'?`<option value="">– noch nicht erfasst –</option>${demCats().map(c=>`<option value="${esc(c.id)}" ${c.id===n.cat?'selected':''}>${esc(catLabel(c))}</option>`).join('')}`:catOptions(n.kind,n.cat,false)}</select></label>`:''}
       ${n.kind==='produkt'?`<div class="f">Stromkreis<div class="ro-val">${n.kreis?`<span class="kr-dot" style="background:${esc(kreisById(n.kreis)?.color||'#e5c000')}"></span>${esc(kreisName(n.kreis))}`:'– ohne –'}</div><div class="note">Ändern: links den Stromkreis wählen und den Standort mit „Standort“ anklicken.</div></div>
         <div class="row"><label class="f" style="flex:1" for="i-ausf">Ausführung<input type="text" id="i-ausf" value="${esc(n.ausf||'')}" placeholder="z. B. WM, OF, 8&quot;"></label><label class="f" style="flex:1" for="i-nstand">Leistungsstand %<input type="number" id="i-nstand" min="0" max="100" step="5" value="${n.stand??100}"></label></div>`:''}
       ${false?`<label class="f" for="i-status">Status<select id="i-status"><option value="bestand" ${n.status==='bestand'||!n.status?'selected':''}>vorhanden</option><option value="neu" ${n.status==='neu'?'selected':''}>Neubau</option><option value="rueckbau" ${n.status==='rueckbau'?'selected':''}>Rückbau</option></select></label>`:''}
@@ -1854,14 +1863,14 @@ function renderInspector(){
       ${n.kind==='schacht'?`<label class="f" for="i-inskreis">für Stromkreis<select id="i-inskreis"><option value="">– ohne Stromkreis –</option>${P.circuits.map(k=>`<option value="${esc(k.id)}" ${k.id===kk?'selected':''}>${esc(k.name)}</option>`).join('')}</select></label>
         ${otherK.length?`<div class="note" style="margin-top:4px">Auch erfasst für: ${otherK.map(x=>`<a href="#" data-goto-k="${esc(x)}">${esc(kreisName(x)||'ohne Stromkreis')}</a>`).join(', ')}</div>`:''}`:''}
       <table><tbody>${aus.map(c=>`<tr><td style="padding:3px 4px">${esc(c.text)}</td><td class="num" style="padding:3px 0"><input type="number" class="qty" min="0" step="any" data-aus="${c.id}" value="${n.ausbau?.[keyOf(c.id)]||''}" placeholder="0" aria-label="${esc(c.text)}"></td><td style="padding:3px 4px;color:var(--muted)">${esc(c.unit)}</td></tr>`).join('')||'<tr><td class="note">Noch keine Leistungen erfasst.</td></tr>'}</tbody></table>
-      <label class="f" for="i-addq">Leistung hinzufügen<input type="search" id="i-addq" placeholder="Kurztext oder LV-Pos. suchen, z. B. Stecker, Schild …" autocomplete="off"></label>
-      <div id="i-addres" class="addres" hidden></div>
+      <div class="srch-lbl">Leistung hinzufügen</div><input type="search" id="i-addq" class="srch" placeholder="Kurztext oder LV-Pos., z. B. Stecker, Schild …" autocomplete="off">
+      <div id="i-addres" class="st-res" hidden></div>
       ${n.kind==='produkt'&&n.cat?`<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><button class="btn small" id="i-savetpl" title="Die Mengen dieses Feuers als Vorgabe für alle künftigen Feuer mit dieser LV-Position speichern">Als Vorgabe speichern</button><button class="btn small" id="i-edittpl">Vorgabe bearbeiten</button></div>
         <div class="note" style="margin-top:4px">Vorgabe: Mengen, die beim Erfassen eines Feuers dieser LV-Position automatisch eingetragen werden. Festgelegt je Position im Leistungskatalog.</div>`:''}`:''}
       <h3 style="margin-top:14px">Verbindungen</h3>
       <ul class="list">${conn.map(e=>{const o=nodeById(e.a===n.id?e.b:e.a);return `<li><span class="sw" style="background:${esc(catById(e.cat)?.color||'#7c3aed')}"></span><span class="nm">→ ${esc(o?.name||'Punkt')}</span><span>${fmt(edgeLen(e),1)} m</span></li>`;}).join('')||'<li class="note">Keine Trasse angeschlossen.</li>'}</ul>
       ${cab.length?`<div class="note" style="margin-top:6px">${cab.length} Kabel ${n.kind==='schacht'?'laufen durch oder enden hier':'angeschlossen'}.</div>`:''}
-      <div class="row" style="margin-top:12px;flex-wrap:wrap">${n.kind==='produkt'?`<button class="btn small" id="i-move" title="Mit „Auswahl“ an die neue Stelle ziehen">⤧ Verschieben</button><button class="btn small danger" id="i-rm">Standort löschen</button>${n.cat?'<button class="btn small" id="i-del" title="Standort bleibt, nur LV-Position, Stromkreis und Leistungen werden entfernt">Nur Zuordnung entfernen</button>':''}`:n.kind==='punkt'?'<button class="btn small danger" id="i-del">Löschen</button>':''}</div><div id="i-confirm"></div>`;
+      <div class="row" style="margin-top:12px;flex-wrap:wrap">${n.kind==='produkt'?`<button class="btn small ${moveId===n.id?'primary':''}" id="i-move" title="Mit „Auswahl“ an die neue Stelle ziehen">${moveId===n.id?'⤧ Verschieben aktiv – Feuer ziehen':'⤧ Verschieben'}</button><button class="btn small danger" id="i-rm">Standort löschen</button>${n.cat?'<button class="btn small" id="i-del" title="Standort bleibt, nur LV-Position, Stromkreis und Leistungen werden entfernt">Nur Zuordnung entfernen</button>':''}`:n.kind==='punkt'?'<button class="btn small danger" id="i-del">Löschen</button>':''}</div><div id="i-confirm"></div>`;
     const upd=(fn)=>{snapshot();fn();changed();draw();};
     if($('#i-name')) $('#i-name').onchange=e=>upd(()=>n.name=e.target.value.trim());
     el.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{upd(()=>n.name=b.dataset.sug);renderInspector();});
@@ -1873,10 +1882,18 @@ function renderInspector(){
     if($('#i-ausf')) $('#i-ausf').onchange=e=>upd(()=>{n.ausf=e.target.value; n.ausfAuto=false;});
     if($('#i-nstand')) $('#i-nstand').onchange=e=>upd(()=>n.stand=Math.max(0,Math.min(100,+e.target.value||0)));
     if($('#i-status')) $('#i-status').onchange=e=>upd(()=>n.status=e.target.value);
+    if($('#i-catq')){ const q=$('#i-catq'), res=$('#i-catres'); const dem=n.status==='rueckbau'; const list=stdList().filter(c=>DEM_RX.test(c.text)===dem);
+      const pick=id=>{ upd(()=>{ n.cat=id; if(!dem){ if(!Object.keys(n.ausbau||{}).length) applyBundle(n); if(n.ausfAuto||!n.ausf){ const a=symAusf(symOf(n)); if(a){ n.ausf=a; n.ausfAuto=true; } } } }); renderInspector(); draw(); toast(`${n.name}: ${catLabel(catById(id))}`,2500); };
+      const show=()=>{ const words=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); if(!words.length&&document.activeElement!==q){ res.innerHTML=''; return; }
+        const hits=list.filter(c=>{ const t=((c.lv||c.pos||'')+' '+c.text).toLowerCase(); return words.every(w=>t.includes(w)); });
+        let last=''; res.innerHTML=hits.slice(0,30).map(c=>{ const g=c._g!==last?`<div class="st-g">${esc(c._g)}</div>`:''; last=c._g; return g+`<button type="button" class="st-opt ${c.id===n.cat?'on':''}" data-cp="${esc(c.id)}"><b>${esc(c.lv||c.pos||'–')}<i style="float:right;font-style:normal;font-weight:600;font-size:11px;color:var(--muted)">${esc(c.unit||'')}</i></b><span>${esc(c.text)}</span></button>`; }).join('')||'<div class="note" style="padding:6px">Nichts gefunden.</div>';
+        res.querySelectorAll('[data-cp]').forEach(b=>b.onmousedown=e=>{ e.preventDefault(); pick(b.dataset.cp); }); };
+      q.oninput=show; q.onfocus=show; q.onblur=()=>setTimeout(()=>{ if(document.activeElement!==q) res.innerHTML=''; },150);
+      q.onkeydown=e=>{ if(e.key==='Enter'){ const f=res.querySelector('[data-cp]'); if(f){ e.preventDefault(); pick(f.dataset.cp); } } if(e.key==='Escape'){ q.value=''; q.blur(); } }; }
     if($('#i-addq')){ const q=$('#i-addq'), res=$('#i-addres'); const pool=['ausbau','sonst','produkt','kabel','schacht'].flatMap(g=>catsOf(g)).filter(c=>!showIds.includes(c.id));
       const show=()=>{ const words=q.value.trim().toLowerCase().split(/\s+/).filter(Boolean); if(!words.length){res.hidden=true;res.innerHTML='';return;}
         const hits=pool.filter(c=>{const t=((c.lv||c.pos||'')+' '+c.text).toLowerCase();return words.every(w=>t.includes(w));}).slice(0,40);
-        res.hidden=false; res.innerHTML=hits.map(c=>`<button type="button" class="addopt" data-add="${esc(c.id)}"><span class="pp-pos">${c.lv||c.pos?'LV-Pos. '+esc(c.lv||c.pos):'ohne LV-Position'} · ${esc(c.unit||'')}</span><span>${esc(c.text)}</span></button>`).join('')||'<div class="note" style="padding:6px">Keine Position gefunden.</div>';
+        res.hidden=false; res.innerHTML=hits.map(c=>`<button type="button" class="st-opt" data-add="${esc(c.id)}"><b>${esc(c.lv||c.pos||'–')}<i style="float:right;font-style:normal;font-weight:600;font-size:11px;color:var(--muted)">${esc(c.unit||'')}</i></b><span>${esc(c.text)}</span></button>`).join('')||'<div class="note" style="padding:6px">Keine Position gefunden.</div>';
         res.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{const v=b.dataset.add;const key=n.kind==='schacht'&&insKreis?v+'@'+insKreis:v;upd(()=>{n.ausbau=n.ausbau||{};n.ausbau[key]=(n.ausbau[key]||0)+1;n.ausbauTeil=n.ausbauTeil||{};n.ausbauTeil[key]=P.activeTeil;});renderInspector();toast('Hinzugefügt: '+(catById(v)?.text||''));}); };
       q.oninput=show; }
     if($('#i-savetpl')) $('#i-savetpl').onclick=()=>{ const c=catById(n.cat); const z=Object.entries(n.ausbau||{}).filter(([k,v])=>!k.includes('@')&&+v>0).map(([k,v])=>({cat:k,perUnit:+v}));
@@ -1889,7 +1906,7 @@ function renderInspector(){
     if($('#i-inskreis')) $('#i-inskreis').onchange=e=>{insKreis=e.target.value;renderInspector();};
     el.querySelectorAll('[data-goto-k]').forEach(a=>a.onclick=e=>{e.preventDefault();insKreis=a.dataset.gotoK;renderInspector();});
     if($('#i-tpl')) $('#i-tpl').onclick=()=>{upd(()=>{const keep=n.ausbau;n.ausbau={};applyBundle(n);Object.entries(keep||{}).forEach(([k,v])=>{if(!(k in n.ausbau)) n.ausbau[k]=v;});});renderInspector();};
-    if($('#i-move')) $('#i-move').onclick=()=>{ setTool('select'); sel={type:'node',id:n.id}; renderInspector(); draw(); setHint(`${n.name}: mit gedrückter Maustaste an die neue Stelle ziehen. Kabel und Trassen gehen mit.`); toast(`${n.name} mit der Maus an die neue Stelle ziehen.`,4000); };
+    if($('#i-move')) $('#i-move').onclick=()=>{ if(moveId===n.id){ moveId=null; renderInspector(); draw(); setHint(); return; } setTool('select'); moveId=n.id; sel={type:'node',id:n.id}; renderInspector(); draw(); setHint(`${n.name}: mit gedrückter Maustaste an die neue Stelle ziehen. Kabel und Trassen gehen mit.`); toast(`${n.name} mit der Maus an die neue Stelle ziehen.`,4000); };
     if($('#i-rm')) $('#i-rm').onclick=()=>confirmDel(`${n.name} löschen? Die automatisch gemessenen Kabel zu diesem Standort werden mit entfernt.`);
     if($('#i-del')) $('#i-del').onclick=()=>{ if(n.kind==='produkt'){ upd(()=>{n.cat='';n.kreis='';n.ausbau={};delete n.billed;P.cables=P.cables.filter(c=>c.auto!==n.id);}); renderInspector(); toast('Erfassung zurückgesetzt.'); } else if(n.kind==='punkt') confirmDel('Punkt löschen? Angeschlossene Trassen werden mit gelöscht.'); };
     return; }
@@ -3059,7 +3076,7 @@ let learnState=null;
 function sheetAt(w){ return P.sheets.filter(s=>sheetOn(s)&&s._doc&&sheetT(s)).map(s=>{ const p=w2p(sheetT(s),w[0],w[1]); return {s,p}; }).find(o=>o.p[0]>=0&&o.p[1]>=0&&o.p[0]<=o.s._w&&o.p[1]<=o.s._h)||null; }
 /* Standort setzen: Klick auf ein Plansymbol rastet auf dessen Mitte ein; ohne Symbol wird an der Klickstelle gesetzt.
    Kein Bestätigen nötig – gleiche Symbole im Plan werden nur als Angebot gezeigt („alle übernehmen“). */
-async function placeStandort(sx,sy,w){ const pos=tool.opt.stdPos, pc=catById(pos);
+async function placeStandort(sx,sy,w){ if(!tool.opt.kreis){ toast('Bitte oben zuerst den Stromkreis wählen.',3500); return; } const pos=tool.opt.stdPos, pc=catById(pos);
   if(!pos||!pc){ toast('Bitte links wählen, was am Standort steht (LV-Position) – dann in den Plan klicken.'); return; }
   const dem=DEM_RX.test(pc.text); if(!phaseOk(dem?'dem':'mont')){ toast(dem?'Die gewählte Position ist eine Demontage – oben „Demontage“ oder „Beides“ wählen.':'Oben ist „Demontage“ gewählt – für Montage-Positionen auf „Montage“ oder „Beides“ umschalten.',5000); return; }
   let at=w, snap=null; try{ snap=await snapSymbol(sx,sy); }catch(e){}
@@ -3069,7 +3086,7 @@ async function placeStandort(sx,sy,w){ const pos=tool.opt.stdPos, pc=catById(pos
   let mx=0; P.nodes.forEach(n=>{ const m=new RegExp('^'+pre+'-(\\d+)$').exec(n.name||''); if(m) mx=Math.max(mx,+m[1]); });
   snapshot(); const ak=kreisById(tool.opt.kreis);
   const n={id:uid('n'),kind:'produkt',name:`${pre}-${String(mx+1).padStart(3,'0')}`,x:Math.round(at[0]*1000)/1000,y:Math.round(at[1]*1000)/1000,typ:sys2==='TGS'?'TGS':(dem?'Demontage':sys2),status:dem?'rueckbau':undefined,manual:!snap,auto:!!snap,cat:pos,kreis:ak?ak.id:'',stand:100,teil:P.activeTeil};
-  if(!dem){ const a=symAusf(symOf(n)); if(a){ n.ausf=a; n.ausfAuto=true; } }
+  if(!dem){ n.sym=tool.opt.sym||symAuto(pc.text); const a=symAusf(n.sym); if(a){ n.ausf=a; n.ausfAuto=true; } }
   P.nodes.push(n); if(!dem) applyBundle(n);
   const sk=dem?'':autoSekCable(n); const pk=dem?'':autoPrimCable(n);
   changed(); renderKrSide(); sel={type:'node',id:n.id}; renderInspector();
@@ -3107,7 +3124,7 @@ function applyLearn(onlyOne){ const L=learnState; if(!L) return; snapshot(); con
   const seq={}; P.nodes.forEach(n=>{ const m=/^([A-Z]{2,4})-(\d+)$/.exec(n.name||''); if(m) seq[m[1]]=Math.max(seq[m[1]]||0,+m[2]); }); let neu=0;
   pts.forEach(w=>{ if(P.nodes.some(n=>n.kind==='produkt'&&Math.hypot(n.x-w[0],n.y-w[1])<1.0)) return; const pre=dem?'DM':(sy||'OBJ');
     const nn={id:uid('n'),kind:'produkt',name:`${pre}-${String((seq[pre]=(seq[pre]||0)+1)).padStart(3,'0')}`,x:Math.round(w[0]*1000)/1000,y:Math.round(w[1]*1000)/1000,typ:sy==='TGS'?'TGS':(dem?'Demontage':sy),status:dem?'rueckbau':undefined,auto:true,muster:nm,cat:L.pos||'',kreis:L.pos?(tool.opt.kreis||''):'',stand:100,teil:P.activeTeil};
-    if(L.pos&&!dem){ const a=symAusf(symOf(nn)); if(a){ nn.ausf=a; nn.ausfAuto=true; } }
+    if(L.pos&&!dem){ nn.sym=L.sym||symAuto(catById(L.pos)?.text); const a=symAusf(nn.sym); if(a){ nn.ausf=a; nn.ausfAuto=true; } }
     P.nodes.push(nn); if(L.pos&&!dem){ applyBundle(nn); autoSekCable(nn); } neu++; });
   learnState=null; renderLearn(); changed(); renderAll(); toast(L.pos?`${neu} Standorte mit ${catById(L.pos)?.lv||catById(L.pos)?.pos||'der Position'} angelegt.`:`${neu} Standorte angelegt. Jetzt mit „Standort“ anklicken und die LV-Position zuordnen.`,6000); }
 // Gespeicherte Muster in allen sichtbaren Plänen suchen
