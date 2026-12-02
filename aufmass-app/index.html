@@ -1436,12 +1436,25 @@ function splitEdgeAt(n,sx,sy){ // Klick auf eine Trasse: Knoten auf die Linie se
   const inner=(e.pts||[]); const before=inner.slice(0,i-1), after=inner.slice(i-1);
   const e2={id:uid('e'),a:n.id,b:e.b,pts:after,cat:e.cat,teil:e.teil,note:e.note||''}; e.b=n.id; e.pts=before; P.edges.push(e2);
   return true; }
+/* Sekundärkabel: jedes Feuer wird einzeln an den Schacht angebunden. Läuft ein Sekundärkabel über mehrere Feuer,
+   wird es in je ein Kabel Feuer → Schacht aufgeteilt (gleiche Trasse, gleicher Kabeltyp). */
+function splitSekCable(c,quiet){ const cc=catById(c.cat); if(!cc||isPrim(cc)) return null; let r; try{ r=cableRoute(c); }catch(e){ return null; }
+  const ns=r.nodes.map(nodeById).filter(Boolean); const fires=ns.filter(n=>n.kind==='produkt'&&n.status!=='rueckbau'); if(fires.length<2&&!(fires.length===1&&ns[0].kind!=='produkt'&&ns[ns.length-1].kind!=='produkt')) return null;
+  const ends=[ns[0],ns[ns.length-1]]; const shaft=ends.find(n=>n.kind==='schacht')||ns.find(n=>n.kind==='schacht'); if(!shaft){ if(!quiet) toast('Sekundärkabel: kein Schacht am Ende – jedes Feuer braucht ein eigenes Kabel bis zum Schacht.',5000); return null; }
+  const made=[]; P.cables=P.cables.filter(x=>x.id!==c.id);
+  fires.forEach(f=>{ if(P.cables.some(x=>x.cat===c.cat&&x.wp.length===2&&x.wp[0]===f.id&&x.wp[1]===shaft.id)) return;
+    const nc={id:uid('c'),cat:c.cat,wp:[f.id,shaft.id],count:c.count||1,leiter:c.leiter||'1',kreis:f.kreis||c.kreis||'',stand:c.stand??100,ends:[true,true],teil:c.teil||P.activeTeil,note:'Sekundärkabel je Feuer'}; P.cables.push(nc); made.push(nc); });
+  let L=0; made.forEach(x=>{ try{ L+=cableRoute(x).total; }catch(e){} });
+  if(!quiet) toast(`Sekundärkabel je Feuer einzeln angebunden: ${made.length} Kabel bis ${shaft.name||'Schacht'}, zusammen ${fmt(L,1)} m.`,5500);
+  return made; }
 function addEdge(a,b,pts){ const e={id:uid('e'),a,b,pts:pts.slice(),cat:'',kind:tool.opt.tkind==='sek'?'sek':'prim',manual:true,teil:P.activeTeil,note:''}; P.edges.push(e); sel={type:'edge',id:e.id};
   const cc=tool.opt.tcable&&catById(tool.opt.tcable);
   if(cc){ const st=tool.state; let c=st&&st.cableId&&P.cables.find(x=>x.id===st.cableId);
     if(c&&c.wp[c.wp.length-1]===a) c.wp.push(b);
     else { c={id:uid('c'),cat:cc.id,wp:[a,b],count:1,leiter:'1',kreis:tool.opt.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:'mit Trasse eingezogen'}; P.cables.push(c); }
-    if(st) st.cableId=c.id; let L=0; try{ L=cableRoute(c).total; }catch(err){} toast(`Trasse ${nodeById(a)?.name||''} → ${nodeById(b)?.name||''} · Kabel ${cc.lv||cc.pos||''} ${fmt(L,1)} m`,3500); }
+    if(st) st.cableId=c.id; let L=0; try{ L=cableRoute(c).total; }catch(err){}
+    if(!isPrim(cc)&&nodeById(b)?.kind==='schacht'){ const sp=splitSekCable(c,true); if(sp&&sp.length){ if(st) st.cableId=null; toast(`Trasse bis ${nodeById(b)?.name||''} · ${sp.length} Sekundärkabel je Feuer`,3500); } else toast(`Trasse ${nodeById(a)?.name||''} → ${nodeById(b)?.name||''} · Kabel ${cc.lv||cc.pos||''} ${fmt(L,1)} m`,3500); }
+    else toast(`Trasse ${nodeById(a)?.name||''} → ${nodeById(b)?.name||''} · Kabel ${cc.lv||cc.pos||''} ${fmt(L,1)} m`,3500); }
   changed(); renderInspector(); }
 function kabelClick(sx,sy,dbl){
   const n=hitNode(sx,sy);
@@ -1483,8 +1496,9 @@ function finishTool(){
     const kk=kreisById(tool.opt.kreis), wps=tool.state.wp, endsF=[wps[0],wps[wps.length-1]].some(id=>nodeById(id)?.kind==='produkt');
     const left=catById(tool.opt.kabel)?tool.opt.kabel:'';   // links gewählter Kabeltyp hat Vorrang
     const c={id:uid('c'),cat:left||((endsF&&kk?.sek&&catById(kk.sek))?kk.sek:''),wp:tool.state.wp.slice(),count:tool.opt.count||1,leiter:tool.opt.leiter||'VR',kreis:tool.opt.kreis||'',stand:100,ends:[true,true],teil:P.activeTeil,note:''};
-    P.cables.push(c);sel={type:'cable',id:c.id};changed();renderInspector();
-    const r=cableRoute(c); toast(`Kabel angelegt: ${fmt(r.total,2)} m${r.straight?' (teilweise Luftlinie – fehlende Trasse über Knickpunkte nachzeichnen)':''}`,4500); }
+    P.cables.push(c); const sp=splitSekCable(c); if(sp&&sp.length){ sel={type:'cable',id:sp[0].id}; changed(); renderInspector(); }
+    else { sel={type:'cable',id:c.id};changed();renderInspector();
+    const r=cableRoute(c); toast(`Kabel angelegt: ${fmt(r.total,2)} m${r.straight?' (teilweise Luftlinie – fehlende Trasse über Knickpunkte nachzeichnen)':''}`,4500); } }
   if(tool.name==='trasse'&&tool.state){ // offenen Startpunkt ohne Trasse entfernen
     const id=tool.state.from,n=nodeById(id); if(n&&n.kind==='punkt'&&!P.edges.some(e=>e.a===id||e.b===id)) P.nodes=P.nodes.filter(x=>x.id!==id); }
   tool.state=null; setHint(); draw();
@@ -1979,12 +1993,13 @@ function renderInspector(){
         ${r.pct?`<span>Zuschlag ${fmt(r.pct,1)} %</span><span>${fmt(r.zus,2)} m</span>`:''}<span>je Leiter</span><span>${fmt(r.per,2)} m</span><span><b>Gesamt (${r.n} Leiter)</b></span><span><b>${fmt(r.total,2)} m</b></span></div>
       <h3 style="margin-top:12px">Weg</h3><div class="note" style="line-height:1.6">${r.nodes.map(id=>{const n=nodeById(id);return esc(n?.name||'·');}).filter(Boolean).join(' → ')}</div>
       <div class="note" style="margin-top:6px">Zuschläge pflegst du im Leistungskatalog je Kabeltyp.</div>
-      <div class="row" style="margin-top:12px"><button class="btn small danger" id="i-del">Löschen</button></div><div id="i-confirm"></div>`;
+      <div class="row" style="margin-top:12px;flex-wrap:wrap">${(()=>{ const cc=catById(c.cat); if(!cc||isPrim(cc)) return ''; let n0=0; try{ n0=cableRoute(c).nodes.filter(id=>{ const o=nodeById(id); return o&&o.kind==='produkt'&&o.status!=='rueckbau'; }).length; }catch(e){} return n0>=2?`<button class="btn small primary" id="i-split" title="Jedes Feuer bekommt ein eigenes Sekundärkabel bis zum Schacht">Je Feuer einzeln anbinden (${n0})</button>`:''; })()}<button class="btn small danger" id="i-del">Löschen</button></div><div id="i-confirm"></div>`;
     const upd=(fn)=>{snapshot();fn();changed();draw();renderInspector();};
     $('#i-cat').onchange=x=>upd(()=>c.cat=x.target.value); $('#i-count').onchange=x=>upd(()=>c.count=Math.max(1,parseInt(x.target.value)||1));
     $('#i-kreis').onchange=x=>upd(()=>c.kreis=x.target.value); $('#i-teil').onchange=x=>upd(()=>c.teil=x.target.value);
     $('#i-leiter').onchange=x=>upd(()=>c.leiter=x.target.value); $('#i-stand').onchange=x=>upd(()=>c.stand=Math.max(0,Math.min(100,+x.target.value||0)));
 
+    if($('#i-split')) $('#i-split').onclick=()=>{ snapshot(); const sp=splitSekCable(c); if(sp){ sel=sp.length?{type:'cable',id:sp[0].id}:null; changed(); renderInspector(); draw(); } };
     $('#i-del').onclick=()=>confirmDel('Kabel löschen?'); return; }
 }
 function planLabels(n){ // Beschriftungen aus dem Plan in der Nähe eines Knotens
