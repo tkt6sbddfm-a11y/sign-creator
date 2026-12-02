@@ -238,7 +238,7 @@
     </div>
     <div id="sign-list"></div>
     <div class="no-print" style="display:flex;justify-content:center;margin:4px 0 16px"><button class="btn primary" id="add-sign-bottom" style="padding:10px 22px">+ Schild hinzufügen</button></div>
-    <div class="hint no-print">Die Maße werden je gewählter Norm aus dem Reiter „Parameter / Norm" berechnet. <b>ICAO</b> (Annex 14 Vol. I, 9. Ausg. 2022): Schildhöhe min. 1,5 H = 300/450/600 mm (vertikaler Rand H/4). <b>EASA</b> (CS-ADR-DSN Issue 7, Tab. N-1): Schildhöhe min. 2 H = 400/600/800 mm (vertikaler Rand H/2). Für beide gleich: Schrifthöhe nach Code (App. 4 Nr. 1 / Tab. N-2), Strichstärke 32/48/64, seitlicher Rand H/2 bzw. H bei Einzelbezeichner (Abb. A4-4 / N-3), Zeichenbreiten und -abstände (Tab. A4-1 / N-3), Trenner 0,7 × und gelber Rand 0,5 × Strichstärke, Pfeil H × 0,7 H, NO-ENTRY-Feld 3 H, Schildlänge ≤ 3 m. Belegstellen: Projekt-Dokument „RVZ-Normen-Sammlung".</div>
+    <div class="hint no-print">Die Maße werden je gewählter Norm aus dem Reiter „Parameter / Norm" berechnet. <b>ICAO</b> (Annex 14 Vol. I, 9. Ausg. 2022): Schildhöhe min. 1,5 H = 300/450/600 mm (vertikaler Rand H/4), seitlicher Rand ≥ 0,5 H je Ende, auch bei Einzelbezeichner (Doc 9157 Teil 4, 12.2.6). <b>EASA</b> (CS-ADR-DSN Issue 7, Tab. N-1): Schildhöhe min. 2 H = 400/600/800 mm (vertikaler Rand H/2), seitlicher Rand H/2, bei Einzelbezeichner H (Abb. N-3). Für beide gleich: Schrifthöhe nach Code (App. 4 Nr. 1 / Tab. N-2), Strichstärke 32/48/64, Zeichenbreiten und -abstände (Tab. A4-1 / N-3), Trenner 0,7 × und gelber Rand 0,5 × Strichstärke, Pfeil H × 0,7 H, NO-ENTRY-Feld 3 H, Schildlänge ≤ 3 m. Belegstellen: Projekt-Dokument „RVZ-Normen-Sammlung".</div>
   </section>
 
   <!-- ===== Übersicht ===== -->
@@ -389,8 +389,8 @@
    EASA 2 H = 400/600/800 (= ICAO 7. Ausg. 2016). Übrige Werte identisch.
    ============================================================ */
 const NORM_INFO = {
-  ICAO: {name:'ICAO Annex 14 Vol. I (9. Ausg. 2022)', short:'ICAO', face:'Abb. A4-4; App. 4 Nr. 10 / Tab. 5-5', height:'App. 4 Nr. 1', vmargin:'H/4 (min)', fig:'Abb. A4-4', border:'App. 4 Nr. 12 b) / A14 5.4.3.26'},
-  EASA: {name:'EASA CS-ADR-DSN Issue 7 (2025)',        short:'EASA', face:'Abb. N-3; CS N.775(c)(18) / Tab. N-1', height:'Tab. N-2', vmargin:'H/2', fig:'Abb. N-3', border:'CS N.775(c)(20)(ii) / N.785(c)(2)'},
+  ICAO: {name:'ICAO Annex 14 Vol. I (9. Ausg. 2022)', short:'ICAO', face:'Abb. A4-4; App. 4 Nr. 10 / Tab. 5-5', height:'App. 4 Nr. 1', vmargin:'H/4 (min)', fig:'Abb. A4-4', side:'H/2 je Ende, auch bei Einzelbezeichner', sideRef:'Doc 9157 Teil 4, 12.2.6', border:'App. 4 Nr. 12 b) / A14 5.4.3.26'},
+  EASA: {name:'EASA CS-ADR-DSN Issue 7 (2025)',        short:'EASA', face:'Abb. N-3; CS N.775(c)(18) / Tab. N-1', height:'Tab. N-2', vmargin:'H/2', fig:'Abb. N-3', side:'H/2, bei Einzelbezeichner H', sideRef:'Abb. N-3', border:'CS N.775(c)(20)(ii) / N.785(c)(2)'},
 };
 function makeDefaults(norm){
   const easa = norm==='EASA';
@@ -402,8 +402,8 @@ function makeDefaults(norm){
       stroke:      {label:'Strichstärke Schrift und Pfeil (32/48/64 = 0,16 H)', unit:'mm', v:{200:32,  300:48,  400:64}},
       border:      {label:'Gelber Rand Standortzeichen (≈ 0,5 × Strichstärke)', unit:'mm', v:{200:16,  300:24,  400:32}},
       delineator:  {label:'Schwarzer Trennstrich zwischen zwei gelben Panels – eigene Breite, zählt zur Schildlänge (≈ 0,7 × Strichstärke; App. 4 Nr. 12a / CS N.775(c)(20)(i))', unit:'mm', v:{200:22,  300:34,  400:45}},
-      sideMargin:  {label:'Seitlicher Rand bei ≥ 2 Bezeichnern (H/2, Abb. '+(easa?'N-3':'A4-4')+')', unit:'mm', v:{200:100, 300:150, 400:200}},
-      sideMarginSingle:{label:'Seitlicher Rand bei nur einem Bezeichner (H, Abb. '+(easa?'N-3':'A4-4')+' B)', unit:'mm', v:{200:200, 300:300, 400:400}},
+      sideMargin:  {label: easa?'Seitlicher Rand bei ≥ 2 Bezeichnern (H/2, Abb. N-3)':'Seitlicher Rand je Schildende (≥ 0,5 H, Doc 9157 Teil 4, 12.2.6)', unit:'mm', v:{200:100, 300:150, 400:200}},
+      sideMarginSingle:{label: easa?'Seitlicher Rand bei nur einem Bezeichner (H, Abb. N-3 B)':'Seitlicher Rand bei nur einem Bezeichner – ICAO wie oben ≥ 0,5 H (Doc 9157 Teil 4, 12.2.6; keine Sonderregel)', unit:'mm', v: easa?{200:200, 300:300, 400:400}:{200:100, 300:150, 400:200}},
       outline:     {label:'Schwarze Kontur weiße Schrift, optional (Code 1–2 / Code 3–4 → 10 / 20)', unit:'mm', v:{200:10, 300:20, 400:20}},
       minWidthSingleSided:{label:'Mindestbreite einseitig aufgestelltes Gebotszeichen (1,46 m Code 1–2 / 1,94 m Code 3–4)', unit:'mm', v:{200:1460, 300:1940, 400:1940}},
       panelGap:    {label:'Zusätzliche Fuge zwischen Panels',     unit:'mm', v:{200:0,   300:0,   400:0}},
@@ -565,7 +565,7 @@ function panelChain(p, h, norm, solo, o){
   const single = isSingleDesignator(gl, solo);
   const m = o.m!=null ? Math.round(o.m) : Math.round(P(norm, single?'sideMarginSingle':'sideMargin', h)) + (o.bx||0);
   const ex = (o.ex && o.ex.get(p)) || {l:0,r:0}, adj = o.m!=null || ex.l || ex.r;
-  const chain = [{kind:'margin',label:adj?'Rand (angepasst)':(single?'Rand (H)':'Rand'),w:m+ex.l}];
+  const chain = [{kind:'margin',label:adj?'Rand (angepasst)':(single&&norm==='EASA'?'Rand (H)':'Rand'),w:m+ex.l}];
   gl.forEach((g,i)=>{
     chain.push({kind:'char',label:g,w: (g===' ' && o.wg!=null) ? Math.round(o.wg) : charWidth(g,h)});
     if(i<gl.length-1){
@@ -577,7 +577,7 @@ function panelChain(p, h, norm, solo, o){
       chain.push({kind:'space',label:'↔',w:Math.round(sp)});
     }
   });
-  chain.push({kind:'margin',label:adj?'Rand (angepasst)':(single?'Rand (H)':'Rand'),w:m+ex.r});
+  chain.push({kind:'margin',label:adj?'Rand (angepasst)':(single&&norm==='EASA'?'Rand (H)':'Rand'),w:m+ex.r});
   return chain;
 }
 function panelWidth(panel, h, norm, solo, f){
@@ -786,7 +786,7 @@ function renderSigns(){
         ${sign.faceMode==='custom'?`<div class="field" style="min-width:auto"><label>Schildhöhe [mm]</label><input type="number" data-f="faceCustom" value="${sign.faceCustom||P(sign.norm,'faceHeight',sign.h)}" style="width:90px"></div>`:''}
         <div class="field" style="min-width:auto" title="Höhe des Gehäuses (Schildfläche + Rahmen oben und unten) in mm. Ändert nur den Rahmen – die Schildfläche bleibt nach Norm."><label>Gesamthöhe mit Rahmen [mm]</label><div style="display:flex;gap:4px;align-items:center"><input type="number" data-f="outerH" min="${faceHeight(sign)}" step="1" value="${sign.outerH||outerHDefault(sign)}" placeholder="${outerHDefault(sign)}" ${pj().housing?'':'disabled title="Gehäuserahmen ist in den Projektangaben ausgeschaltet"'} style="${sign.outerH?'border-color:var(--yd);background:#fff8dc;font-weight:600':''}">${sign.outerH?`<button class="btn small" data-act="resetOuter" title="Auf Standard ${outerHDefault(sign)} mm zurücksetzen">Standard</button>`:''}</div><span style="font-size:11px;color:#6c6f73;margin-top:2px">${pj().housing?`Rahmen oben/unten: ${fmtN(((sign.outerH||outerHDefault(sign))-faceHeight(sign))/2)} mm`:'Gehäuserahmen aus'}</span></div>
         <div class="field" style="min-width:auto" title="Länge der Schildfläche in mm, millimetergenau. Die Differenz zur Normlänge wird gleichmäßig auf die seitlichen Ränder verteilt – Zeichen und Abstände bleiben nach Norm."><label>Gesamtlänge Schildfläche [mm]</label><div style="display:flex;gap:4px;align-items:center"><input type="number" data-f="lenMM" min="1" step="1" value="${signDims(sign).total}" placeholder="${normLength(sign)}" style="${(sign.lenMM||sign.marginMM)?'border-color:var(--yd);background:#fff8dc;font-weight:600':''}">${(sign.lenMM||sign.marginMM)?`<button class="btn small" data-act="resetMargin" title="Auf Normlänge ${normLength(sign)} mm zurücksetzen">Standard</button>`:''}</div><span style="font-size:11px;color:#6c6f73;margin-top:2px">${(()=>{ const ms=effMargins(sign); if(!ms.length) return ''; const mn=Math.min(...ms), mx=Math.max(...ms); return 'Rand seitlich: '+(mn===mx?mn:mn+'–'+mx)+' mm (Norm '+normMargin(sign)+')'+(pj().housing?' · mit Rahmen '+fmtN(signDims(sign).total+2*(Number(pj().housingSide)||0))+' mm':''); })()}</span></div>
-        </div><div class="sg-note">Schildhöhe ${NORM_INFO[sign.norm].face} (vertikaler Rand ${NORM_INFO[sign.norm].vmargin}) · seitlicher Rand H/2, bei Einzelbezeichner H · installiert max. ${P(sign.norm,'installMax',sign.h)} mm</div></div>
+        </div><div class="sg-note">Schildhöhe ${NORM_INFO[sign.norm].face} (vertikaler Rand ${NORM_INFO[sign.norm].vmargin}) · seitlicher Rand ${NORM_INFO[sign.norm].side} (${NORM_INFO[sign.norm].sideRef}) · installiert max. ${P(sign.norm,'installMax',sign.h)} mm</div></div>
         <div class="sgroup"><div class="sg-title"><span class="sg-n">3</span>Abstände <span class="sg-tag">genormt · gesperrt</span></div><div style="display:flex;flex-direction:column;gap:6px">
         <div class="field" style="min-width:auto" title="Abstände zwischen den Zeichen nach Tab. A4-1 (Codes 1–4), 100 % = Normwert."><label>Zeichenabstände [%]</label>${(sign.spUnlock||charPct(sign)!==100)?`<div style="display:flex;gap:4px;align-items:center"><button class="btn small" data-spstep="-5" title="−5 %">−</button><input type="number" data-f="spacing" value="${charPct(sign)}" min="30" max="200" step="5" style="width:66px;${charPct(sign)!==100?'border-color:var(--yd);background:#fff8dc;font-weight:600':''}"><button class="btn small" data-spstep="5" title="+5 %">+</button><button class="btn small" data-act="splock" title="Auf Normwert 100 % zurücksetzen und wieder sperren">Norm + sperren</button></div>`:`<div style="display:flex;gap:6px;align-items:center"><input type="number" value="100" disabled style="width:66px;background:#f1f1ef;color:#6c6f73"><button class="btn small" data-act="spunlockask" title="Bearbeitung freigeben">🔒 Ändern …</button></div>`}</div>
         <div class="field" style="min-width:auto" title="Abstand zwischen Wörtern bzw. Zeichengruppen und zwischen Pfeil und Text in mm. Standard 0,5 H. ICAO App. 4: 0,5–0,75 H."><label>Wort-/Pfeilabstand [mm]</label>${(sign.wgUnlock||sign.wordGapMM)?`<div style="display:flex;gap:4px;align-items:center"><input type="number" data-f="wordGapMM" min="0" step="5" value="${sign.wordGapMM||Math.round(0.5*sign.h)}" placeholder="${Math.round(0.5*sign.h)} (0,5 H)" style="width:110px;${sign.wordGapMM?'border-color:var(--yd);background:#fff8dc;font-weight:600':''}"><button class="btn small" data-act="wglock" title="Auf Standard 0,5 H zurücksetzen und wieder sperren">Norm + sperren</button></div>`:`<div style="display:flex;gap:6px;align-items:center"><input type="number" value="${Math.round(0.5*sign.h)}" disabled style="width:66px;background:#f1f1ef;color:#6c6f73"><button class="btn small" data-act="wgunlockask" title="Bearbeitung freigeben">🔒 Ändern …</button></div>`}</div>
@@ -996,7 +996,7 @@ function complianceChecks(sign){
     {ok:singleSidedOk, label:`Einseitig aufgestelltes Gebotszeichen ≥ ${sign.codeNo==='1-2'?'1460':'1940'} mm breit (App. 4 Nr. 11; CS N.775(c)(19))`},
     ...(isLoneLocation(sign)?[{ok:sign.locBorder!==false, label:'Allein stehendes Standortzeichen mit gelbem Rand ('+NORM_INFO[sign.norm].border+')'+(sign.borderOutside&&sign.locBorder!==false?' – zusätzlich zum Randmaß':'')+(sign.locBorder===false?' – abgeschaltet':'')}]:[]),
     {ok:!badDesig.length, label:`Rollbahnbezeichner ohne I, O, X (A14 5.4.3.37; CS N.785(c)(12))${badDesig.length?' – gefunden: '+badDesig.join(', '):''}`},
-    (()=>{ const ms=effMargins(sign), mn=ms.length?Math.min(...ms):normMargin(sign); return {ok:mn>=normMargin(sign), label:`Seitlicher Rand ≥ Normwert ${normMargin(sign)} mm (${NORM_INFO[sign.norm].fig})${(sign.lenMM||sign.marginMM)?' – ist '+mn+' mm':''}`}; })(),
+    (()=>{ const ms=effMargins(sign), mn=ms.length?Math.min(...ms):normMargin(sign); return {ok:mn>=normMargin(sign), label:`Seitlicher Rand ≥ Normwert ${normMargin(sign)} mm (${NORM_INFO[sign.norm].sideRef})${(sign.lenMM||sign.marginMM)?' – ist '+mn+' mm':''}`}; })(),
     {ok:!sign.outerH || Number(sign.outerH)>=faceHeight(sign), label:`Gesamthöhe mit Rahmen ≥ Schildhöhe ${faceHeight(sign)} mm${sign.outerH?' – eingestellt '+sign.outerH+' mm':''}`},
     {ok:charPct(sign)>=100, label:`Zeichenabstände ≥ Normwert (Tab. A4-1 / N-3)${charPct(sign)!==100?' – eingestellt '+charPct(sign)+' %':''}`},
     {ok:!sign.wordGapMM || (sign.wordGapMM>=0.5*sign.h-0.5 && sign.wordGapMM<=0.75*sign.h+0.5), label:`Wort-/Pfeilabstand 0,5–0,75 H = ${Math.round(0.5*sign.h)}–${Math.round(0.75*sign.h)} mm (App. 4)${sign.wordGapMM?' – eingestellt '+sign.wordGapMM+' mm':''}`},
@@ -1538,6 +1538,8 @@ function migrateDefaults(st){
   if(st.spacingCodes){ ['7','8'].forEach(k=>{ if(eq(st.spacingCodes[k],[140,210,280])) st.spacingCodes[k]=[100,150,200]; }); }
   (st.signs||[]).forEach(sg=>{ if(sg.vMarginMM!=null) delete sg.vMarginMM; });
   if(st.params) ['ICAO','EASA'].forEach(n=>{ const d=makeDefaults(n); const pr=st.params[n]; if(pr&&pr.rows) Object.keys(d.rows).forEach(k=>{ if(pr.rows[k]) pr.rows[k].label=d.rows[k].label; else pr.rows[k]=d.rows[k]; }); });
+  // 02.12.2026: ICAO-Einzelbezeichner-Rand H → 0,5 H (Doc 9157 Teil 4, 12.2.6); nur wenn noch der alte Standardwert gespeichert ist
+  try{ const r=st.params&&st.params.ICAO&&st.params.ICAO.rows.sideMarginSingle; if(r && Number(r.v[200])===200 && Number(r.v[300])===300 && Number(r.v[400])===400) r.v={200:100,300:150,400:200}; }catch(e){}
   (st.signs||[]).forEach(sg=>{ if(sg.spacing && sg.spacing!==100 && sg.marginMM==null && sg._spMig==null){ sg._spMig=1; } });
 }
 $('#load-json').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ applyProject(JSON.parse(r.result), ''); }catch(err){ toast('Ungültige Datei'); } }; r.readAsText(f); e.target.value=''; });
@@ -2492,7 +2494,7 @@ function openDialog(path,msg){
 if(OPEN_PARAM){ (async()=>{ if(!SP_SAVE.clientId){ openDialog(OPEN_PARAM); return; } try{ await openFromSP(OPEN_PARAM,false); }catch(e){ openDialog(OPEN_PARAM, e.message); } })(); }
 
 /* ================= Versionshinweis: neuere Version online? ================= */
-const APP_VERSION='2026-12-02.5';
+const APP_VERSION='2026-12-02.6';
 (function(){
   const f=document.querySelector('footer.site'); if(f){ const v=document.createElement('span'); v.style.cssText='margin-left:auto;color:#888;font-size:12px'; v.textContent='Version '+APP_VERSION; f.appendChild(v); }
   if(!/^https?:/.test(location.protocol)) return;
