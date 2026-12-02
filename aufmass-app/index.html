@@ -7,6 +7,8 @@
 .ro-val{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--fieldline);border-radius:8px;background:#f6f7f8;font-weight:600;margin-top:3px}
 .sym-pick summary{cursor:pointer;font-size:12.5px;margin-top:2px}
 .shaft-box{margin-top:8px}.shaft-b{flex-direction:row;gap:8px;width:100%;justify-content:flex-start;padding:6px 10px;font-size:12.5px}.shaft-b canvas{background:transparent}
+.popc{position:fixed;z-index:10000;max-width:300px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;box-shadow:0 12px 32px rgba(0,0,0,.18);font-size:13px;line-height:1.35}
+.insname-in{font-size:18px;font-weight:800;padding:6px 10px}
 </style></head><body><title>Aufmaß nach Plan</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -1125,7 +1127,7 @@ function draw(){
   ctx.globalAlpha=1;
   // Kabel
   const perEdge={};
-  if(VW.kabel) P.cables.forEach(c=>{ if(FS&&!FS.cables.has(c.id)) return; const cat=catById(c.cat); if(cat){ if(isPrim(cat)?!VW.prim:!VW.sek) return; } const r=cableRoute(c);const kr=kreisById(c.kreis); const col=(kr?.pcolor&&cat&&(c.cat===kr.cat||isPrim(cat)))?kr.pcolor:(kr?.color||cat?.color||'#e5c000');
+  VW.kabel=true; if(VW.kabel) P.cables.forEach(c=>{ if(FS&&!FS.cables.has(c.id)) return; const cat=catById(c.cat); if(cat){ if(isPrim(cat)?!VW.prim:!VW.sek) return; } const r=cableRoute(c);const kr=kreisById(c.kreis); const col=(kr?.pcolor&&cat&&(c.cat===kr.cat||isPrim(cat)))?kr.pcolor:(kr?.color||cat?.color||'#e5c000');
     r.segs.forEach(sg=>{const k=sg.edge?(perEdge[sg.edge]=(perEdge[sg.edge]||0)+1):1;const off=(k-1)*4-2+((k%2)?0:0);
       const isSel=sel&&sel.type==='cable'&&sel.id===c.id;
       if(isSel) strokePts(sg.pts,8,'rgba(253,217,19,.8)',off);
@@ -1495,10 +1497,10 @@ document.addEventListener('keydown',ev=>{
   const map={v:'select',e:'erfassen',s:'erfassen',p:'erfassen',z:'erfassen',k:'kabel',m:'messen'};
   if(map[k]){setTool(map[k]);return;} if(k==='f'){fitView();}
 });
-function deleteSel(){ if(!sel) return;
+function deleteSel(force){ if(!sel) return;
   if(sel.type==='node'){ const n=nodeById(sel.id); if(n&&n.kind==='schacht'&&!n.manual){ toast('Schächte aus dem Plan werden nicht gelöscht.',4000); return; }
-    if(n&&n.kind==='schacht'&&!$('#cd-ok')){ renderInspector(); confirmDel(`${n.fund?'Feuerfundament':'Schacht'} ${n.name} löschen? Trassen und Kabel an diesem Schacht werden mit entfernt bzw. neu geführt.`); return; }
-    if(n&&n.kind==='produkt'&&!$('#cd-ok')){ renderInspector(); confirmDel(`${n.name} löschen? Die automatisch gemessenen Kabel zu diesem Standort werden mit entfernt.`); return; }
+    if(n&&n.kind==='schacht'&&!force&&!$('#cd-ok')){ renderInspector(); confirmDel(`${n.fund?'Feuerfundament':'Schacht'} ${n.name} löschen? Trassen und Kabel an diesem Schacht werden mit entfernt bzw. neu geführt.`); return; }
+    if(n&&n.kind==='produkt'&&!force&&!$('#cd-ok')){ renderInspector(); confirmDel(`${n.name} löschen? Die automatisch gemessenen Kabel zu diesem Standort werden mit entfernt.`); return; }
   }
   snapshot();
   if(sel.type==='node'){ const n=nodeById(sel.id); if(n&&n.kind==='produkt'){ const st=P.settings||{}; if(st.primLast&&st.primLast[n.kreis]===n.id){ const pc=P.cables.find(c=>c.autoPrim&&c.wp[c.wp.length-1]===n.id); st.primLast[n.kreis]=pc?pc.wp[0]:''; }
@@ -1778,7 +1780,7 @@ async function setPhase(ph){ VW.phase=ph; lsSet('aufmass.view',VW); renderPhaseS
 function renderPhaseSeg(){ document.querySelectorAll('#phase-seg [data-ph]').forEach(b=>b.classList.toggle('on',b.dataset.ph===VW.phase)); }
 document.querySelectorAll('#phase-seg [data-ph]').forEach(b=>b.onclick=()=>setPhase(b.dataset.ph));
 function renderViewOpts(){ renderPhaseSeg(); const el=$('#viewopts'); if(!el) return; renderKrSide();
-  const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer (neu)'],['schilder','Schilder'],['demont','Demontage (✕)'],['prim','Primär (Trassen + Kabel)'],['sek','Sekundär (Trassen + Kabel)'],['kabel','Kabel'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
+  const it=[['plaene','Pläne'],['schaechte','Schächte'],['feuer','Feuer (neu)'],['schilder','Schilder'],['demont','Demontage (✕)'],['prim','Primär (FLYCY kV)'],['sek','Sekundär (H07RN-F …)'],['namen','Beschriftungen'],['fehlt','Fehlende Anbindungen markieren']];
   const systems=[...new Set(P?P.circuits.map(k=>k.system).filter(Boolean):[])];
   el.innerHTML=it.map(([k,l])=>`<label class="${k==='fehlt'?'full':''}"><input type="checkbox" data-vw="${k}" ${VW[k]?'checked':''}> ${l}</label>`).join('');
   el.querySelectorAll('[data-vw]').forEach(c=>c.onchange=()=>{VW[c.dataset.vw]=c.checked;lsSet('aufmass.view',VW);draw();}); return;
@@ -1865,7 +1867,7 @@ function renderInspector(){
     const otherK=n.kind==='schacht'?[...new Set(Object.keys(n.ausbau||{}).map(k=>k.split('@')[1]||'').filter(x=>x!==kk))]:[];
     const aus=showIds.map(id=>catById(id)).filter(Boolean);
     el.innerHTML=`<h3>${kindName}</h3>
-      ${n.kind==='punkt'?`<label class="f" for="i-name">Bezeichnung<input type="text" id="i-name" value="${esc(n.name)}"></label>`:`<div class="insname">${esc(n.name||'ohne Bezeichnung')}</div>`}
+      ${n.kind==='punkt'||n.kind==='schacht'?`<label class="f" for="i-name">Bezeichnung${n.kind==='schacht'?` <span class="note">(${n.fund?'Fundament':'Schacht'} umbenennen)</span>`:''}<input type="text" id="i-name" class="insname-in" value="${esc(n.name||'')}" placeholder="z. B. KS201"></label>`:`<div class="insname">${esc(n.name||'ohne Bezeichnung')}</div>`}
       ${n.kind!=='punkt'?'':(()=>{const sug=planLabels(n);return sug.length?`<div class="note" style="margin-top:6px">Beschriftung aus dem Plan übernehmen:</div><div class="chips" style="margin-top:4px">${sug.map(x=>`<button class="chip" data-sug="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:'';})()}
       ${n.fraport?`<div class="note">Fraport-Nr. ${esc(n.fraport)}</div>`:''}${n.typ?`<div class="note">Planobjekt: ${esc(n.typ)}</div>`:''}
       ${n.kind==='produkt'?stCard(catById(n.cat)):''}
@@ -1890,7 +1892,7 @@ function renderInspector(){
       ${cab.length?`<div class="note" style="margin-top:6px">${cab.length} Kabel ${n.kind==='schacht'?'laufen durch oder enden hier':'angeschlossen'}.</div>`:''}
       <div class="row" style="margin-top:12px;flex-wrap:wrap">${n.kind==='produkt'?`<button class="btn small ${moveId===n.id?'primary':''}" id="i-move" title="Mit „Auswahl“ an die neue Stelle ziehen">${moveId===n.id?'⤧ Verschieben aktiv – Feuer ziehen':'⤧ Verschieben'}</button><button class="btn small danger" id="i-rm">Standort löschen</button>${n.cat?'<button class="btn small" id="i-del" title="Standort bleibt, nur LV-Position, Stromkreis und Leistungen werden entfernt">Nur Zuordnung entfernen</button>':''}`:n.kind==='schacht'&&n.manual?`<button class="btn small ${moveId===n.id?'primary':''}" id="i-move">${moveId===n.id?'⤧ Verschieben aktiv – Schacht ziehen':'⤧ Verschieben'}</button><button class="btn small danger" id="i-rm">${n.fund?'Fundament':'Schacht'} löschen</button>`:n.kind==='punkt'?'<button class="btn small danger" id="i-del">Löschen</button>':''}</div><div id="i-confirm"></div>`;
     const upd=(fn)=>{snapshot();fn();changed();draw();};
-    if($('#i-name')) $('#i-name').onchange=e=>upd(()=>n.name=e.target.value.trim());
+    if($('#i-name')) $('#i-name').onchange=e=>{ const v=e.target.value.trim(); if(!v){ e.target.value=n.name||''; return; } const dup=P.nodes.find(x=>x.id!==n.id&&x.kind===n.kind&&x.name===v); if(dup){ toast(`Die Bezeichnung ${v} gibt es schon – bitte eine andere wählen.`,4000); e.target.value=n.name||''; return; } const old=n.name; upd(()=>n.name=v); if(old&&old!==v) toast(`${old} → ${v}`,2500); draw(); };
     el.querySelectorAll('[data-sug]').forEach(b=>b.onclick=()=>{upd(()=>n.name=b.dataset.sug);renderInspector();});
     if($('#i-cat')) $('#i-cat').onchange=e=>upd(()=>n.cat=e.target.value);
     wirePosCards(el);
@@ -1977,7 +1979,17 @@ function planLabels(n){ // Beschriftungen aus dem Plan in der Nähe eines Knoten
       const byX=frag.slice().sort((a,b)=>a.x-b.x||a.y-b.y).map(t=>t.str).join(''); if(/\d/.test(byX)) out.push(byX); } });
   const seen=new Set(); return out.map(x=>x.trim()).filter(x=>{if(!x||seen.has(x)||x===n.name) return false;seen.add(x);return true;}).sort((a,b)=>labelScore(a)-labelScore(b)).slice(0,8);
 }
-function confirmDel(msg){ $('#i-confirm').innerHTML=`<div class="confirm">${esc(msg)}<div class="row" style="margin-top:6px"><button class="btn small danger" id="cd-ok">Löschen</button><button class="btn small" id="cd-no">Abbrechen</button></div></div>`;
+// Kleine Rückfrage direkt am Knopf (statt Hinweisbalken)
+function popConfirm(anchor,html,onOk,okLbl='Löschen'){ document.querySelectorAll('.popc').forEach(x=>x.remove());
+  const el=document.createElement('div'); el.className='popc'; el.innerHTML=`<div>${html}</div><div class="row" style="margin-top:8px;gap:6px;justify-content:flex-end"><button class="btn small" data-pc="no">Abbrechen</button><button class="btn small danger" data-pc="ok">${okLbl}</button></div>`;
+  document.body.appendChild(el); const r=anchor.getBoundingClientRect(), w=el.offsetWidth, h=el.offsetHeight;
+  let x=Math.min(window.innerWidth-w-8,Math.max(8,r.right-w)), y=r.bottom+6; if(y+h>window.innerHeight-8) y=Math.max(8,r.top-h-6);
+  el.style.left=x+'px'; el.style.top=y+'px'; el.querySelector('[data-pc="ok"]').focus();
+  const close=()=>{ el.remove(); document.removeEventListener('pointerdown',out,true); document.removeEventListener('keydown',key,true); };
+  const out=e=>{ if(!el.contains(e.target)&&e.target!==anchor) close(); }; const key=e=>{ if(e.key==='Escape'){ e.stopPropagation(); close(); } };
+  setTimeout(()=>{ document.addEventListener('pointerdown',out,true); document.addEventListener('keydown',key,true); },0);
+  el.querySelector('[data-pc="no"]').onclick=close; el.querySelector('[data-pc="ok"]').onclick=()=>{ close(); onOk(); }; }
+function confirmDel(msg){ const ev=window.event; const t=ev&&ev.type==='click'&&ev.currentTarget&&ev.currentTarget.nodeType===1?ev.currentTarget:(document.activeElement&&document.activeElement.closest?document.activeElement.closest('#insp button'):null); const a=t&&t.closest&&t.closest('#insp')?t:null; if(a){ popConfirm(a,esc(msg),()=>{ deleteSel(true); }); return; } $('#i-confirm').innerHTML=`<div class="confirm">${esc(msg)}<div class="row" style="margin-top:6px"><button class="btn small danger" id="cd-ok">Löschen</button><button class="btn small" id="cd-no">Abbrechen</button></div></div>`;
   $('#cd-ok').onclick=deleteSel; $('#cd-no').onclick=()=>$('#i-confirm').innerHTML=''; }
 
 /* =====================================================================
@@ -2120,8 +2132,7 @@ function renderCatalog(){
       res.querySelectorAll('[data-zpick]').forEach(b=>b.onclick=()=>{snapshot();c.zub=c.zub||[];c.zub.push(c.cat==='kabel'?{cat:b.dataset.zpick,perShaft:0,perEnd:1}:{cat:b.dataset.zpick,perUnit:1});changed();renderCatalog();toast('Zur Vorgabe hinzugefügt.');}); }; });
   t.querySelectorAll('[data-zadd]').forEach(b=>b.onclick=()=>{const c=P.catalog.find(x=>x.id===b.dataset.zadd);snapshot();c.zub=c.zub||[];c.zub.push({cat:'',perUnit:c.cat==='kabel'?0:1,perShaft:0,perEnd:c.cat==='kabel'?1:0});changed();renderCatalog();});
   t.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;const used=P.nodes.some(n=>n.cat===id||n.ausbau?.[id])||P.edges.some(e=>e.cat===id)||P.cables.some(c=>c.cat===id);
-    $('#cat-msg').innerHTML=`<div class="confirm">Position „${esc(catById(id)?.text)}“ löschen?${used?' Sie wird im Plan verwendet; diese Objekte verlieren ihre Position.':''}<div class="row" style="margin-top:6px"><button class="btn small danger" id="cdel-ok">Löschen</button><button class="btn small" id="cdel-no">Abbrechen</button></div></div>`;
-    $('#cdel-no').onclick=()=>$('#cat-msg').innerHTML=''; $('#cdel-ok').onclick=()=>{snapshot();P.catalog=P.catalog.filter(c=>c.id!==id);$('#cat-msg').innerHTML='';changed();renderCatalog();renderToolOpts();draw();};});
+    popConfirm(b,`<b>${esc(catById(id)?.pos||'')}</b> ${esc(catById(id)?.text)} löschen?${used?'<div class="note" style="margin-top:4px">Wird im Plan verwendet – diese Objekte verlieren ihre Position.</div>':''}`,()=>{snapshot();P.catalog=P.catalog.filter(c=>c.id!==id);changed();renderCatalog();renderToolOpts();draw();});});
 }
 $('#cat-add').onclick=()=>{ if(!P) return; snapshot(); P.catalog.push({id:uid('c'),pos:'',text:'Neue Position',cat:'ausbau',unit:'Stk'}); changed(); renderCatalog(); const rows=$$('#cat-tbl tr[data-id]'); };
 $('#cat-save-std').onclick=async()=>{ if(!P) return; STD_CATALOG=clone(P.catalog);
@@ -2309,7 +2320,7 @@ function lvAbrechnung(sum){
 let krSel=null;
 // Farben je System (Innovence-Vorgabe): TXE blau, STB rot, REH/APH weiß, TXC grün oder gelb
 const SYS_COL={TXE:['#2563eb'],STB:['#dc2626'],REH:['#ffffff'],APH:['#ffffff'],TXC:['#16a34a','#e5c000']};
-const isPrim=c=>!/H07RN|Sekundär|demont|zurück|NS-|FM-|Fernmelde|Steuer/i.test(c.text)&&/FLYCY|Primär|Spezialkabel|kV/i.test(c.text);
+const isPrim=c=>!/H07RN|Sekundär|demont|zurück|NS-|FM-|Fernmelde|Steuer/i.test(c.text)&&/FLYCY|Primär|(1\s*\/\s*2|3\s*\/\s*6|5\s*\/\s*10)\s*kV/i.test(c.text);   // Primär = FLYCY 1/2, 3/6, 5/10 kV
 const SEK_TYPES=[['2,5','2 x 2,5'],['4','2 x 4'],['6','2 x 6']];
 function sekCats(){ return SEK_TYPES.map(([q,lab])=>{ const re=new RegExp('H07RN[^\\d]*(2\\s*[x×]\\s*)?'+q.replace(',','[,.]')+'\\s*(mm|qmm)','i'); const c=catsOf('kabel').find(x=>re.test(x.text)); return {q,lab,id:c?c.id:'new:'+q,text:c?catLabel(c):`Sekundärkabel H07RN-F ${lab} mm² (neu im Katalog)`}; }); }
 function ensureSek(v){ if(!v||!v.startsWith('new:')) return v; const q=v.slice(4), lab=SEK_TYPES.find(x=>x[0]===q)[1]; const id='k-h07rn-'+q.replace(',','');
