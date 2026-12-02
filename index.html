@@ -757,7 +757,6 @@ function renderSigns(){
         <button class="btn small" data-act="dup">Duplizieren</button>
         <button class="btn small" data-act="up" ${si===0?'disabled':''}>▲</button>
         <button class="btn small" data-act="down" ${si===state.signs.length-1?'disabled':''}>▼</button>
-        ${isLoneLocation(sign)?`<button class="btn small" data-act="toggleBorder" title="Gelben Rand des Standortzeichens ein- oder ausschalten (Norm: mit Rand, A14 5.4.3.26 / CS N.785(c)(2))" style="${sign.locBorder!==false?'background:#ffd400;border-color:#e5c000;font-weight:600;color:#0d1112':'background:#f1f1ef;color:#6c6f73'}">Gelber Rand: ${sign.locBorder!==false?'an':'aus'}</button>`:''}
         <button class="btn small" data-act="svg">SVG-Blatt</button>
         <button class="btn small" data-act="pdf">PDF-Blatt</button>
         <button class="btn small danger" data-act="del">Löschen</button>
@@ -843,7 +842,6 @@ function renderSigns(){
         if(a==='up'){ [state.signs[si-1],state.signs[si]]=[state.signs[si],state.signs[si-1]]; }
         if(a==='down'){ [state.signs[si+1],state.signs[si]]=[state.signs[si],state.signs[si+1]]; }
         if(a==='addpanel'){ sign.panels.push({type:'direction', text:'', arrow:'right'}); }
-        if(a==='toggleBorder'){ sign.locBorder = (sign.locBorder===false); renderSigns(); renderOverview(); return; }
         if(a==='svg'){ exportSVG([sign], fileName(sign,'svg')); return; }
         if(a==='pdf'){ exportPDF([sign], fileName(sign,'pdf')); return; }
         renderSigns(); renderOverview();
@@ -1291,12 +1289,31 @@ function sheetFrame(S, inner){
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${S.w}mm" height="${S.h}mm" viewBox="0 0 ${S.w} ${S.h}" font-family="helvetica"><rect width="${S.w}" height="${S.h}" fill="#fff"/>`+
     `<rect x="7" y="7" width="${S.w-14}" height="${S.h-14}" fill="none" stroke="#111" stroke-width="0.4"/>${inner}</svg>`;
 }
+// Textbreite in mm schätzen (Canvas-Messung, Helvetica/Arial); Fallback: mittlere Zeichenbreite
+let _measureCtx=null;
+function textWidthMM(t, fs, bold){
+  try{ if(!_measureCtx) _measureCtx=document.createElement('canvas').getContext('2d');
+    _measureCtx.font=`${bold?'bold ':''}100px Helvetica, Arial, sans-serif`;
+    return _measureCtx.measureText(String(t)).width/100*fs; }
+  catch(e){ return String(t).length*fs*(bold?0.6:0.53); }
+}
+// Schriftgröße so weit verkleinern, dass der Text in maxW passt; unter minFs wird mit „…“ gekürzt
+function fitText(t, fs, maxW, minFs, bold){
+  t=String(t||''); let f=fs;
+  while(f>minFs && textWidthMM(t,f,bold)>maxW) f=Math.max(minFs, f-0.1);
+  if(textWidthMM(t,f,bold)>maxW){ while(t.length>1 && textWidthMM(t+'…',f,bold)>maxW) t=t.slice(0,-1); t=t.trimEnd()+'…'; }
+  return {t, fs:f};
+}
 function headerBlock(S, title, sub, data){
-  let s=tx(12,17,title,6.2,{bold:true});
-  if(sub) s+=tx(12,23,sub,3.4,{fill:'#374151'});
-  s+=tx(12,sub?29:23.5,data,3.2);
-  const lh=13, lw=lh*641/488; s+=`<image href="${LOGO_JPG}" x="${fx(S.w-12-lw)}" y="9.5" width="${fx(lw)}" height="${lh}" preserveAspectRatio="xMidYMid meet"/>`;
-  s+=tx(S.w-12-lw-2,16.5,COMPANY,3.6,{anchor:'end',bold:true})+tx(S.w-12-lw-2,21,'Rollverkehrszeichen – Sign Creator',2.8,{anchor:'end',fill:'#6b7280'});
+  const lh=13, lw=lh*641/488, rx=S.w-12-lw-2;
+  const rightW=Math.max(textWidthMM(COMPANY,3.6,true), textWidthMM('Rollverkehrszeichen – Sign Creator',2.8,false));
+  const maxW=rx-rightW-6-12;            // Platz links vom Firmenblock (6 mm Abstand)
+  const T=fitText(title,6.2,maxW,3.8,true);
+  let s=tx(12,17,T.t,T.fs,{bold:true});
+  if(sub){ const U=fitText(sub,3.4,maxW,2.6,false); s+=tx(12,23,U.t,U.fs,{fill:'#374151'}); }
+  const D=fitText(data,3.2,S.w-24,2.4,false);
+  s+=tx(12,sub?29:23.5,D.t,D.fs); s+=`<image href="${LOGO_JPG}" x="${fx(S.w-12-lw)}" y="9.5" width="${fx(lw)}" height="${lh}" preserveAspectRatio="xMidYMid meet"/>`;
+  s+=tx(rx,16.5,COMPANY,3.6,{anchor:'end',bold:true})+tx(rx,21,'Rollverkehrszeichen – Sign Creator',2.8,{anchor:'end',fill:'#6b7280'});
   s+=ln(10,33,S.w-10,33,0.25);
   return s;
 }
@@ -2472,7 +2489,7 @@ function openDialog(path,msg){
 if(OPEN_PARAM){ (async()=>{ if(!SP_SAVE.clientId){ openDialog(OPEN_PARAM); return; } try{ await openFromSP(OPEN_PARAM,false); }catch(e){ openDialog(OPEN_PARAM, e.message); } })(); }
 
 /* ================= Versionshinweis: neuere Version online? ================= */
-const APP_VERSION='2026-12-02.3';
+const APP_VERSION='2026-12-02.4';
 (function(){
   const f=document.querySelector('footer.site'); if(f){ const v=document.createElement('span'); v.style.cssText='margin-left:auto;color:#888;font-size:12px'; v.textContent='Version '+APP_VERSION; f.appendChild(v); }
   if(!/^https?:/.test(location.protocol)) return;
