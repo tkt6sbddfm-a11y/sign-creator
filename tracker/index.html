@@ -62,6 +62,7 @@ a.open{color:#8a6d00;font-weight:700;cursor:pointer;text-decoration:none}
 .lab{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#555;margin:10px 0 3px}
 .val{white-space:pre-wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips .pill{padding:5px 12px;font-size:12px}
+.dz{margin-top:12px;border:2px dashed var(--yd);background:var(--yl);border-radius:12px;padding:16px;text-align:center;cursor:pointer;color:var(--k);font-size:14px;transition:background .15s,border-color .15s}.dz.over{background:var(--y);border-color:var(--k)}.dz b{display:block;font-size:15px;margin-bottom:2px}.dz small{color:var(--g)}.dzl{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dzl span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px}.dzl span.ok{background:var(--ok);color:var(--okt)}.dzl span.bad{background:var(--bad);color:var(--badt)}
 .drophint{display:flex;gap:12px;align-items:flex-start;background:var(--yl);border:2px dashed var(--yd);border-radius:12px;padding:14px 16px;margin:16px 0 4px;color:var(--k);font-size:14px;line-height:1.45}.drophint b{font-size:15px}.dhi{font-size:24px;line-height:1}
 .err{background:var(--bad);color:var(--badt);border-radius:10px;padding:10px 14px;margin:12px 0}
 dialog{border:0;border-radius:18px;padding:24px;width:min(560px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
@@ -217,6 +218,36 @@ async function loadAtt(id,interactive){
     }
   }catch(e){box.innerHTML=`<span class="meta">${T("picerr")}</span> ${sp}`;console.warn("att",e)}
 }
+// ===== Upload per Drag & Drop (Entra, AllSites.Write) =====
+const UD={de:{drop:"Bilder oder Dateien hierher ziehen",or:"oder klicken zum Auswählen",up:"Lade hoch …",ok:"hochgeladen",err:"Upload fehlgeschlagen",big:"zu groß (max. 50 MB)"},
+ en:{drop:"Drag pictures or files here",or:"or click to choose",up:"Uploading …",ok:"uploaded",err:"Upload failed",big:"too large (max. 50 MB)"},
+ es:{drop:"Arrastre imágenes o archivos aquí",or:"o haga clic para elegir",up:"Subiendo …",ok:"subido",err:"Error al subir",big:"demasiado grande (máx. 50 MB)"}};
+const U=k=>(UD[lang]||UD.de)[k];let PEND=[];
+function dzHtml(id){return `<div class="dz" id="${id}"><b>📎 ${U("drop")}</b><small>${U("or")}</small><input type="file" multiple hidden><div class="dzl"></div></div>`}
+function dzList(id,rows){const l=document.querySelector("#"+id+" .dzl");if(l)l.innerHTML=rows.map(([n,c,t])=>`<span class="${c}">${esc(n)}${t?" – "+esc(t):""}</span>`).join("")}
+function dzBind(id,cb){const z=$("#"+id);if(!z)return;const inp=z.querySelector("input");
+  z.onclick=e=>{if(e.target!==inp)inp.click()};inp.onchange=()=>{if(inp.files.length)cb([...inp.files]);inp.value=""};
+  z.ondragover=e=>{e.preventDefault();z.classList.add("over")};z.ondragleave=()=>z.classList.remove("over");
+  z.ondrop=e=>{e.preventDefault();z.classList.remove("over");const f=[...(e.dataTransfer.files||[])];if(f.length)cb(f)}}
+window.addEventListener("dragover",e=>e.preventDefault());window.addEventListener("drop",e=>e.preventDefault());
+async function tokW(){const m=getMsal();if(!m)throw new Error("MSAL");await m.initialize();await m.handleRedirectPromise().catch(()=>{});
+  const req={scopes:[AUTH.host+"/AllSites.Read",AUTH.host+"/AllSites.Write"]};let a=m.getAllAccounts()[0];
+  if(a){try{return(await m.acquireTokenSilent({...req,account:a})).accessToken}catch(e){}}
+  return(await m.acquireTokenPopup({...req,loginHint:a?a.username:undefined})).accessToken}
+async function uploadFiles(id,files,dz){
+  const rows=files.map(f=>[f.name,"",U("up")]);dzList(dz,rows);let all=true;
+  let t;try{t=await tokW()}catch(e){dzList(dz,files.map(f=>[f.name,"bad",U("err")+" (Login)"]));return false}
+  const base=AUTH.host+AUTH.site+"/_api/web/GetList('"+encodeURIComponent(AUTH.site+"/Lists/"+AUTH.list)+"')/items("+id+")/AttachmentFiles";
+  let have=[];try{const r=await fetch(base,{headers:{Authorization:"Bearer "+t,Accept:"application/json;odata=nometadata"}});have=((await r.json()).value||[]).map(x=>x.FileName.toLowerCase())}catch(e){}
+  for(let k=0;k<files.length;k++){const f=files[k];
+    if(f.size>50*1024*1024){rows[k]=[f.name,"bad",U("big")];all=false;dzList(dz,rows);continue}
+    let n=f.name.replace(/[\\/:*?"<>|#%~&{}]/g,"_"),dot=n.lastIndexOf("."),stem=dot>0?n.slice(0,dot):n,ext=dot>0?n.slice(dot):"",i=1;
+    while(have.includes(n.toLowerCase())){n=stem+"_"+(++i)+ext}
+    try{const r=await fetch(base+"/add(FileName='"+encodeURIComponent(n.replace(/'/g,"''"))+"')",{method:"POST",headers:{Authorization:"Bearer "+t,Accept:"application/json;odata=nometadata"},body:await f.arrayBuffer()});
+      if(!r.ok)throw new Error("HTTP "+r.status);have.push(n.toLowerCase());rows[k]=[n,"ok",U("ok")]}
+    catch(e){rows[k]=[f.name,"bad",U("err")+" ("+e.message+")"];all=false}
+    dzList(dz,rows)}
+  return all}
 let EDITING=false;
 function show(id,ed){
   cur=items.find(i=>i.id==id);EDITING=!!ed;const E=EDITING;$("#vList").hidden=true;const v=$("#vCase");v.hidden=false;
@@ -226,8 +257,8 @@ function show(id,ed){
   <div class="grid"><div class="box"><h4><b>1</b>${T("fail")}</h4>${E?`<textarea id="eDesc" rows="5">${esc(cur.desc)}</textarea>`:`<div class="val">${esc(cur.desc)}</div>`}<div class="lab">${T("serial")}</div>${E?`<input id="eSer" style="width:100%;box-sizing:border-box" value="${esc(cur.serial)}">`:`<div class="val">${esc(cur.serial.replace(/;/g,"\n"))||"–"}</div>`}</div>
   <div class="box"><h4><b>2</b>${T("involved")}</h4><div class="lab">Innovence</div><div class="chips">${cur.inn.map((n,k)=>`<span class="pill y" title="${esc(n)}">${esc(cur.innK[k])}</span>`).join("")||"–"}</div><div class="lab">AES</div><div class="chips">${cur.aes.map(n=>`<span class="pill y">${esc(n)}</span>`).join("")||"–"}</div></div>
   <div class="box"><h4><b>3</b>${T("refs")}</h4><div class="lab">${T("proj")}</div>${E?`<input id="eProj" style="width:100%;box-sizing:border-box" value="${esc(cur.proj)}">`:`<div class="val">${esc(cur.proj)||"–"}</div>`}<div class="lab">${T("refNo")}</div>${E?`<input id="eRef" style="width:100%;box-sizing:border-box" value="${esc(cur.ref)}">`:`<div class="val">${esc(cur.ref)||"–"}</div>`}</div></div>
-  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div>${E?`<textarea id="eSol" rows="4">${esc(cur.sol)}</textarea>`:`<div class="val">${esc(cur.sol)||"–"}</div>`}<div class="lab">${T("comment")}</div><div class="val">${esc(cur.cmt)||"–"}</div><div class="lab">${T("pics")}</div><div id="att" class="att"></div></div></div>`;
-  scrollTo(0,0);if(!E)loadAtt(cur.id);
+  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div>${E?`<textarea id="eSol" rows="4">${esc(cur.sol)}</textarea>`:`<div class="val">${esc(cur.sol)||"–"}</div>`}<div class="lab">${T("comment")}</div><div class="val">${esc(cur.cmt)||"–"}</div><div class="lab">${T("pics")}</div><div id="att" class="att"></div>${dzHtml("cDz")}</div></div>`;
+  scrollTo(0,0);if(!E)loadAtt(cur.id);const cid=cur.id;dzBind("cDz",f=>uploadFiles(cid,f,"cDz").then(()=>{if(cur&&cur.id==cid)loadAtt(cid,true)}));
 }
 function back(){$("#vCase").hidden=true;$("#vList").hidden=false}
 const STAT=["new","in progress","send back to AES","send repaired back to Innovence","irremediable"];
@@ -257,7 +288,7 @@ function editOpen(isNew){
 }
 
 const PA=[[21,"JNB"],[32,"JHP"],[26,"JLG"],[33,"YGE"],[22,"TJ"]],PI=[[9,"Bastian Müller"],[13,"Markus Müller"],[12,"Nicole Fischer"],[28,"Benjamin Dembski"],[29,"Radouane Benoudda"],[30,"Zakaria Mahrazi"]];
-const NC={de:{ph:"name@firma.de",req:"Bitte Beschreibung, Meldedatum sowie mindestens je eine verantwortliche Person (Innovence und AES) angeben.",hintT:"Bilder & Anhänge erst nach dem Speichern",hint:"Erst „Speichern“ klicken. Danach den Fall öffnen, auf „Anhänge/Bilder in SharePoint öffnen“ gehen und die Dateien per Drag & Drop in den Bereich „Anlagen“ ziehen.",aesH:"E-Mail der AES-Person",innH:"E-Mail der Innovence-Person",busy:"Wird gespeichert …"},en:{ph:"name@company.com",req:"Please enter a description, report date and at least one responsible person each (Innovence and AES).",hintT:"Pictures & attachments only after saving",hint:"Click “Save” first. Then open the case, go to “Open attachments/pictures in SharePoint” and drag & drop the files into the “Attachments” area.",aesH:"E-mail of the AES person",innH:"E-mail of the Innovence person",busy:"Saving …"},es:{ph:"nombre@empresa.com",req:"Indique descripción, fecha de aviso y al menos una persona responsable de cada parte (Innovence y AES).",hintT:"Imágenes y adjuntos solo después de guardar",hint:"Primero pulse «Guardar». Después abra el caso, vaya a «Abrir adjuntos/imágenes en SharePoint» y arrastre los archivos a la zona «Datos adjuntos».",aesH:"Correo de la persona de AES",innH:"Correo de la persona de Innovence",busy:"Guardando …"}};
+const NC={de:{ph:"name@firma.de",req:"Bitte Beschreibung, Meldedatum sowie mindestens je eine verantwortliche Person (Innovence und AES) angeben.",pend:"werden nach dem Speichern hochgeladen",aesH:"E-Mail der AES-Person",innH:"E-Mail der Innovence-Person",busy:"Wird gespeichert …"},en:{ph:"name@company.com",req:"Please enter a description, report date and at least one responsible person each (Innovence and AES).",pend:"will be uploaded after saving",aesH:"E-mail of the AES person",innH:"E-mail of the Innovence person",busy:"Saving …"},es:{ph:"nombre@empresa.com",req:"Indique descripción, fecha de aviso y al menos una persona responsable de cada parte (Innovence y AES).",pend:"se subirán al guardar",aesH:"Correo de la persona de AES",innH:"Correo de la persona de Innovence",busy:"Guardando …"}};
 function newCase(){
   const N=NC[lang]||NC.de,today=new Date().toISOString().slice(0,10);
   $("#vList").hidden=true;const v=$("#vCase");v.hidden=false;cur=null;
@@ -267,9 +298,9 @@ function newCase(){
   <div class="grid"><div class="box"><h4><b>1</b>${T("fail")} *</h4><textarea id="nDesc" rows="5"></textarea><div class="lab">${T("serial")}</div><input id="nSer" style="width:100%;box-sizing:border-box"></div>
   <div class="box"><h4><b>2</b>${T("involved")} *</h4><div class="lab">Innovence</div><div class="pks" title="${N.innH}">${PI.map(([i,n])=>`<label class="pk" title="${esc(n)}"><input type="checkbox" data-g="nInn" value="${i}"><span>${esc(ini(n))}</span></label>`).join("")}</div><div class="lab">AES</div><div class="pks" title="${N.aesH}">${PA.map(([i,n])=>`<label class="pk"><input type="checkbox" data-g="nAes" value="${i}"><span>${esc(n)}</span></label>`).join("")}</div></div>
   <div class="box"><h4><b>3</b>${T("refs")}</h4><div class="lab">${T("proj")}</div><input id="nProj" style="width:100%;box-sizing:border-box"><div class="lab">${T("refNo")}</div><input id="nRef" style="width:100%;box-sizing:border-box"></div></div>
-  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div><textarea id="nSol" rows="3"></textarea></div>
-  <div class="drophint"><span class="dhi">📎</span><div><b>${N.hintT}</b><br>${N.hint}</div></div>
+  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div><textarea id="nSol" rows="3"></textarea></div><div class="lab">${T("pics")}</div>${dzHtml("nDz")}</div>
   <div id="ncErr"></div></div>`;
+  PEND=[];dzBind("nDz",f=>{PEND.push(...f);dzList("nDz",PEND.map(x=>[x.name,"",N.pend]))});
   $("#ncSave").onclick=createCase;
 }
 async function createCase(){
@@ -280,7 +311,10 @@ async function createCase(){
   const body={create:"1",fields:{Status:"new",Description:g("nDesc"),"Serial_x0020_number":g("nSer"),"Project_x0020_No_x002e__x0020_In":g("nProj"),"Reference_x0020_No_x002e__x0020_":g("nRef"),Solution:g("nSol"),DateReported:g("nDate")+"T12:00:00Z",Assignedto0Id:ids("nAes"),IssueloggedbyId:ids("nInn")}};
   const b=$("#ncSave");b.disabled=true;b.textContent=N.busy;
   try{const r=await fetch(CFG.write,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);
-    await load();back()}catch(e){b.disabled=false;b.textContent=T("save");$("#ncErr").innerHTML=`<div class="err">${W("e")}: ${esc(e.message)}</div>`}
+    const before=new Set(items.map(i=>i.id));await load();
+    if(PEND.length){const nw=items.filter(i=>!before.has(i.id)).sort((a,b)=>b.id-a.id)[0]||items.filter(i=>i.desc==body.fields.Description).sort((a,b)=>b.id-a.id)[0];
+      if(nw){b.textContent=U("up");const ok=await uploadFiles(nw.id,PEND,"nDz",true);PEND=[];if(ok){show(nw.id);return}$("#ncErr").innerHTML=`<div class="err">${U("err")} ${W("c")} ${nw.id}</div>`;b.textContent=T("save");return}}
+    back()}catch(e){b.disabled=false;b.textContent=T("save");$("#ncErr").innerHTML=`<div class="err">${W("e")}: ${esc(e.message)}</div>`}
 }
 async function save(isNew){
   if(isNew){alert(W("nr"));return}
