@@ -62,6 +62,7 @@ a.open{color:#8a6d00;font-weight:700;cursor:pointer;text-decoration:none}
 .lab{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#555;margin:10px 0 3px}
 .val{white-space:pre-wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips .pill{padding:5px 12px;font-size:12px}
+.drophint{display:flex;gap:12px;align-items:flex-start;background:var(--yl);border:2px dashed var(--yd);border-radius:12px;padding:14px 16px;margin:16px 0 4px;color:var(--k);font-size:14px;line-height:1.45}.drophint b{font-size:15px}.dhi{font-size:24px;line-height:1}
 .err{background:var(--bad);color:var(--badt);border-radius:10px;padding:10px 14px;margin:12px 0}
 dialog{border:0;border-radius:18px;padding:24px;width:min(560px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -256,7 +257,7 @@ function editOpen(isNew){
 }
 
 const PA=[[21,"JNB"],[32,"JHP"],[26,"JLG"],[33,"YGE"],[22,"TJ"]],PI=[[9,"Bastian Müller"],[13,"Markus Müller"],[12,"Nicole Fischer"],[28,"Benjamin Dembski"],[29,"Radouane Benoudda"],[30,"Zakaria Mahrazi"]];
-const NC={de:{ph:"name@firma.de",req:"Bitte Beschreibung, Meldedatum sowie mindestens je eine verantwortliche Person (Innovence und AES) angeben.",hint:"Anhänge und Bilder lassen sich nach dem Speichern über „Anhänge/Bilder in SharePoint öffnen“ ergänzen.",aesH:"E-Mail der AES-Person",innH:"E-Mail der Innovence-Person",busy:"Wird gespeichert …"},en:{ph:"name@company.com",req:"Please enter a description, report date and at least one responsible person each (Innovence and AES).",hint:"Attachments and pictures can be added after saving via “Open attachments/pictures in SharePoint”.",aesH:"E-mail of the AES person",innH:"E-mail of the Innovence person",busy:"Saving …"},es:{ph:"nombre@empresa.com",req:"Indique descripción, fecha de aviso y al menos una persona responsable de cada parte (Innovence y AES).",hint:"Los adjuntos e imágenes se pueden añadir tras guardar mediante «Abrir adjuntos/imágenes en SharePoint».",aesH:"Correo de la persona de AES",innH:"Correo de la persona de Innovence",busy:"Guardando …"}};
+const NC={de:{ph:"name@firma.de",req:"Bitte Beschreibung, Meldedatum sowie mindestens je eine verantwortliche Person (Innovence und AES) angeben.",hintT:"Bilder & Anhänge erst nach dem Speichern",hint:"Erst „Speichern“ klicken. Danach den Fall öffnen, auf „Anhänge/Bilder in SharePoint öffnen“ gehen und die Dateien per Drag & Drop in den Bereich „Anlagen“ ziehen.",aesH:"E-Mail der AES-Person",innH:"E-Mail der Innovence-Person",busy:"Wird gespeichert …"},en:{ph:"name@company.com",req:"Please enter a description, report date and at least one responsible person each (Innovence and AES).",hintT:"Pictures & attachments only after saving",hint:"Click “Save” first. Then open the case, go to “Open attachments/pictures in SharePoint” and drag & drop the files into the “Attachments” area.",aesH:"E-mail of the AES person",innH:"E-mail of the Innovence person",busy:"Saving …"},es:{ph:"nombre@empresa.com",req:"Indique descripción, fecha de aviso y al menos una persona responsable de cada parte (Innovence y AES).",hintT:"Imágenes y adjuntos solo después de guardar",hint:"Primero pulse «Guardar». Después abra el caso, vaya a «Abrir adjuntos/imágenes en SharePoint» y arrastre los archivos a la zona «Datos adjuntos».",aesH:"Correo de la persona de AES",innH:"Correo de la persona de Innovence",busy:"Guardando …"}};
 function newCase(){
   const N=NC[lang]||NC.de,today=new Date().toISOString().slice(0,10);
   $("#vList").hidden=true;const v=$("#vCase");v.hidden=false;cur=null;
@@ -266,7 +267,8 @@ function newCase(){
   <div class="grid"><div class="box"><h4><b>1</b>${T("fail")} *</h4><textarea id="nDesc" rows="5"></textarea><div class="lab">${T("serial")}</div><input id="nSer" style="width:100%;box-sizing:border-box"></div>
   <div class="box"><h4><b>2</b>${T("involved")} *</h4><div class="lab">Innovence</div><div class="pks" title="${N.innH}">${PI.map(([i,n])=>`<label class="pk" title="${esc(n)}"><input type="checkbox" data-g="nInn" value="${i}"><span>${esc(ini(n))}</span></label>`).join("")}</div><div class="lab">AES</div><div class="pks" title="${N.aesH}">${PA.map(([i,n])=>`<label class="pk"><input type="checkbox" data-g="nAes" value="${i}"><span>${esc(n)}</span></label>`).join("")}</div></div>
   <div class="box"><h4><b>3</b>${T("refs")}</h4><div class="lab">${T("proj")}</div><input id="nProj" style="width:100%;box-sizing:border-box"><div class="lab">${T("refNo")}</div><input id="nRef" style="width:100%;box-sizing:border-box"></div></div>
-  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div><textarea id="nSol" rows="3"></textarea><div class="meta" style="margin-top:8px">${N.hint}</div></div>
+  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div><textarea id="nSol" rows="3"></textarea></div>
+  <div class="drophint"><span class="dhi">📎</span><div><b>${N.hintT}</b><br>${N.hint}</div></div>
   <div id="ncErr"></div></div>`;
   $("#ncSave").onclick=createCase;
 }
