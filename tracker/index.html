@@ -63,6 +63,7 @@ a.open{color:#8a6d00;font-weight:700;cursor:pointer;text-decoration:none}
 .val{white-space:pre-wrap}
 .chips{display:flex;gap:6px;flex-wrap:wrap}.chips .pill{padding:5px 12px;font-size:12px}
 .dz{margin-top:12px;border:2px dashed var(--yd);background:var(--yl);border-radius:12px;padding:16px;text-align:center;cursor:pointer;color:var(--k);font-size:14px;transition:background .15s,border-color .15s}.dz.over{background:var(--y);border-color:var(--k)}.dz b{display:block;font-size:15px;margin-bottom:2px}.dz small{color:var(--g)}.dzl{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.dzl span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px}.dzl span.ok{background:var(--ok);color:var(--okt)}.dzl span.bad{background:var(--bad);color:var(--badt)}
+.cml{display:flex;flex-direction:column;gap:6px;margin:6px 0 12px}.cm{display:grid;grid-template-columns:120px auto 1fr;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.cmd{color:var(--g);font-size:12px}.cmw{padding:2px 10px;font-size:12px}.cmt{white-space:pre-wrap}.cmi{display:flex;gap:8px}.cmi input{flex:1;min-width:0}.cmi select{min-width:0;width:110px}
 .drophint{display:flex;gap:12px;align-items:flex-start;background:var(--yl);border:2px dashed var(--yd);border-radius:12px;padding:14px 16px;margin:16px 0 4px;color:var(--k);font-size:14px;line-height:1.45}.drophint b{font-size:15px}.dhi{font-size:24px;line-height:1}
 .err{background:var(--bad);color:var(--badt);border-radius:10px;padding:10px 14px;margin:12px 0}
 dialog{border:0;border-radius:18px;padding:24px;width:min(560px,92vw);box-shadow:0 12px 40px rgba(0,0,0,.3)}
@@ -144,11 +145,11 @@ const ppl=a=>(Array.isArray(a)?a:a?[a]:[]).map(p=>fixN(p.DisplayName||p.Claims||
 const aes=a=>(Array.isArray(a)?a:a?[a]:[]).map(p=>(String(p.Email||p.Claims||"").replace(/^i:0#\.f\|membership\|/,"").split("@")[0]||"").toUpperCase()).filter(Boolean).map(fixN);
 const norm=r=>({id:r.ID,title:r.Title||"",status:r.Status?.Value||"new",desc:r.Description||"",serial:pick(r,"Serial_x0020_number")||"",aes:aes(r.Assignedto0),aesN:ppl(r.Assignedto0),inn:ppl(r.Issueloggedby),innK:ppl(r.Issueloggedby).map(ini),date:(r.DateReported||"").slice(0,10),proj:pick(r,"Project_x0020_No")||"",ref:pick(r,"Reference_x0020_No")||"",sol:r.Solution||"",cmt:pick(r,"Comment")||pick(r,"Anderungskommentar")||""});
 function fmt(d){if(!d)return"–";const[a,b,c]=d.split("-");return`${c}.${b}.${a}`}
-const SL={de:{new:"neu","in progress":"in Bearbeitung","send back to AES":"zurück an AES","send repaired back to Innovence":"repariert zurück an Innovence",irremediable:"nicht reparierbar"},es:{new:"nuevo","in progress":"en curso","send back to AES":"devuelto a AES","send repaired back to Innovence":"reparado, devuelto a Innovence",irremediable:"irreparable"}};
+const SL={de:{new:"neu","in progress":"in Bearbeitung","send back to AES":"zurück an AES","send repaired back to Innovence":"repariert zurück an Innovence",irremediable:"nicht reparierbar","replacement sent to customer":"Ersatz an den Kunden"},es:{new:"nuevo","in progress":"en curso","send back to AES":"devuelto a AES","send repaired back to Innovence":"reparado, devuelto a Innovence",irremediable:"irreparable","replacement sent to customer":"reemplazo enviado al cliente"}};
 const WD={de:{c:"Fall",e:"Fehler",nr:"Neuanlage folgt (zweiter Flow).",nf:"Flow-Adresse fehlt (einmalig per #r=… in der URL setzen).",lf:"Daten konnten nicht geladen werden",lf2:"Der Lese-Flow ist evtl. ausgeschaltet."},en:{c:"Case",e:"Error",nr:"Creating new cases comes next (second flow).",nf:"Flow address missing (set once via #r=… in the URL).",lf:"Data could not be loaded",lf2:"The read flow may be switched off."},es:{c:"Caso",e:"Error",nr:"La creación de casos llegará próximamente (segundo flujo).",nf:"Falta la dirección del flujo (definir una vez mediante #r=… en la URL).",lf:"No se pudieron cargar los datos",lf2:"Puede que el flujo de lectura esté desactivado."}};
 const W=k=>(WD[lang]||WD.de)[k];
 const sl=s=>(SL[lang]||{})[s]||s;
-function chip(s){const c=s=="in progress"?"p":s.startsWith("send repaired")?"ok":s=="irremediable"?"bad":s=="send back to AES"?"s":"";return`<span class="chip ${c}">${esc(sl(s))}</span>`}
+function chip(s){const c=s=="in progress"?"p":(s.startsWith("send repaired")||s=="replacement sent to customer")?"ok":s=="irremediable"?"bad":s=="send back to AES"?"s":"";return`<span class="chip ${c}">${esc(sl(s))}</span>`}
 async function load(){
   $("#run").innerHTML=`<div class="meta">${T("loading")}</div>`;
   const t=performance.now();
@@ -248,6 +249,29 @@ async function uploadFiles(id,files,dz){
     catch(e){rows[k]=[f.name,"bad",U("err")+" ("+e.message+")"];all=false}
     dzList(dz,rows)}
   return all}
+// ===== Karte 5: Kommentare (fortlaufend, im Feld "Comment on change") =====
+const CMD={de:{t:"Kommentare",ph:"Kommentar eingeben …",add:"Hinzufügen",by:"Von",none:"Noch keine Kommentare.",need:"Bitte Kommentar eingeben und Person wählen."},
+ en:{t:"Comments",ph:"Enter a comment …",add:"Add",by:"By",none:"No comments yet.",need:"Please enter a comment and choose a person."},
+ es:{t:"Comentarios",ph:"Escriba un comentario …",add:"Añadir",by:"De",none:"Todavía no hay comentarios.",need:"Escriba un comentario y elija una persona."}};
+const CM=k=>(CMD[lang]||CMD.de)[k];
+const CMRE=/^(\d{2}\.\d{2}\.\d{4}(?: \d{2}:\d{2})?) · ([^:]{1,40}): ([\s\S]*)$/;
+function cmtBox(c){
+  const lines=(c.cmt||"").split(/\r?\n/).filter(x=>x.trim());
+  const who=[...c.innK.map((k,i)=>[k,c.inn[i]]),...c.aes.map(a=>[a,a])];
+  const hist=lines.length?lines.map(l=>{const m=l.match(CMRE);return m?`<div class="cm"><span class="cmd">${esc(m[1])}</span><span class="pill y cmw">${esc(m[2])}</span><span class="cmt">${esc(m[3])}</span></div>`:`<div class="cm"><span class="cmd"></span><span></span><span class="cmt">${esc(l)}</span></div>`}).join(""):`<span class="meta">${CM("none")}</span>`;
+  return `<div class="box" style="margin-top:16px"><h4><b>5</b>${CM("t")}</h4><div class="cml">${hist}</div>
+  <div class="cmi"><input id="cmTxt" placeholder="${esc(CM("ph"))}"><select id="cmWho"><option value="">${CM("by")} …</option>${who.map(([k,n])=>`<option value="${esc(k)}" title="${esc(n)}">${esc(k)}</option>`).join("")}</select><button class="pill y" id="cmAdd" onclick="addCmt()">${CM("add")}</button></div></div>`}
+async function addCmt(){
+  const t=$("#cmTxt").value.trim().replace(/\s*\n\s*/g," "),w=$("#cmWho").value;
+  if(!t||!w){alert(CM("need"));return}
+  if(!CFG.write){alert(T("nowrite"));return}
+  const n=new Date(),p=x=>String(x).padStart(2,"0");
+  const line=`${p(n.getDate())}.${p(n.getMonth()+1)}.${n.getFullYear()} ${p(n.getHours())}:${p(n.getMinutes())} · ${w}: ${t}`;
+  const id=cur.id,txt=((cur.cmt||"").trim()?cur.cmt.replace(/\s+$/,"")+"\n":"")+line;
+  const b=$("#cmAdd");b.disabled=true;
+  try{const r=await fetch(CFG.write,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,fields:{"Comment_x0020_on_x0020_change":txt}})});if(!r.ok)throw new Error("HTTP "+r.status);
+    await load();show(id)}catch(e){b.disabled=false;alert(W("e")+": "+e.message)}
+}
 let EDITING=false;
 function show(id,ed){
   cur=items.find(i=>i.id==id);EDITING=!!ed;const E=EDITING;$("#vList").hidden=true;const v=$("#vCase");v.hidden=false;
@@ -257,11 +281,12 @@ function show(id,ed){
   <div class="grid"><div class="box"><h4><b>1</b>${T("fail")}</h4>${E?`<textarea id="eDesc" rows="5">${esc(cur.desc)}</textarea>`:`<div class="val">${esc(cur.desc)}</div>`}<div class="lab">${T("serial")}</div>${E?`<input id="eSer" style="width:100%;box-sizing:border-box" value="${esc(cur.serial)}">`:`<div class="val">${esc(cur.serial.replace(/;/g,"\n"))||"–"}</div>`}</div>
   <div class="box"><h4><b>2</b>${T("involved")}</h4><div class="lab">Innovence</div><div class="chips">${cur.inn.map((n,k)=>`<span class="pill y" title="${esc(n)}">${esc(cur.innK[k])}</span>`).join("")||"–"}</div><div class="lab">AES</div><div class="chips">${cur.aes.map(n=>`<span class="pill y">${esc(n)}</span>`).join("")||"–"}</div></div>
   <div class="box"><h4><b>3</b>${T("refs")}</h4><div class="lab">${T("proj")}</div>${E?`<input id="eProj" style="width:100%;box-sizing:border-box" value="${esc(cur.proj)}">`:`<div class="val">${esc(cur.proj)||"–"}</div>`}<div class="lab">${T("refNo")}</div>${E?`<input id="eRef" style="width:100%;box-sizing:border-box" value="${esc(cur.ref)}">`:`<div class="val">${esc(cur.ref)||"–"}</div>`}</div></div>
-  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div>${E?`<textarea id="eSol" rows="4">${esc(cur.sol)}</textarea>`:`<div class="val">${esc(cur.sol)||"–"}</div>`}<div class="lab">${T("comment")}</div><div class="val">${esc(cur.cmt)||"–"}</div><div class="lab">${T("pics")}</div><div id="att" class="att"></div>${dzHtml("cDz")}</div></div>`;
+  <div class="box" style="margin-top:16px"><h4><b>4</b>${T("att")}</h4><div class="lab">${T("sol")}</div>${E?`<textarea id="eSol" rows="4">${esc(cur.sol)}</textarea>`:`<div class="val">${esc(cur.sol)||"–"}</div>`}<div class="lab">${T("pics")}</div><div id="att" class="att"></div>${dzHtml("cDz")}</div>
+  ${cmtBox(cur)}</div>`;
   scrollTo(0,0);if(!E)loadAtt(cur.id);const cid=cur.id;dzBind("cDz",f=>uploadFiles(cid,f,"cDz").then(()=>{if(cur&&cur.id==cid)loadAtt(cid,true)}));
 }
 function back(){$("#vCase").hidden=true;$("#vList").hidden=false}
-const STAT=["new","in progress","send back to AES","send repaired back to Innovence","irremediable"];
+const STAT=["new","in progress","send back to AES","send repaired back to Innovence","replacement sent to customer","irremediable"];
 const LOCK_H="ba5344302b7e689b408eba95931dcf2dd97797ea3f0be80de2ceff2bd4150e9a",unl=new Set();
 const LK={de:["Abgeschlossener Fall – Code eingeben","Code","Entsperren","Falscher Code.","Abbrechen"],en:["Closed case – enter code","Code","Unlock","Wrong code.","Cancel"],es:["Caso cerrado – introducir código","Código","Desbloquear","Código incorrecto.","Cancelar"]};
 async function sha(t){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
