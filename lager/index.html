@@ -181,7 +181,7 @@ footer{text-align:center;font-size:11px;color:#8a8e92;letter-spacing:.06em;text-
   <div class="kpis" id="kpis"></div>
   <div class="bar">
    <input class="search" id="q" placeholder="🔍 Artikel, Hersteller oder Lagerplatz suchen … (Treffer werden im Plan markiert)">
-   <button class="pill on" data-f="all">Alle</button><button class="pill" data-f="low">Knapp</button><button class="pill" data-f="out">Leer</button>
+   <button class="pill on" data-f="all">Alle</button><button class="pill" data-f="low">Knapp</button><button class="pill" data-f="out">Leer</button><button class="pill" id="xls" title="Artikelliste (mit aktueller Suche/Filter) und Warenbewegung als Excel-Datei herunterladen">⬇ Excel</button>
   </div>
   <div class="leg"><span><i style="background:var(--ok)"></i>Bestand ok</span><span><i style="background:var(--low)"></i>knapp (≤ 10)</span><span><i style="background:var(--out)"></i>leer</span><span>▭ Karton = Artikel · Trommel = Kabel · Stangen = Rohr/Kanal/Schiene (m)</span><span class="tip">Klick auf Fach/Platz zeigt die Artikel · Karton auf anderen Platz ziehen = umlagern</span></div>
 
@@ -413,6 +413,39 @@ function list(){
  $("#tb").innerHTML=a.map(i=>`<tr data-id="${i.id}"><td><b>${esc(i.t)}</b><div style="font-size:11px;color:var(--g)">${esc(i.desc)}</div></td><td>${esc(i.h)}</td><td>${esc(i.lp)}</td>
   <td class="num"><span class="chip ${st(i.q)}">${fmtN(i.q)} ${esc(i.u)}</span></td><td class="num">${i.p!=null?fmtE(i.p):"–"}</td><td class="num">${i.p!=null?fmtE(i.w):"–"}</td></tr>`).join("");
 }
+async function exportXlsx(){
+ if(!ITEMS.length){toast("Keine Daten zum Exportieren.");return}
+ const b=$("#xls"),old=b.textContent;b.textContent="⏳ Excel …";b.disabled=true;
+ try{
+  if(!window.XLSX)await loadScript("xlsx.full.min.js?v=0.18.5");
+  const num=v=>{const n=Number(String(v??"").replace(",","."));return v==null||v===""||isNaN(n)?null:n};
+  const a=ITEMS.filter(matches).map(i=>({...i,w:(Number(i.q)||0)*(Number(i.p)||0)}));
+  const key={t:i=>i.t.toLowerCase(),h:i=>i.h.toLowerCase(),lp:i=>i.lp,q:i=>Number(i.q)||0,p:i=>Number(i.p)||0,w:i=>i.w}[sortK];
+  a.sort((x,y)=>{const A=key(x),B=key(y);return(A>B?1:A<B?-1:0)*sortD});
+  const stTxt={ok:"ok",low:"knapp",out:"leer",unk:""};
+  const rows=[["Artikel","Beschreibung","Hersteller","Lagerplatz","Menge","Einheit","Status","Preis EK (€)","Wert (€)"]];
+  a.forEach((i,k)=>{const r=k+2;rows.push([i.t,i.desc,i.h,i.lp,num(i.q),i.u,stTxt[st(i.q)],num(i.p),{f:`IF(OR(E${r}="",H${r}=""),"",E${r}*H${r})`,v:i.p!=null?i.w:""}])});
+  const n=a.length+1;rows.push([]);rows.push(["Summe Lagerwert","","","","","","","",{f:`SUM(I2:I${n})`}]);
+  const ws=XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"]=[{wch:42},{wch:36},{wch:18},{wch:12},{wch:10},{wch:8},{wch:8},{wch:13},{wch:13}];
+  ws["!autofilter"]={ref:`A1:I${n}`};
+  for(let r=2;r<=n+2;r++){["H","I"].forEach(c=>{const x=ws[c+r];if(x)x.z='#,##0.00 "€"'});const m=ws["E"+r];if(m)m.z="#,##0.##"}
+  const mv=[["Datum","Artikel","Bestand alt","Bestand neu","Menge","Art","Projekt / Bestellung","Von"]];
+  MOVES.forEach(m=>{const d=Number(m.transaktion_menge);const w=m.Title&&/^Web:/.test(m.Title)?m.Title.replace(/^Web:\s*/,"")+" (Web)":(m.Author&&m.Author.Title)||"";
+   mv.push([m.Created?new Date(m.Created):null,m.Artikel_Bew||"",num(m.old_artikel_menge),num(m.Artikel_Bew_Zahl),num(m.transaktion_menge),d>0?"Zugang":d<0?"Abgang":"Umlagerung",m.Project_x002f_PurchaseNo||"",w])});
+  const ws2=XLSX.utils.aoa_to_sheet(mv,{cellDates:true});
+  ws2["!cols"]=[{wch:17},{wch:42},{wch:11},{wch:11},{wch:9},{wch:11},{wch:28},{wch:28}];
+  ws2["!autofilter"]={ref:`A1:H${mv.length}`};
+  for(let r=2;r<=mv.length;r++){const x=ws2["A"+r];if(x)x.z="dd.mm.yyyy hh:mm"}
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Artikelliste");XLSX.utils.book_append_sheet(wb,ws2,"Warenbewegung");
+  const d=new Date(),pad=x=>String(x).padStart(2,"0");
+  const fn=`Lagerliste IV ${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}${filt!=="all"||$("#q").value.trim()?" gefiltert":""}.xlsx`;
+  XLSX.writeFile(wb,fn,{compression:true});
+  toast(`Excel erstellt: ${a.length} Artikel${a.length<ITEMS.length?` (gefiltert von ${ITEMS.length})`:""}, ${MOVES.length} Buchungen`);
+ }catch(e){toast("Excel-Export fehlgeschlagen: "+e.message)}
+ finally{b.textContent=old;b.disabled=false}
+}
+{const xb=$("#xls");if(xb)xb.onclick=exportXlsx}
 function moves(){
  $("#mb").innerHTML=MOVES.map(m=>{const d=Number(m.transaktion_menge);const w=m.Title&&/^Web:/.test(m.Title)?m.Title.replace(/^Web:\s*/,"")+" (Web)":(m.Author&&m.Author.Title)||"";
   return `<tr data-id="${m.LagerlisteID}"><td>${new Date(m.Created).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}</td><td>${esc(m.Artikel_Bew)}</td><td class="num">${fmtN(m.old_artikel_menge)} → ${fmtN(m.Artikel_Bew_Zahl)}</td>
