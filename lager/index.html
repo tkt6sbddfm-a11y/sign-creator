@@ -119,6 +119,7 @@ h3 small{font:400 11px/1.3 "Segoe UI",sans-serif;color:var(--g)}
 .chip.ok{background:var(--okb);color:var(--ok)}.chip.low{background:var(--lowb);color:#7A5E00}.chip.out{background:var(--outb);color:var(--out)}.chip.unk{background:#eee;color:#555}
 /* Tabellen */
 table{width:100%;border-collapse:collapse;font-size:12.5px}
+th[data-s]{user-select:none}th[data-s]:hover{color:#000}th[data-s]::after{content:" " attr(data-dir);opacity:.35;font-size:11px}th.srt{color:#000}th.srt::after{opacity:1;color:#c99a00}
 th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.04em;color:#8a6d00;padding:6px 8px;border-bottom:2px solid var(--line);cursor:pointer;white-space:nowrap}
 td{padding:7px 8px;border-bottom:1px solid #eee;vertical-align:top}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--yl)}
@@ -405,11 +406,22 @@ function topView(){
  <div class="leg" style="margin-top:8px"><span>Hallenmaße nach Skizze (ca.) · Palettenregal zur besseren Lesbarkeit vergrößert dargestellt (echt: 7 × 3er-Felder = 18,825 m + 2er-Feld) · Zahl = Platz, darunter Anzahl Artikel (A+B+C) · Farbbalken = schlechtester Status · Klick springt in den Lagerplan</span></div>`;
  $("#plan").innerHTML=s;
 }
+// Sortierung: Text natürlich (1.9 vor 1.10, A2 vor A10), Zahlen numerisch; leere Werte immer ans Ende
+const COLL=new Intl.Collator("de",{numeric:true,sensitivity:"base"});
+function sortItems(a){
+ const txt={t:1,h:1,lp:1}[sortK];
+ const val=i=>{if(txt){const v=String(i[sortK]||"").trim();return v||null}
+  const v=sortK==="w"?(i.p==null||i.q==null?null:i.w):i[sortK];const n=Number(v);return v==null||v===""||isNaN(n)?null:n};
+ a.sort((x,y)=>{const A=val(x),B=val(y);if(A==null&&B==null)return COLL.compare(x.t,y.t);if(A==null)return 1;if(B==null)return -1;
+  const c=txt?COLL.compare(A,B):A-B;return c?c*sortD:COLL.compare(x.t,y.t)});
+ return a;
+}
+function sortHead(){document.querySelectorAll("th[data-s]").forEach(th=>{const on=th.dataset.s===sortK;th.classList.toggle("srt",on);
+ th.dataset.dir=on?(sortD>0?"▲":"▼"):"⇅";th.title=on?(sortD>0?"aufsteigend sortiert – Klick: absteigend":"absteigend sortiert – Klick: aufsteigend"):"Klick: nach dieser Spalte sortieren"})}
 function list(){
  const a=ITEMS.filter(matches).map(i=>({...i,w:(Number(i.q)||0)*(Number(i.p)||0)}));
- const key={t:i=>i.t.toLowerCase(),h:i=>i.h.toLowerCase(),lp:i=>i.lp,q:i=>Number(i.q)||0,p:i=>Number(i.p)||0,w:i=>i.w}[sortK];
- a.sort((x,y)=>{const A=key(x),B=key(y);return(A>B?1:A<B?-1:0)*sortD});
- $("#lcnt").textContent=`${a.length} von ${ITEMS.length} Artikeln`;
+ sortItems(a);
+ $("#lcnt").textContent=`${a.length} von ${ITEMS.length} Artikeln`;sortHead();
  $("#tb").innerHTML=a.map(i=>`<tr data-id="${i.id}"><td><b>${esc(i.t)}</b><div style="font-size:11px;color:var(--g)">${esc(i.desc)}</div></td><td>${esc(i.h)}</td><td>${esc(i.lp)}</td>
   <td class="num"><span class="chip ${st(i.q)}">${fmtN(i.q)} ${esc(i.u)}</span></td><td class="num">${i.p!=null?fmtE(i.p):"–"}</td><td class="num">${i.p!=null?fmtE(i.w):"–"}</td></tr>`).join("");
 }
@@ -420,8 +432,7 @@ async function exportXlsx(){
   if(!window.XLSX)await loadScript("xlsx.full.min.js?v=0.18.5");
   const num=v=>{const n=Number(String(v??"").replace(",","."));return v==null||v===""||isNaN(n)?null:n};
   const a=ITEMS.filter(matches).map(i=>({...i,w:(Number(i.q)||0)*(Number(i.p)||0)}));
-  const key={t:i=>i.t.toLowerCase(),h:i=>i.h.toLowerCase(),lp:i=>i.lp,q:i=>Number(i.q)||0,p:i=>Number(i.p)||0,w:i=>i.w}[sortK];
-  a.sort((x,y)=>{const A=key(x),B=key(y);return(A>B?1:A<B?-1:0)*sortD});
+  sortItems(a);
   const stTxt={ok:"ok",low:"knapp",out:"leer",unk:""};
   const rows=[["Artikel","Beschreibung","Hersteller","Lagerplatz","Menge","Einheit","Status","Preis EK (€)","Wert (€)"]];
   a.forEach((i,k)=>{const r=k+2;rows.push([i.t,i.desc,i.h,i.lp,num(i.q),i.u,stTxt[st(i.q)],num(i.p),{f:`IF(OR(E${r}="",H${r}=""),"",E${r}*H${r})`,v:i.p!=null?i.w:""}])});
