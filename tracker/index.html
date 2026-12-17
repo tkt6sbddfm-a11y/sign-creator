@@ -485,7 +485,7 @@ document.querySelectorAll(".lang button").forEach(b=>b.onclick=()=>{lang=b.datas
 $("#bReset").onclick=()=>{["fSearch","fProj","fSince","fStatus","mSearch"].forEach(i=>$("#"+i).value="");render()};
 $("#bRefresh").onclick=load;$("#bNew").onclick=newCase;$("#mNew").onclick=newCase;$("#mBack").onclick=navBack;
 $("#mSearch").addEventListener("input",()=>{$("#fSearch").value=$("#mSearch").value;render()});
-document.body.classList.toggle("m",MOB);setView(MOB?"home":"list");if(MOB)$("#intro").classList.add("gone");
+document.body.classList.toggle("m",MOB);setView(MOB?"home":"list");mRender([],[],[]);document.querySelectorAll(".lang button").forEach(b=>b.classList.toggle("on",b.dataset.l==lang));if(MOB)$("#intro").classList.add("gone");
 setTimeout(()=>$("#intro").classList.add("gone"),3200);load().then(async()=>{if(_new)newCase();let c="";try{c=sessionStorage.getItem("wct-case")||"";sessionStorage.removeItem("wct-case")}catch(e){}if(c&&items.find(i=>i.id==c)){show(c);loadAtt(c)}});
 </script>
 </body>
